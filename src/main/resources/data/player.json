@@ -1,0 +1,44 @@
+{
+  "name": "Hero",
+  "spriteSheet": "/sprites/tiles_player.png",
+  "spriteWidth": 52,
+  "spriteHeight": 113,
+  "walkSpeed": 2.0,
+  "runSpeed": 4.0,
+  "jumpHeight": 5.0,
+  "maxHealth": 100,
+  "startHealth": 100,
+  "animations": {
+    "idle": {
+      "startFrame": 0,
+      "frameCount": 1,
+      "frameDuration": 200,
+      "looping": true
+    },
+    "walk": {
+      "startFrame": 1,
+      "frameCount": 1,
+      "frameDuration": 150,
+      "looping": true
+    },
+    "run": {
+      "startFrame": 2,
+      "frameCount": 1,
+      "frameDuration": 100,
+      "looping": true
+    },
+    "jump": {
+      "startFrame": 0,
+      "frameCount": 1,
+      "frameDuration": 200,
+      "looping": false
+    },
+    "crouch": {
+      "startFrame": 0,
+      "frameCount": 1,
+      "frameDuration": 100,
+      "looping": true
+    }
+  }
+}
+

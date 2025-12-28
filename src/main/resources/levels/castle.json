@@ -1,0 +1,288 @@
+{
+  "name": "The Castle",
+  "description": "A mysterious castle with multiple rooms and levels",
+  "rooms": [
+    {
+      "id": "courtyard",
+      "name": "Courtyard",
+      "floorLevel": 0,
+      "bounds": {
+        "minX": 0,
+        "minY": 0,
+        "maxX": 20,
+        "maxY": 20,
+        "minZ": 0,
+        "maxZ": 5
+      },
+      "floorTexture": "stone",
+      "wallTexture": "stone",
+      "walls": [
+        {
+          "start": {"x": 0, "y": 0, "z": 0},
+          "end": {"x": 0, "y": 20, "z": 0},
+          "height": 3,
+          "texture": "stone",
+          "solid": true,
+          "openings": [
+            {
+              "start": 0.4,
+              "end": 0.6,
+              "minZ": 0,
+              "maxZ": 2
+            }
+          ]
+        },
+        {
+          "start": {"x": 0, "y": 20, "z": 0},
+          "end": {"x": 20, "y": 20, "z": 0},
+          "height": 3,
+          "texture": "stone",
+          "solid": true
+        },
+        {
+          "start": {"x": 20, "y": 20, "z": 0},
+          "end": {"x": 20, "y": 0, "z": 0},
+          "height": 3,
+          "texture": "stone",
+          "solid": true
+        },
+        {
+          "start": {"x": 20, "y": 0, "z": 0},
+          "end": {"x": 0, "y": 0, "z": 0},
+          "height": 3,
+          "texture": "stone",
+          "solid": true
+        }
+      ],
+      "objects": [
+        {
+          "id": "barrel1",
+          "type": "BARREL",
+          "position": {"x": 5, "y": 5, "z": 0},
+          "climbable": true,
+          "interactive": false,
+          "sprite": "/sprites/tiles_objects.png"
+        },
+        {
+          "id": "chest1",
+          "type": "CHEST_WOOD",
+          "position": {"x": 15, "y": 15, "z": 0},
+          "climbable": false,
+          "interactive": true,
+          "sprite": "/sprites/tiles_objects.png"
+        }
+      ]
+    },
+    {
+      "id": "westRoom",
+      "name": "West Chamber",
+      "floorLevel": 0,
+      "bounds": {
+        "minX": -20,
+        "minY": 0,
+        "maxX": 0,
+        "maxY": 20,
+        "minZ": 0,
+        "maxZ": 5
+      },
+      "floorTexture": "stone",
+      "wallTexture": "stone",
+      "walls": [
+        {
+          "start": {"x": -20, "y": 0, "z": 0},
+          "end": {"x": -20, "y": 20, "z": 0},
+          "height": 3,
+          "texture": "stone",
+          "solid": true
+        },
+        {
+          "start": {"x": -20, "y": 20, "z": 0},
+          "end": {"x": 0, "y": 20, "z": 0},
+          "height": 3,
+          "texture": "stone",
+          "solid": true
+        },
+        {
+          "start": {"x": 0, "y": 20, "z": 0},
+          "end": {"x": 0, "y": 0, "z": 0},
+          "height": 3,
+          "texture": "stone",
+          "solid": true,
+          "openings": [
+            {
+              "start": 0.4,
+              "end": 0.6,
+              "minZ": 0,
+              "maxZ": 2
+            }
+          ]
+        },
+        {
+          "start": {"x": 0, "y": 0, "z": 0},
+          "end": {"x": -20, "y": 0, "z": 0},
+          "height": 3,
+          "texture": "stone",
+          "solid": true
+        }
+      ],
+      "objects": []
+    },
+    {
+      "id": "hall",
+      "name": "Great Hall",
+      "floorLevel": 0,
+      "bounds": {
+        "minX": 20,
+        "minY": 0,
+        "maxX": 40,
+        "maxY": 20,
+        "minZ": 0,
+        "maxZ": 5
+      },
+      "floorTexture": "wood",
+      "wallTexture": "stone",
+      "walls": [
+        {
+          "start": {"x": 20, "y": 0, "z": 0},
+          "end": {"x": 20, "y": 20, "z": 0},
+          "height": 3,
+          "texture": "stone",
+          "solid": true
+        },
+        {
+          "start": {"x": 20, "y": 20, "z": 0},
+          "end": {"x": 40, "y": 20, "z": 0},
+          "height": 3,
+          "texture": "stone",
+          "solid": true
+        },
+        {
+          "start": {"x": 40, "y": 20, "z": 0},
+          "end": {"x": 40, "y": 0, "z": 0},
+          "height": 3,
+          "texture": "stone",
+          "solid": true
+        }
+      ],
+      "objects": [
+        {
+          "id": "chair1",
+          "type": "chair",
+          "position": {"x": 25, "y": 10, "z": 0},
+          "climbable": true,
+          "interactive": false,
+          "sprite": "/sprites/tiles_shelf01.png"
+        },
+        {
+          "id": "table1",
+          "type": "table",
+          "position": {"x": 30, "y": 10, "z": 0},
+          "climbable": false,
+          "interactive": false,
+          "sprite": "/sprites/tiles_table01.png"
+        }
+      ]
+    },
+    {
+      "id": "tower",
+      "name": "Tower",
+      "floorLevel": 1,
+      "bounds": {
+        "minX": 35,
+        "minY": 15,
+        "maxX": 45,
+        "maxY": 25,
+        "minZ": 3,
+        "maxZ": 8
+      },
+      "floorTexture": "stone",
+      "wallTexture": "stone",
+      "walls": [
+        {
+          "start": {"x": 35, "y": 15, "z": 3},
+          "end": {"x": 35, "y": 25, "z": 3},
+          "height": 2,
+          "texture": "stone",
+          "solid": true
+        },
+        {
+          "start": {"x": 35, "y": 25, "z": 3},
+          "end": {"x": 45, "y": 25, "z": 3},
+          "height": 2,
+          "texture": "stone",
+          "solid": true
+        },
+        {
+          "start": {"x": 45, "y": 25, "z": 3},
+          "end": {"x": 45, "y": 15, "z": 3},
+          "height": 2,
+          "texture": "stone",
+          "solid": true
+        },
+        {
+          "start": {"x": 45, "y": 15, "z": 3},
+          "end": {"x": 35, "y": 15, "z": 3},
+          "height": 2,
+          "texture": "stone",
+          "solid": true
+        }
+      ],
+      "objects": []
+    }
+  ],
+  "transitions": [
+    {
+      "fromRoom": "courtyard",
+      "toRoom": "hall",
+      "triggerArea": {
+        "minX": 18,
+        "minY": 0,
+        "maxX": 22,
+        "maxY": 20,
+        "minZ": 0,
+        "maxZ": 5
+      },
+      "spawnPosition": {"x": 22, "y": 10, "z": 0}
+    },
+    {
+      "fromRoom": "hall",
+      "toRoom": "courtyard",
+      "triggerArea": {
+        "minX": 20,
+        "minY": 0,
+        "maxX": 22,
+        "maxY": 20,
+        "minZ": 0,
+        "maxZ": 5
+      },
+      "spawnPosition": {"x": 18, "y": 10, "z": 0}
+    },
+    {
+      "fromRoom": "courtyard",
+      "toRoom": "westRoom",
+      "triggerArea": {
+        "minX": -1,
+        "minY": 8,
+        "maxX": 1,
+        "maxY": 12,
+        "minZ": 0,
+        "maxZ": 2
+      },
+      "spawnPosition": {"x": -1, "y": 10, "z": 0}
+    },
+    {
+      "fromRoom": "westRoom",
+      "toRoom": "courtyard",
+      "triggerArea": {
+        "minX": -1,
+        "minY": 8,
+        "maxX": 1,
+        "maxY": 12,
+        "minZ": 0,
+        "maxZ": 2
+      },
+      "spawnPosition": {"x": 1, "y": 10, "z": 0}
+    }
+  ]
+}
+
