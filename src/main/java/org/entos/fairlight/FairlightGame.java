@@ -197,6 +197,9 @@ public class FairlightGame {
             prevPlayerX = transition.spawnX;
             prevPlayerY = transition.spawnY;
             prevPlayerZ = transition.spawnZ;
+            
+            // Update camera to new room center when transitioning
+            updateCameraToRoomCenter();
         }
         
         // Check object interactions
@@ -207,13 +210,27 @@ public class FairlightGame {
         // Check push mechanics
         checkPushMechanics();
         
-        // Update camera to follow player
-        renderer.setCamera(player.getX(), player.getY(), player.getZ());
+        // Camera is fixed at room center - no need to update every frame
+        // Only update when room changes (handled above)
         
         // Check game over
         if (!player.isAlive()) {
             stateManager.setState(GameState.GAME_OVER);
         }
+    }
+    
+    /**
+     * Update camera to center on current room
+     */
+    private void updateCameraToRoomCenter() {
+        if (world == null || world.getCurrentRoom() == null) return;
+        
+        var room = world.getCurrentRoom();
+        double centerX = (room.getMinX() + room.getMaxX()) / 2.0;
+        double centerY = (room.getMinY() + room.getMaxY()) / 2.0;
+        double centerZ = 0; // Camera at floor level
+        
+        renderer.setCamera(centerX, centerY, centerZ);
     }
     
     /**
@@ -475,6 +492,9 @@ public class FairlightGame {
                 prevPlayerX = startX;
                 prevPlayerY = startY;
                 prevPlayerZ = startZ;
+                
+                // Set camera to center on room at start
+                updateCameraToRoomCenter();
             }
             
             // Mark full screen dirty on game start

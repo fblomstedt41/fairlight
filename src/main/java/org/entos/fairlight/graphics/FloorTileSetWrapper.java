@@ -22,14 +22,8 @@ class FloorTileSetWrapper extends TileSet {
     
     @Override
     public BufferedImage getTile(int posX, int posY) {
-        // For floor, we use the tile index directly
-        // posX and posY are used for pattern variation
-        if (posX == 0 && posY == 0) {
-            return spriteSheet.getSprite(tileIndex);
-        }
-        // For pattern variation, alternate between tileIndex and tileIndex+1
-        int patternIndex = tileIndex + (posX + posY) % 2;
-        return spriteSheet.getSprite(patternIndex);
+        // Always return the same tile (no pattern variation) for simplicity
+        return spriteSheet.getSprite(tileIndex);
     }
 }
 

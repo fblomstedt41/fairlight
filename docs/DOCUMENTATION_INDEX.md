@@ -14,6 +14,7 @@
 
 ### Huvuddokumentation
 - [`ARCHITECTURE.md`](architecture/ARCHITECTURE.md) - Detaljerad arkitektur och designprinciper
+- [`COORDINATE_SYSTEM.md`](architecture/COORDINATE_SYSTEM.md) ⭐ - **Koordinatsystem och transformationer** (Viktigt!)
 - [`PLAYFIELD_ARCHITECTURE.md`](architecture/PLAYFIELD_ARCHITECTURE.md) - Spelplan och multi-room system
 - [`DEEP_ARCHITECTURE_ANALYSIS.md`](architecture/DEEP_ARCHITECTURE_ANALYSIS.md) - Djupgående arkitektur-analys
 

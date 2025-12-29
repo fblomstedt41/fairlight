@@ -1,12 +1,19 @@
 # Arkitektur och Design - Fairlight Clone
 
+## 📚 Relaterad Dokumentation
+
+- **[COORDINATE_SYSTEM.md](COORDINATE_SYSTEM.md)** ⭐ - **Koordinatsystem och transformationer**
+  - Världskoordinater vs skärmkoordinater
+  - Hur Viewport fungerar
+  - Riktlinjer för kod
+
 ## Problemanalys
 
-### Nuvarande Problem
-1. **Blandad koordinathantering**: Mixar världskoordinater (x,y,z) med legacy "view"-koordinater (viewY, viewZ)
-2. **Inkonsekvent kamerahantering**: Golv och väggar använder olika sätt att hantera kameran
-3. **Komplex rendering-logik**: Öppningar och vägg-segment är svåra att förstå och underhålla
-4. **Tight coupling**: Rendering-logik är direkt kopplad till rum-struktur
+### Nuvarande Problem (Löst)
+1. ~~**Blandad koordinathantering**~~ ✅ **LÖST**: All logik använder världskoordinater, rendering är bara visualisering
+2. ~~**Inkonsekvent kamerahantering**~~ ✅ **LÖST**: Viewport hanterar all kamerahantering centralt
+3. **Komplex rendering-logik**: Öppningar och vägg-segment kan förbättras
+4. ~~**Tight coupling**~~ ✅ **LÖST**: Rendering är separerad från world data
 
 ### Legacy-insikter
 - Legacy renderar väggar som en **"view" från origo**, inte baserat på världskoordinater

@@ -36,7 +36,7 @@ public class TextureManager {
         // Initialize wall textures
         wallTextures.put("brick", TileSet.wall_brick);
         wallTextures.put("rock", TileSet.wall_rock);
-        wallTextures.put("stone", TileSet.wall_brick);
+        wallTextures.put("stone", TileSet.wall_brick); // Use wall_brick (tiles_wall01.png) for stone (west walls)
         wallTextures.put("default", TileSet.wall_brick);
     }
     

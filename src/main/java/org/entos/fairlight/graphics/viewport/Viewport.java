@@ -34,12 +34,14 @@ public class Viewport {
     // Import constants
     private static final int FLOOR_TILE_WIDTH = org.entos.fairlight.core.config.RenderingConstants.FLOOR_TILE_WIDTH;
     private static final int FLOOR_TILE_HEIGHT = org.entos.fairlight.core.config.RenderingConstants.FLOOR_TILE_HEIGHT;
-    private static final int RENDER_OFFSET_X = org.entos.fairlight.core.config.RenderingConstants.RENDER_OFFSET_X;
     
     public Viewport(int screenWidth, int screenHeight) {
         this.screenWidth = screenWidth;
         this.screenHeight = screenHeight;
-        updateOrigin();
+        // Don't call updateOrigin() here - camera not set yet
+        // Will be called when camera is first set
+        this.origX = screenWidth / 2;
+        this.origY = screenHeight / 2;
     }
     
     /**
@@ -63,17 +65,21 @@ public class Viewport {
     
     /**
      * Update rendering origin based on camera position.
-     * This follows legacy approach: origo is adjusted for camera.
+     * Centers the camera position at screen center.
+     * When camera is at (cameraX, cameraY), that world position should render at screen center.
      */
     private void updateOrigin() {
-        // Legacy-style origin calculation
-        // Camera offset in isometric space
-        double cameraOffsetX = (cameraX - cameraY) * FLOOR_TILE_WIDTH / 2.0 * zoom;
-        double cameraOffsetY = (cameraX + cameraY) * FLOOR_TILE_HEIGHT / 2.0 * zoom;
+        // When rendering camera position itself (relX=0, relY=0):
+        // screenX = (0 - 0) * FLOOR_TILE_WIDTH / 2.0 * zoom = 0
+        // screenY = (0 + 0) * FLOOR_TILE_HEIGHT / 2.0 * zoom = 0
+        // Then we add origin to get final position
+        // We want: 0 + origX = screenWidth / 2
+        // So: origX = screenWidth / 2
+        // Same for Y: origY = screenHeight / 2
         
-        // Origin is screen center, adjusted for camera
-        this.origX = (int)(screenWidth / 2 - cameraOffsetX + RENDER_OFFSET_X);
-        this.origY = (int)(screenHeight / 2 - cameraOffsetY);
+        // This centers the camera position (which is the player position) at screen center
+        this.origX = screenWidth / 2;
+        this.origY = screenHeight / 2;
     }
     
     /**
