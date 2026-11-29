@@ -27,6 +27,8 @@ public final class Brain {
     /** Drakens huvud är en egen låda. */
     public int headId = -1;
     public boolean chargeHit;
+    /** 0 om huvudet ligger rakt fram, annars +1 eller -1 för den sida det ligger intill kroppen. */
+    public int headSide;
     /** Riktning figuren är vänd för sin synkägla och sina hugg. */
     public int faceX, faceY = 1;
     public int sidestep;

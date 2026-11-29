@@ -211,11 +211,11 @@ final class Ai {
         br.timer++;
         switch (br.state) {
             case SLEEP -> {
-                placeHead(d, head, true, 0);
+                placeHead(d, head, true);
                 if (pl && Math.hypot(p.x - head.x, p.y - head.y) <= Dragon.WAKE_RANGE) wake(d);
             }
             case AIM -> {
-                placeHead(d, head, false, 0);
+                placeHead(d, head, false);
                 if (pl) lockAim(br, p);
                 if (br.timer >= Rules.ticks(Dragon.AIM)) {
                     to(br, State.INHALE);
@@ -223,26 +223,26 @@ final class Ai {
                 }
             }
             case INHALE -> {
-                placeHead(d, head, false, 0);
+                placeHead(d, head, false);
                 if (br.timer >= Rules.ticks(Dragon.INHALE)) {
                     to(br, State.FIRE);
                     sim.events.add(new GameEvent.Dragon("fire"));
                 }
             }
             case FIRE -> {
-                placeHead(d, head, false, 0);
+                placeHead(d, head, false);
                 if ((br.timer - 1) % Rules.ticks(Dragon.FIRE_EVERY) == 0 && pl) burn(d, head, p);
                 if (br.timer >= Rules.ticks(Dragon.FIRE)) {
                     to(br, State.REST);
                     br.subStep = Rules.ticks(br.phase == 1 ? Dragon.REST : Dragon.REST_SHORT);
                     br.afterRest = 1;
-                    placeHead(d, head, true, 0);
+                    placeHead(d, head, true);
                     sim.events.add(new GameEvent.Dragon("rest"));
                     if (br.phase == 1 && pl) tail(d, p);
                 }
             }
             case REST -> {
-                placeHead(d, head, true, 0);
+                placeHead(d, head, true);
                 if (br.timer >= br.subStep) {
                     if (br.phase == 1) to(br, State.AIM);
                     else if (br.afterRest == 0) startBreath(br, p, pl);
@@ -250,7 +250,7 @@ final class Ai {
                 }
             }
             case TURN -> {
-                placeHead(d, head, false, 0);
+                placeHead(d, head, false);
                 if (br.timer >= Rules.ticks(Dragon.TURN)) {
                     if (pl) {
                         double dx = p.x - d.x, dy = p.y - d.y;
@@ -259,12 +259,13 @@ final class Ai {
                         if (br.faceX == 0 && br.faceY == 0) br.faceY = 1;
                         d.facing = Dir8.of(br.faceX, br.faceY, d.facing);
                     }
+                    br.headSide = 0;
                     to(br, State.CROUCH);
                     sim.events.add(new GameEvent.Dragon("crouch"));
                 }
             }
             case CROUCH -> {
-                placeHead(d, head, false, 0);
+                placeHead(d, head, false);
                 if (br.timer >= Rules.ticks(Dragon.CROUCH)) {
                     to(br, State.CHARGE);
                     br.chargeLeft = Dragon.CHARGE_LENGTH;
@@ -298,14 +299,53 @@ final class Ai {
         sim.events.add(new GameEvent.Dragon("wake"));
     }
 
-    /** Ställer huvudet framför kroppen. side flyttar det åt sidan, när något står i vägen rakt fram. */
-    private void placeHead(Body d, Body head, boolean lowered, int side) {
+    /**
+     * Ställer huvudet. Normalt ligger det rakt framför kroppen. När något står i vägen där,
+     * som en sten eller fältets kant, ligger det i stället intill kroppens sida så att det går att nå.
+     */
+    private void placeHead(Body d, Body head, boolean lowered) {
         Brain br = d.brain;
-        head.x = d.x + br.faceX * Dragon.HEAD_OFFSET - br.faceY * side * 1.0;
-        head.y = d.y + br.faceY * Dragon.HEAD_OFFSET + br.faceX * side * 1.0;
+        double[] at = headSpot(d, br.headSide);
+        head.x = at[0];
+        head.y = at[1];
         head.z = d.z + (lowered ? 0 : Dragon.HEAD_RAISED_Z);
         head.spaceId = d.spaceId;
         head.facing = d.facing;
+    }
+
+    private static double[] headSpot(Body d, int side) {
+        Brain br = d.brain;
+        if (side == 0) {
+            return new double[] { d.x + br.faceX * Dragon.HEAD_OFFSET, d.y + br.faceY * Dragon.HEAD_OFFSET };
+        }
+        double fwd = d.sx / 2 - 0.5, lat = d.sx / 2 + 0.6;
+        return new double[] { d.x + br.faceX * fwd - br.faceY * side * lat, d.y + br.faceY * fwd + br.faceX * side * lat };
+    }
+
+    /** Sant om huvudet får plats på marken på den platsen. */
+    private boolean headFits(Body d, Body head, int side) {
+        double[] at = headSpot(d, side);
+        Space s = world.spaces.get(d.spaceId);
+        Bounds3D box = Bounds3D.ofCentre(at[0], at[1], d.z, head.sx, head.sy, head.sz);
+        if (s != null && (box.minX() < s.minX + 0.25 || box.maxX() > s.maxX - 0.25
+            || box.minY() < s.minY + 0.25 || box.maxY() > s.maxY - 0.25)) return false;
+        for (var p : world.statics()) if (box.intersects(p.box(), 1e-6)) return false;
+        for (Body b : world.bodies.values()) {
+            if (b == d || b == head || !b.solidNow() || b.actor != null || b.layer != org.entos.fairlight.core.model.Layer.SOLID) continue;
+            if (box.intersects(b.bounds(), 1e-6)) return false;
+        }
+        return true;
+    }
+
+    /** Väljer var huvudet ska ligga när draken vilar: rakt fram om det går, annars på den sida spelaren står. */
+    private void chooseHeadSide(Body d, Body head, Body p) {
+        Brain br = d.brain;
+        if (headFits(d, head, 0)) {
+            br.headSide = 0;
+            return;
+        }
+        int toward = p != null && ((p.x - d.x) * -br.faceY + (p.y - d.y) * br.faceX) < 0 ? -1 : 1;
+        br.headSide = headFits(d, head, toward) ? toward : headFits(d, head, -toward) ? -toward : toward;
     }
 
     private void burn(Body d, Body head, Body p) {
@@ -346,9 +386,24 @@ final class Ai {
         int sign = br.faceX != 0 ? br.faceX : br.faceY;
         double step = Math.min(Dragon.CHARGE_SPEED * Rules.DT, br.chargeLeft);
         MoveResolver.Hit h = sim.mover.sweep(d, d.bounds(), axis, sign * step, p);
+        // draken lämnar aldrig sitt utrymme: kanten räknas som en vägg
+        Space home = world.spaces.get(d.spaceId);
+        boolean edge = false;
+        if (home != null) {
+            Bounds3D db = d.bounds();
+            double room = sign > 0
+                ? (axis == Axis.X ? home.maxX : home.maxY) - 0.25 - db.max(axis)
+                : db.min(axis) - ((axis == Axis.X ? home.minX : home.minY) + 0.25);
+            if (room < Math.abs(h.allowed)) {
+                h.allowed = sign * Math.max(0, room);
+                h.box = null;
+                h.body = null;
+                edge = true;
+            }
+        }
         MoveResolver.shift(d, axis, h.allowed);
         br.chargeLeft -= Math.abs(h.allowed);
-        placeHead(d, head, false, 0);
+        placeHead(d, head, false);
         if (alive(p) && d.bounds().intersects(p.bounds(), 1e-6)) {
             if (!br.chargeHit) {
                 br.chargeHit = true;
@@ -365,22 +420,24 @@ final class Ai {
             if (stone) {
                 if ("stoneblock".equals(h.body.kind)) sim.shove(h.body, axis, sign * Dragon.BLOCK_SLIDE);
                 to(br, State.STUNNED);
-                int side = alive(p) && ((p.x - d.x) * -br.faceY + (p.y - d.y) * br.faceX) < 0 ? -1 : 1;
-                placeHead(d, head, true, side);
+                chooseHeadSide(d, head, p);
+                placeHead(d, head, true);
             } else {
-                restAfterCharge(d, head);
+                restAfterCharge(d, head, p);
             }
-        } else if (br.chargeLeft <= 1e-9) {
-            restAfterCharge(d, head);
+        } else if (br.chargeLeft <= 1e-9 || edge) {
+            if (edge) sim.events.add(new GameEvent.Dragon("thud"));
+            restAfterCharge(d, head, p);
         }
     }
 
-    private void restAfterCharge(Body d, Body head) {
+    private void restAfterCharge(Body d, Body head, Body p) {
         Brain br = d.brain;
         to(br, State.REST);
         br.subStep = Rules.ticks(Dragon.REST_SHORT);
         br.afterRest = 0;
-        placeHead(d, head, true, 0);
+        chooseHeadSide(d, head, p);
+        placeHead(d, head, true);
         sim.events.add(new GameEvent.Dragon("rest"));
     }
 
