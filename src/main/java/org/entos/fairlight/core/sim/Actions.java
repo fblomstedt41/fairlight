@@ -52,8 +52,12 @@ final class Actions {
         return Los.clear(world, p.x, p.y, chest, b.x, b.y, Math.max(b.z + b.sz / 2, Math.min(chest, b.z + b.sz)));
     }
 
-    /** Knappen Använd: närmaste sak inom räckhåll avgör vad som händer. Sant om något hände. */
-    boolean use(Body p) {
+    /**
+     * Knappen Använd: närmaste sak inom räckhåll avgör vad som händer. Sant om något hände.
+     * Står figuren mot något som går att greppa går greppet före dörrar och brunnar,
+     * men inte före småsaker som går att plocka upp.
+     */
+    boolean use(Body p, boolean pushableAhead) {
         Bounds3D pb = p.bounds();
         Body best = null;
         double bestGap = Double.MAX_VALUE;
@@ -87,6 +91,7 @@ final class Actions {
             }
         }
         if (best == null) return false;
+        if (bestRank > 0 && pushableAhead) return false;
         if (best.door != null) return door(p, best);
         if ("well".equals(best.kind)) return well(p);
         return pickUp(p, best);
@@ -222,8 +227,12 @@ final class Actions {
             return true;
         }
         if (d.door.hatch) {
+            // inget får stå på luckan, inte ens till en del
+            Bounds3D lid = d.bounds();
             for (Body b : world.bodies.values()) {
-                if (b != d && b.present() && b.supportId == d.id) {
+                Bounds3D bb = b.bounds();
+                if (b != d && b.present() && !b.fixed && Math.abs(b.z - lid.maxZ()) < 0.05
+                    && bb.overlapsOn(Axis.X, lid, 1e-6) && bb.overlapsOn(Axis.Y, lid, 1e-6)) {
                     events.add(new GameEvent.DoorLocked(d.id));
                     return true;
                 }

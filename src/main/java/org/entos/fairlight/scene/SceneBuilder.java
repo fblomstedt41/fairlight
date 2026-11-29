@@ -93,7 +93,7 @@ public final class SceneBuilder {
             boolean mine = s.id.equals(b.spaceId) || b.bounds().intersects(region, 1e-4);
             if (b.door != null) {
                 DrawItem d = doorItem(b, s, withNear || editor);
-                if (d != null && b.bounds().intersects(region.growXY(Wall.T), 1e-4)) {
+                if (d != null && b.bounds().intersects(region, 1e-4)) {
                     items.add(d);
                     drawn.add(b.id);
                 }

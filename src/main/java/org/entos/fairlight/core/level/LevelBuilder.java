@@ -47,7 +47,7 @@ public final class LevelBuilder {
     /** Hur hög väggen runt ett utrymme är, och av vad. */
     private static double wallHeight(SpaceDef s) {
         return switch (SpaceKind.valueOf(s.kind)) {
-            case WALLWALK -> 0.5;
+            case WALLWALK -> 2.0;
             case COURTYARD, FOREST -> 2.5;
             case FIELD -> 2.0;
             default -> s.height + Space.SLAB;
@@ -121,7 +121,8 @@ public final class LevelBuilder {
                 w.height = wallHeight(a);
                 w.material = material(a);
             } else {
-                w.baseZ = Math.min(a.floorZ, n.floorZ);
+                // väggen står på det högre av de två golven; under det har det lägre utrymmet egna väggar
+                w.baseZ = Math.max(a.floorZ, n.floorZ);
                 double top = Math.max(a.floorZ + wallHeight(a), n.floorZ + wallHeight(n));
                 if (outdoors(a) && outdoors(n)) top = Math.min(a.floorZ + wallHeight(a), n.floorZ + wallHeight(n));
                 w.height = top - w.baseZ;

@@ -88,7 +88,7 @@ public final class Simulation {
             if (in.pressed(SLOTS[i], prev)) world.inventory.selected = i;
         }
         if (!in.has(Button.USE)) a.useSpent = false;
-        if (in.pressed(Button.USE, prev) && actions.use(p)) a.useSpent = true;
+        if (in.pressed(Button.USE, prev) && actions.use(p, p.grounded && pushableAhead(p) != null)) a.useSpent = true;
         if (in.pressed(Button.DROP, prev)) actions.drop(p);
         if (in.pressed(Button.EAT, prev)) actions.eat(p);
 
