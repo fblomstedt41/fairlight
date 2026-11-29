@@ -1,0 +1,218 @@
+package org.entos.fairlight.scene;
+
+import org.entos.fairlight.core.geom.Bounds3D;
+import org.entos.fairlight.core.geom.Dir8;
+import org.entos.fairlight.core.model.Body;
+import org.entos.fairlight.core.model.Opening;
+import org.entos.fairlight.core.model.Piece;
+import org.entos.fairlight.core.model.Space;
+import org.entos.fairlight.core.model.Wall;
+import org.entos.fairlight.core.model.World;
+import org.entos.fairlight.core.sim.WallGeometry;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
+
+/**
+ * Bygger scenen för det utrymme figuren står i: golv, bakre väggar hela, främre väggar
+ * som sockel och dörrkarmar, lådor, och skymtar av grannutrymmen genom öppningar i bakre väggar.
+ */
+public final class SceneBuilder {
+    /** Sockelns höjd för främre väggar. */
+    public static final double PLINTH = 0.2;
+    /** Stängd dörr i främre vägg ritas som en låg grind. */
+    public static final double LOW_DOOR = 0.35;
+    /** Väggbitar delas i stycken om högst så här långa, för säkrare djupordning. */
+    public static final double MAX_SEGMENT = 2.0;
+    private static final double POST = 0.125;
+    private static final double EPS = 1e-6;
+
+    private SceneBuilder() { }
+
+    public static Scene build(World world, String spaceId, boolean editor) {
+        Scene scene = new Scene();
+        Space s = world.spaces.get(spaceId);
+        if (s == null) return scene;
+        scene.spaceId = s.id;
+        scene.outdoors = s.kind.outdoors;
+        Set<Integer> drawn = new TreeSet<>();
+        List<DrawItem> items = new ArrayList<>();
+        collect(world, s, true, editor, scene.floors, items, drawn);
+        DepthSorter.Result r = DepthSorter.sort(items);
+        scene.items.addAll(r.order());
+        scene.unresolvedCycles = r.unresolvedCycles();
+        if (!editor) addGlimpses(world, s, scene, drawn);
+        return scene;
+    }
+
+    private static void collect(World world, Space s, boolean withNear, boolean editor,
+                                List<DrawItem> floors, List<DrawItem> items, Set<Integer> drawn) {
+        for (Piece p : world.statics()) {
+            if (p.part() == Piece.Part.FLOOR && p.space() == s) {
+                floors.add(DrawItem.fixed(DrawItem.Kind.FLOOR, p.box(), s.floor));
+            }
+        }
+        double top = s.floorZ + s.height;
+        for (Wall w : world.walls) {
+            WallPresentation pres = WallPresentation.of(w, s);
+            if (pres == WallPresentation.NONE) continue;
+            // Väggar längs X dras ut över hörnen, väggar längs Y kortas in. Då tränger två
+            // väggar aldrig in i varandra i ett hörn, vilket djupordningen kräver.
+            double lo = w.alongX ? s.minX - Wall.T / 2 : s.minY + Wall.T / 2;
+            double hi = w.alongX ? s.maxX + Wall.T / 2 : s.maxY - Wall.T / 2;
+            if (pres == WallPresentation.FAR && !editor) {
+                for (Piece p : WallGeometry.solidPieces(w)) {
+                    double a = Math.max(lo, start(w, s, p.box())), b = Math.min(hi, end(w, s, p.box()));
+                    double z0 = Math.max(p.box().minZ(), s.floorZ), z1 = Math.min(p.box().maxZ(), top);
+                    if (b - a < EPS || z1 - z0 < EPS) continue;
+                    DrawItem.Kind kind = p.part() == Piece.Part.BARS ? DrawItem.Kind.BARS : DrawItem.Kind.WALL;
+                    segment(w, a, b, z0, z1, kind, w.material, items);
+                }
+            } else if (withNear || editor) {
+                for (Piece p : WallGeometry.solidPieces(w)) {
+                    if (p.part() == Piece.Part.LINTEL) continue;
+                    double a = Math.max(lo, start(w, s, p.box())), b = Math.min(hi, end(w, s, p.box()));
+                    if (b - a < EPS || p.box().minZ() > s.floorZ + EPS) continue;
+                    segment(w, a, b, s.floorZ, s.floorZ + PLINTH, DrawItem.Kind.PLINTH, w.material, items);
+                }
+                for (Opening o : w.openings) {
+                    if (o.kind != Opening.Kind.DOOR && o.kind != Opening.Kind.DOORWAY) continue;
+                    if (o.to < lo || o.from > hi || o.z0 > s.floorZ + EPS) continue;
+                    double z1 = Math.min(o.z1, top);
+                    items.add(DrawItem.fixed(DrawItem.Kind.FRAME, thin(w, o.from - POST, o.from, s.floorZ + PLINTH, z1), "frame"));
+                    items.add(DrawItem.fixed(DrawItem.Kind.FRAME, thin(w, o.to, o.to + POST, s.floorZ + PLINTH, z1), "frame"));
+                    items.add(DrawItem.fixed(DrawItem.Kind.FRAME, thin(w, o.from - POST, o.to + POST, z1, z1 + POST), "frame"));
+                }
+            }
+        }
+        Bounds3D region = new Bounds3D(s.minX, s.minY, s.zMin(), s.maxX, s.maxY, s.zMax());
+        for (Body b : world.bodies.values()) {
+            if (!b.present() || drawn.contains(b.id)) continue;
+            boolean mine = s.id.equals(b.spaceId) || b.bounds().intersects(region, 1e-4);
+            if (b.door != null) {
+                DrawItem d = doorItem(b, s, withNear || editor);
+                if (d != null && b.bounds().intersects(region.growXY(Wall.T), 1e-4)) {
+                    items.add(d);
+                    drawn.add(b.id);
+                }
+                continue;
+            }
+            if (!mine) continue;
+            drawn.add(b.id);
+            items.add(new DrawItem(DrawItem.Kind.BODY, b.bounds(), b.kind, b.id, b.facing, stateOf(b), world.tick));
+        }
+    }
+
+    private static DrawItem doorItem(Body b, Space s, boolean withNear) {
+        if (b.door.open) return null;
+        if (b.door.hatch) {
+            return new DrawItem(DrawItem.Kind.HATCH, b.bounds(), b.kind, b.id, Dir8.S, "closed", 0);
+        }
+        boolean alongX = b.sx > b.sy;
+        boolean near = alongX ? Math.abs(b.y - s.maxY) < 0.01 : Math.abs(b.x - s.maxX) < 0.01;
+        boolean far = alongX ? Math.abs(b.y - s.minY) < 0.01 : Math.abs(b.x - s.minX) < 0.01;
+        if (near) {
+            if (!withNear) return null;
+            Bounds3D bb = b.bounds();
+            Bounds3D low = new Bounds3D(bb.minX(), bb.minY(), bb.minZ(), bb.maxX(), bb.maxY(), bb.minZ() + LOW_DOOR);
+            return new DrawItem(DrawItem.Kind.DOOR, low, b.kind, b.id, Dir8.S, "low", 0);
+        }
+        if (!far) return null;
+        return new DrawItem(DrawItem.Kind.DOOR, b.bounds(), b.kind, b.id, Dir8.S, "closed", 0);
+    }
+
+    static String stateOf(Body b) {
+        if (b.actor == null) return "";
+        if (b.actor.health <= 0) return "dead";
+        if (b.actor.climbTicks > 0) return "climb";
+        if (b.actor.attackTick >= 0) return "attack";
+        if (b.brain != null) return b.brain.state.name().toLowerCase();
+        if (!b.grounded) return "jump";
+        double v = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
+        if (b.actor.gripId >= 0) return "push";
+        return v > 3 ? "run" : v > 0.01 ? "walk" : "idle";
+    }
+
+    private static void segment(Wall w, double a, double b, double z0, double z1, DrawItem.Kind kind, String sprite,
+                                List<DrawItem> out) {
+        int n = Math.max(1, (int) Math.ceil((b - a) / MAX_SEGMENT - EPS));
+        for (int i = 0; i < n; i++) {
+            double x0 = a + (b - a) * i / n, x1 = a + (b - a) * (i + 1) / n;
+            out.add(DrawItem.fixed(kind, w.box(x0, x1, z0, z1), sprite));
+        }
+    }
+
+    /** En smal bit mitt i väggens tjocklek, för dörrkarmar som ska skymma så lite som möjligt. */
+    private static Bounds3D thin(Wall w, double a, double b, double z0, double z1) {
+        return w.alongX
+            ? new Bounds3D(a, w.at - POST / 2, z0, b, w.at + POST / 2, z1)
+            : new Bounds3D(w.at - POST / 2, a, z0, w.at + POST / 2, b, z1);
+    }
+
+    /** Bitens början längs väggen. En vägg längs X som börjar i utrymmets hörn dras ut över hörnet. */
+    private static double start(Wall w, Space s, Bounds3D b) {
+        if (!w.alongX) return b.minY();
+        return Math.abs(b.minX() - s.minX) < EPS ? s.minX - Wall.T / 2 : b.minX();
+    }
+
+    private static double end(Wall w, Space s, Bounds3D b) {
+        if (!w.alongX) return b.maxY();
+        return Math.abs(b.maxX() - s.maxX) < EPS ? s.maxX + Wall.T / 2 : b.maxX();
+    }
+
+    // ---- skymtar ----------------------------------------------------------
+
+    private static void addGlimpses(World world, Space s, Scene scene, Set<Integer> drawn) {
+        double top = s.floorZ + s.height;
+        for (Wall w : world.walls) {
+            if (WallPresentation.of(w, s) != WallPresentation.FAR) continue;
+            double lo = w.alongX ? s.minX : s.minY, hi = w.alongX ? s.maxX : s.maxY;
+            for (Opening o : w.openings) {
+                double a = Math.max(lo, o.from), b = Math.min(hi, o.to);
+                double z0 = Math.max(o.z0, s.floorZ), z1 = Math.min(Math.min(o.z1, w.topZ()), top);
+                if (b - a < EPS || z1 - z0 < EPS || !seeThrough(world, w, o)) continue;
+                Space n = spaceBeyond(world, w, (a + b) / 2, z0 + 0.05);
+                if (n == null || n == s) continue;
+                Scene.Glimpse g = new Scene.Glimpse();
+                g.spaceId = n.id;
+                g.front = quad(w, a, b, z0, z1, w.at + Wall.T / 2);
+                g.back = quad(w, a, b, z0, z1, w.at - Wall.T / 2);
+                List<DrawItem> items = new ArrayList<>();
+                collect(world, n, false, false, g.floors, items, new TreeSet<>(drawn));
+                g.items.addAll(DepthSorter.sort(items).order());
+                scene.glimpses.add(g);
+            }
+        }
+    }
+
+    /** Sant om det går att se genom öppningen just nu. En stängd dörr skymmer, ett galler gör det inte. */
+    public static boolean seeThrough(World world, Wall w, Opening o) {
+        if (!o.seeThrough) return false;
+        if (o.kind != Opening.Kind.DOOR) return true;
+        Body door = doorIn(world, w, o);
+        return door == null || door.door.open || door.door.grille;
+    }
+
+    public static Body doorIn(World world, Wall w, Opening o) {
+        Bounds3D hole = w.box(o.from, o.to, o.z0, o.z1);
+        for (Body b : world.bodies.values()) {
+            if (b.door != null && b.alive && !b.door.hatch
+                && hole.containsPoint(b.x, b.y, b.z + b.sz / 2)) return b;
+        }
+        return null;
+    }
+
+    /** Utrymmet på bortre sidan av en bakre vägg, vid läget along längs väggen. */
+    public static Space spaceBeyond(World world, Wall w, double along, double z) {
+        double across = w.at - 0.5;
+        return w.alongX ? world.spaceAt(along, across, z) : world.spaceAt(across, along, z);
+    }
+
+    private static double[][] quad(Wall w, double a, double b, double z0, double z1, double across) {
+        return w.alongX
+            ? new double[][] { { a, across, z0 }, { b, across, z0 }, { b, across, z1 }, { a, across, z1 } }
+            : new double[][] { { across, a, z0 }, { across, b, z0 }, { across, b, z1 }, { across, a, z1 } };
+    }
+}
