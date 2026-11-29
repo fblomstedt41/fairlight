@@ -115,8 +115,11 @@ public final class Ui {
         if (flow.session() == null) return;
         World world = flow.session().world;
         Body p = world.player();
+        // mörkt band bakom översta raden, så att texten syns även mot himlen
+        g.setColor(new Color(10, 10, 16, 170));
+        g.fillRect(0, 0, w, 48);
         // hälsa
-        BitmapFont.draw(g, "HÄLSA", 24, 22, 2, DIM);
+        BitmapFont.draw(g, "HÄLSA", 24, 22, 2, INK);
         int max = p.actor.maxHealth;
         for (int i = 0; i < max; i++) {
             g.setColor(i < p.actor.health ? RED : new Color(0x3a3038));
@@ -127,7 +130,7 @@ public final class Ui {
         Space s = world.spaces.get(p.spaceId);
         if (s != null) {
             int tw = BitmapFont.width(s.name, 2);
-            BitmapFont.draw(g, s.name, w - tw - 24, 22, 2, DIM);
+            BitmapFont.draw(g, s.name, w - tw - 24, 22, 2, INK);
         }
         // stora varelser
         for (Body b : world.bodies.values()) {

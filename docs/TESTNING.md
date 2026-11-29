@@ -1,0 +1,63 @@
+# Testning
+
+```
+mvn test              # 95 snabba tester
+mvn verify -Pfull     # 97 tester: även långa slumpkörningar och fartmätning
+```
+
+Testerna ligger under `src/test/java/org/entos/fairlight/`. De kör spelet utan fönster.
+
+## Vad som prövas
+
+| Slag | Var | Vad det prövar |
+|---|---|---|
+| Regler | `core/MoveTest`, `HandlingTest`, `CombatTest` | Gå, hoppa, landa, kliva upp, klättra, fallskada. Viktgränserna 10, 25 och 100 kg, knuffa, dra, dörrar, nycklar, regel, tryckplatta, korg. Hugg, vakter, hund, hövding och drakens båda skeden |
+| Alltid sant | `testkit/Harness` med `core.sim.Invariants` | Kontrolleras efter varje steg i varje test: inget står inuti något fast, inga ogiltiga tal, hälsa inom gränserna, buret högst 25 kg, varje sak på ett ställe |
+| Slumpkörning | `core/FuzzTest` | Slumpade knapptryck med fast frö. Den långa körningen är 900 000 steg |
+| Kartor | `io/LevelIOTest`, `game/PlaythroughTest` | Kartfilen läses tillbaka oförändrad. Kartgranskningen godkänner grundkartan och hittar trasiga kartor |
+| Hela spelet | `game/PlaythroughTest` | En testspelare vinner grundkartan med knapptryck. Den medföljande inspelningen vinner fortfarande |
+| Sparning | `io/LevelIOTest` | Spara mitt i spelet, ladda och fortsätt: slutläget är detsamma som utan avbrott |
+| Lägen | `game/FlowTest`, `CrossingTest` | Meny, paus, inventory, läsning, förlust, sparning. Byte av utrymme och kamerans glidning |
+| Bildens uppbyggnad | `render/StructureTest`, `scene/SceneTest` | Varje sak ritas i en egen färg. Figuren täcks aldrig av en främre vägg, glimtar håller sig inom sina hål, djupordningen har inga ringar |
+| Referensbilder | `render/ShotsTest`, `ScreensTest`, `editor/EditorViewTest` | Fasta scener och varje skärmläge jämförs bildpunkt för bildpunkt med sparade bilder |
+| Ljud | `audio/AudioTest` | Varje händelse har ett ljud eller ett uttalat inget. Varje ljud är hörbart, klipper inte och blir lika varje gång |
+| Editor | `editor/EditorStateTest` | En bana byggd steg för steg i editorn är giltig och går att vinna. Ångra och gör om |
+| Lager | `arch/LayerRuleTest` | Regler, scen och lägen använder inga fönsterbibliotek |
+| Fart | `game/PerfTest` | Ett simuleringssteg under 0,5 ms, en bildruta under 8 ms. Senast uppmätt: 0,1 ms och 4,6 ms |
+
+## Testspelaren
+
+`testkit/Bot` ser spelets läge men påverkar det bara genom knapptryck, som en människa. Den kan gå till en punkt (med vägsökning runt hinder), plocka upp, slåss och äta. `testkit/BaseRun` är dess väg genom hela grundkartan och `testkit/DragonTactics` dess sätt att möta draken.
+
+Ändras kartan så att vägen inte längre fungerar säger testet var testspelaren fastnade, med koordinater.
+
+## Referensbilder
+
+Bilderna ligger i `src/test/resources/golden/`. När en bild avviker skrivs faktisk bild, förväntad bild och skillnaden till `target/golden-diff/`, med en sida `index.html` som visar dem bredvid varandra.
+
+Efter en avsedd ändring av bilden:
+
+```
+mvn test -Dgolden.update=true                       # skriv om alla
+mvn test -Dgolden.update=true -Dgolden.only=font    # bara en
+```
+
+Titta på de ändrade bilderna i git innan de checkas in. Samma flagga skriver om kartfilen och den medföljande inspelningen när `BaseLevel` har ändrats. Kör testerna en gång till efteråt, utan flaggan.
+
+Bilderna blir lika på alla maskiner eftersom texten ritas med spelets egen punktfont och animationen följer stegnumret, inte klockan.
+
+## Galleri
+
+Varje testkörning skriver bilder till `target/gallery/`:
+
+- `space_*.png`: varje utrymme i grundkartan
+- `saker.png`: alla saker och figurer med namn och vikt
+- `skarm_*.png`: titel, spel, inventory och paus
+
+## Se spelet spelas
+
+```
+java -jar target/askvinge.jar --demo
+```
+
+visar testspelarens genomspelning i fönstret.

@@ -15,11 +15,19 @@ public final class Renderer {
     private Renderer() { }
 
     /**
-     * @param k hel förstoring av grundskalan
+     * @param k förstoring av grundskalan
      * @param w bildens bredd i verkliga bildpunkter
      * @param h bildens höjd
      */
     public static void draw(Graphics2D g, Scene scene, Camera cam, int k, int w, int h, ItemPainter painter) {
+        draw(g, scene, cam, (double) k, w, h, painter);
+    }
+
+    /**
+     * Ritar med en godtycklig skala. Bilderna är uppbyggda av ytor och linjer, så de blir
+     * skarpa även när skalan inte är ett heltal.
+     */
+    public static void draw(Graphics2D g, Scene scene, Camera cam, double k, int w, int h, ItemPainter painter) {
         AffineTransform oldT = g.getTransform();
         Shape oldClip = g.getClip();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);

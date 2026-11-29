@@ -156,6 +156,12 @@ public final class GameFlow {
         session.sim.setPreviousInput(current);
     }
 
+    /** Går till redigeringsläget, till exempel efter en provspelning. */
+    public void edit() {
+        mode = Mode.EDIT;
+        session = null;
+    }
+
     private void loadGame(String slot) {
         try {
             WorldSnapshot snap = host.load(slot);

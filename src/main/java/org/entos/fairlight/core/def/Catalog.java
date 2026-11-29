@@ -101,6 +101,8 @@ public final class Catalog {
 
     /** Visningsnamn för en arketyp, eller arketypens eget namn om den saknas här. */
     public static String label(String kind) {
+        if ("player".equals(kind)) return "Tyra";
+        if ("dragonhead".equals(kind)) return "Askvinge";
         Archetype a = THINGS.get(kind);
         if (a != null) return a.label();
         Enemy e = ENEMIES.get(kind);

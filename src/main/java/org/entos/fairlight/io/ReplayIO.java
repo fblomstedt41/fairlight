@@ -56,6 +56,17 @@ public final class ReplayIO {
         return parse(Files.readString(file, StandardCharsets.UTF_8));
     }
 
+    public static final String DEMO = "/replays/genomspelning.json";
+
+    /** Genomspelningen som följer med spelet, eller null om den saknas. */
+    public static Replay loadDemo() {
+        try (java.io.InputStream in = ReplayIO.class.getResourceAsStream(DEMO)) {
+            return in == null ? null : parse(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
     public static Replay parse(String text) {
         Replay r = Json.read(text, Replay.class);
         if (r == null || !"askvinge-replay".equals(r.format)) throw new IllegalArgumentException("filen är ingen inspelning");

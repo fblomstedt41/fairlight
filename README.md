@@ -1,226 +1,93 @@
-# Fairlight Clone V2 - Clean Architecture
+# Askvinge
 
-## Översikt
+Ett isometriskt äventyrsspel i Java. Tyra, en kolares dotter, tar sig genom borgen Korpnäs för att möta draken Askvinge på fältet norr om borgen. Kartan har 20 utrymmen: skog, porthus, borggård, sal, kök, källare, smedja, kapell, två torn med en murgång emellan, och askfältet.
 
-En ren implementation av Fairlight Clone med tydlig separation mellan:
-- **World Layer**: Ren data från JSON (Room, Wall, Opening, Objects)
-- **Rendering Layer**: Visuell representation (Viewport, Renderers, TextureManager)
-- **Game Logic**: Spel-logik (Player, Inventory, Interactions)
+Spelet är ett eget verk. Karta, berättelse, figurer, bilder och ljud är gjorda för det här projektet, och alla bilder och ljud räknas fram av koden.
 
-## Arkitektur
+## Köra
 
-Se `ARCHITECTURE.md` för detaljerad dokumentation.
+Kräver Java 17 eller senare och Maven.
 
-### Huvudkomponenter
-
-#### World Layer (Data)
-- **World**: Hanterar level loading, room transitions, object management
-- **Room**: Rum-definition med bounds, walls, objects
-- **WorldObject**: Objekt i världen (barrel, chair, torch, etc.)
-- **LevelDefinition**: JSON-struktur för level definition
-
-#### Rendering Layer
-- **Viewport**: Camera och koordinattransformationer (world ↔ screen)
-- **FloorRenderer**: Renderar golv med tile-baserad approach
-- **WallRenderer**: Renderar väggar med legacy-formler, hanterar öppningar
-- **ObjectRenderer**: Renderar objekt i världen
-- **IsometricRenderer**: Orchestrator som samordnar all rendering
-- **TextureManager**: Mappar texture-namn till TileSets
-
-#### Game Logic
-- **Player**: Spelar-entitet med animationer, fysik, health
-- **Inventory**: Inventory-system för att plocka upp objekt
-- **InputManager**: Hanterar tangentbordsinput
-- **GameLoop**: Game loop management
-- **StateManager**: Game state transitions
-
-## Features
-
-### ✅ Levels & Rum
-- JSON-baserad level definition
-- Flera rum per level
-- Room transitions baserat på player position
-- Bounds checking för rum
-- Wall definitions med openings (dörrar, fönster)
-
-### ✅ 3D-objekt
-- Objekt med x, y, z positioner
-- Olika objekt-typer: barrel, chair, table, chest, torch, etc.
-- Objekt kan placeras på golvet (z=0) eller i luften (z>0)
-- **Wall-mounted objects**: Objekt kan fästas på väggar (t.ex. fackla)
-  - `wallMounted: true`
-  - `wallId`: Vilken vägg objektet är fäst på
-  - `wallPosition`: Position längs väggen (0.0-1.0)
-
-### ✅ Olika väggtyper
-- Varje vägg kan ha sin egen texture
-- Texture-mappning via `TextureManager`
-- Stödjer: "brick", "rock", "stone", "default"
-- Utökningsbart med `TextureManager.registerWallTexture()`
-
-### ✅ Olika golvtyper
-- Varje rum kan ha sin egen floor texture
-- Texture-mappning via `TextureManager`
-- Stödjer: "wood", "grass", "stone", "default"
-- Utökningsbart med `TextureManager.registerFloorTexture()`
-
-### ✅ Objekt på väggar
-- Objekt kan fästas på väggar med `wallMounted: true`
-- Exempel: Fackla på väggen
-```json
-{
-  "id": "torch1",
-  "type": "torch",
-  "wallMounted": true,
-  "wallId": "west_wall",
-  "wallPosition": 0.5,
-  "position": {"x": 0, "y": 10, "z": 2},
-  "fixed": true,
-  "sprite": "/sprites/torch.png"
-}
+```
+mvn package
+java -jar target/askvinge.jar
 ```
 
-### ✅ Plocka upp objekt
-- Objekt med `interactive: true` kan plockas upp
-- Lagras i inventory
-- `collect()` metod markerar objekt som collected
+| Flagga | Verkan |
+|---|---|
+| `--demo` | Visar den medföljande genomspelningen, där en testspelare vinner hela spelet på drygt tre minuter. Esc avbryter och lämnar över styrningen. |
+| `--level fil` | Startar med en egen karta i stället för grundkartan. |
+| `--replay fil` | Spelar upp en inspelning. |
+| `--mute` | Startar utan ljud. |
 
-### ✅ Flytta/knuffa objekt
-- Objekt med `pushable: true` kan knuffas
-- Objekt med `movable: true` kan flyttas
-- `push(dx, dy)` metod för att knuffa objekt
-- `setPosition()` respekterar `fixed` flagga
+Sparade spel och egna kartor hamnar i `~/.askvinge/`.
 
-### ✅ Fasta objekt
-- Objekt med `fixed: true` kan inte flyttas
-- Används för väggar, fasta möbler, etc.
-- `setPosition()` och `push()` ignoreras om `fixed: true`
+## Styrning
 
-## Objekt-typer
+| Handling | Knapp |
+|---|---|
+| Gå | Piltangenter eller WASD |
+| Springa | Håll Skift |
+| Hoppa, klättra upp på en kant | Mellanslag |
+| Hugga | J eller X |
+| Plocka upp, öppna, läsa, dricka ur brunnen | E |
+| Greppa och dra något tungt | Håll E och gå bakåt |
+| Knuffa | Gå emot saken |
+| Välja plats | 1–5 |
+| Äta eller dricka det valda | R |
+| Släppa det valda | Q |
+| Inventory och dagbok | I eller Tabb |
+| Paus | Esc eller P |
 
-### Fixed Objects
-```json
-{
-  "fixed": true,
-  "movable": false,
-  "pushable": false
-}
+Piltangenterna följer världens axlar: upp går uppåt höger på skärmen, höger går nedåt höger. Två knappar samtidigt ger rakt upp, ned eller åt sidan.
+
+## Regler i korthet
+
+- **Vikt styr allt.** Det som väger högst 10 kg går att plocka upp. Du bär högst 25 kg på fem platser. Det som väger högst 100 kg går att knuffa och dra. Tyngre saker står där de står.
+- **Tung last märks.** Över 12,5 kg kan du inte springa och hoppar kortare.
+- **Rummet är bilden.** Du ser utrymmet du står i. Går du över en kant glider bilden till nästa.
+- **Fiender stannar i sitt utrymme.** En dörr är en flyktväg.
+- **Bröd ger 5 i hälsa, dryck 8.** Brunnen på gården fyller alltid upp till 10.
+- **Draken tar bara skada när huvudet ligger mot marken.**
+
+Hela innehållet, med karta, lås, föremål och tal, står i [docs/SPELINNEHALL.md](docs/SPELINNEHALL.md).
+
+## Redigeringsläget
+
+Välj Redigera i menyn. Där bygger du utrymmen, öppningar, saker, fiender och mekanismer med musen, och provspelar med F5. Se [docs/EDITOR.md](docs/EDITOR.md).
+
+## Testa
+
 ```
-- Kan inte flyttas
-- Exempel: Väggar, fasta möbler
-
-### Movable Objects
-```json
-{
-  "fixed": false,
-  "movable": true,
-  "pushable": false
-}
-```
-- Kan flyttas av spelaren
-- Exempel: Lådor, kistor
-
-### Pushable Objects
-```json
-{
-  "fixed": false,
-  "movable": false,
-  "pushable": true,
-  "weight": 10
-}
-```
-- Kan knuffas/knockas
-- `weight` avgör om spelaren kan knuffa
-- Exempel: Tunnor, stolar
-
-### Wall-mounted Objects
-```json
-{
-  "wallMounted": true,
-  "wallId": "west_wall",
-  "wallPosition": 0.5,
-  "fixed": true
-}
-```
-- Fäst på vägg
-- Exempel: Facklor, tavlor, skyltar
-
-## JSON Level Definition
-
-Se `src/main/resources/levels/castle.json` för exempel.
-
-### Room Definition
-```json
-{
-  "id": "courtyard",
-  "name": "Courtyard",
-  "floorLevel": 0,
-  "floorTexture": "stone",
-  "wallTexture": "stone",
-  "bounds": {
-    "minX": 0, "minY": 0, "maxX": 20, "maxY": 20,
-    "minZ": 0, "maxZ": 5
-  },
-  "walls": [...],
-  "objects": [...]
-}
+mvn test              # snabba tester, några sekunder
+mvn verify -Pfull     # allt, även långa slumpkörningar och fartmätning
 ```
 
-### Object Definition
-```json
-{
-  "id": "barrel1",
-  "type": "barrel",
-  "position": {"x": 5, "y": 5, "z": 0},
-  "climbable": true,
-  "interactive": false,
-  "fixed": false,
-  "movable": false,
-  "pushable": true,
-  "weight": 10,
-  "wallMounted": false,
-  "sprite": "/sprites/tiles_shelf01.png"
-}
-```
+Testerna kör samma spel som fönstret, utan fönster. Bland dem finns en testspelare som vinner hela spelet med knapptryck, och referensbilder av varje skärmläge. Se [docs/TESTNING.md](docs/TESTNING.md).
 
-## Bygga och köra
+Efter en testkörning finns bilder av alla utrymmen, saker och skärmar i `target/gallery/`.
 
-```bash
-# Bygga
-mvn clean compile
+## Vad som är prövat och inte
 
-# Bygga med dependencies (fat JAR)
-mvn clean package
+Prövat genom automatiska tester (97 stycken, alla gröna vid senaste körning):
 
-# Köra
-java -jar target/fairlight-v2-1.0-SNAPSHOT-jar-with-dependencies.jar
-```
+- reglerna för rörelse, vikt, dörrar, mekanismer, strid och drake,
+- att hela spelet går att vinna från start till slut,
+- att sparning och omspelning ger exakt samma spel,
+- att varje utrymme ritas utan fel i djupordningen och att figuren aldrig skyms av en främre vägg,
+- att varje händelse har ett ljud och att varje ljud är hörbart och fritt från klipp.
 
-## Arkitektur-fördelar
+Inte prövat av en människa:
 
-1. **Tydlig separation**: Data och rendering är helt separerade
-2. **Legacy-kompatibel**: Använder exakta legacy-formler för väggar
-3. **Enkel att förstå**: Varje renderer har ett tydligt ansvar
-4. **Lätt att testa**: Komponenter kan testas isolerat
-5. **Lätt att utöka**: Nya renderers, objekt-typer, textures kan läggas till enkelt
-6. **Modulär design**: Interfaces för Renderer, Entity, InputSource
-7. **Value objects**: Point3D, Bounds3D för tydligare kod
-8. **Constants**: GameConstants, RenderingConstants för konfiguration
+- **Fönstret, tangentkänslan och ljudet ur högtalarna.** Allt är ritat och räknat utan skärm under utvecklingen. Första starten på en riktig skärm är alltså det första riktiga provet.
+- **Editorns sidopanel.** Dess logik och bild är testade, men knapparna och fälten har ingen klickat på.
+- **Svårighetsgrad och speltid.** Testspelaren vet vägen och duckar felfritt. Talen för skada, hälsa och tider är satta på papper.
 
-## Dokumentation
+## Mer att läsa
 
-All dokumentation finns i [`docs/`](docs/) katalogen:
-
-- [`docs/README.md`](docs/README.md) - Dokumentationsöversikt
-- [`docs/DOCUMENTATION_INDEX.md`](docs/DOCUMENTATION_INDEX.md) - Navigeringsguide
-- [`docs/guides/COMPLETE_GUIDE.md`](docs/guides/COMPLETE_GUIDE.md) - ⭐ Master Guide
-- [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) - Arkitektur
-- [`docs/sprites/SPRITE_SHEETS_SUMMARY.md`](docs/sprites/SPRITE_SHEETS_SUMMARY.md) - Sprite sheets
-
-## Nästa steg
-
-- [ ] Implementera wall-mounted object rendering
-- [ ] Implementera push mechanics i game loop
-- [ ] Lägg till fler texture-typer
-- [ ] Optimera prestanda
-- [ ] Lägg till fler objekt-typer
+- [docs/KONSTRUKTION.md](docs/KONSTRUKTION.md): hur koden är uppbyggd
+- [docs/TESTNING.md](docs/TESTNING.md): vilka tester som finns och hur referensbilder byts
+- [docs/EDITOR.md](docs/EDITOR.md): redigeringsläget
+- [docs/SPELINNEHALL.md](docs/SPELINNEHALL.md): karta, föremål, fiender och tal
+- [docs/INFORANDEPLAN.md](docs/INFORANDEPLAN.md): planen som bygget följde
+- `docs/arkiv/`: dokument från den tidigare motorn

@@ -14,6 +14,7 @@ import java.awt.Polygon;
 /** Ritar allt som skuggade lådor. Enkel men komplett: varje arketyp får en bild utan att något behöver tecknas. */
 public class BoxPainter implements ItemPainter {
     protected static final double DIM = 0.6;
+    protected static final BasicStroke ONE = new BasicStroke(1), TWO = new BasicStroke(2);
     public static final Color SKY = new Color(0x9db4c4);
     public static final Color DARK = new Color(0x14141c);
 
@@ -45,7 +46,7 @@ public class BoxPainter implements ItemPainter {
         g.setColor(Palette.shade(base, f));
         g.fillPolygon(Iso.top(b));
         g.setColor(Palette.shade(base, f * 0.88));
-        g.setStroke(new BasicStroke(1));
+        g.setStroke(ONE);
         double z = b.maxZ();
         for (double x = Math.ceil(b.minX()); x <= b.maxX() + 1e-9; x++) {
             g.drawLine(Iso.px(x, b.minY()), Iso.py(x, b.minY(), z), Iso.px(x, b.maxY()), Iso.py(x, b.maxY(), z));
@@ -64,7 +65,7 @@ public class BoxPainter implements ItemPainter {
         g.setColor(Palette.shade(base, f * 0.66));
         g.fillPolygon(right);
         g.setColor(Palette.shade(base, f * 0.45));
-        g.setStroke(new BasicStroke(1));
+        g.setStroke(ONE);
         g.drawPolygon(top);
         g.drawPolygon(left);
         g.drawPolygon(right);
@@ -72,7 +73,7 @@ public class BoxPainter implements ItemPainter {
 
     protected void bars(Graphics2D g, Bounds3D b, double f) {
         g.setColor(Palette.shade(0x2c2c32, f));
-        g.setStroke(new BasicStroke(2));
+        g.setStroke(TWO);
         boolean alongX = b.sizeX() > b.sizeY();
         double len = alongX ? b.sizeX() : b.sizeY();
         int n = Math.max(2, (int) Math.round(len / 0.2));
@@ -81,7 +82,7 @@ public class BoxPainter implements ItemPainter {
             double x = alongX ? b.minX() + t : b.centreX(), y = alongX ? b.centreY() : b.minY() + t;
             g.drawLine(Iso.px(x, y), Iso.py(x, y, b.minZ()), Iso.px(x, y), Iso.py(x, y, b.maxZ()));
         }
-        g.setStroke(new BasicStroke(1));
+        g.setStroke(ONE);
     }
 
     protected void body(Graphics2D g, DrawItem item, int base, double f) {

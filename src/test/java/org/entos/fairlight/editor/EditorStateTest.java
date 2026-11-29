@@ -1,0 +1,138 @@
+package org.entos.fairlight.editor;
+
+import org.entos.fairlight.core.level.LevelDef;
+import org.entos.fairlight.core.level.LevelDef.OpeningDef;
+import org.entos.fairlight.core.level.LevelDef.ThingDef;
+import org.entos.fairlight.io.LevelIO;
+import org.entos.fairlight.testkit.Harness;
+import org.entos.fairlight.testkit.MiniRun;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Editorns ändringar, gjorda som musen gör dem men utan fönster. */
+class EditorStateTest {
+    /** Bygger provbanan från en tom karta, steg för steg. */
+    static EditorState buildMini() {
+        EditorState ed = new EditorState(EditorState.emptyLevel("mini"));
+        ed.spaceKind = "ROOM";
+        String a = ed.addSpace(0, 6, 6, 12, 0).id;
+        String c = ed.addSpace(10, -4, 15, 1, 0).id;
+        ed.deleteSpace("A");
+        ed.spaceKind = "COURTYARD";
+        String b = ed.addSpace(0, -4, 10, 6, 0).id;
+        ed.editSpace(ed.def.space(c), "Kammaren", "ROOM", "plank", 0, 2.25);
+
+        ed.spaceId = a;
+        ed.thingKind = "player";
+        ed.placeThing(1.5, 10.5);
+        ed.openingKind = "DOOR";
+        OpeningDef gate = ed.addOpening(3, 6.2);
+        ed.editDoor(gate, "gate", false, true, true, 0);
+        ed.thingKind = "sword";
+        ed.placeThing(1.5, 9.5);
+        ed.thingKind = "scroll";
+        ThingDef scroll = ed.placeThing(4.5, 10.5);
+        ed.editThing(scroll, "s1", null, "Gallret står öppet så länge golvhällen bär en mans tyngd.", null, null, false);
+        ed.thingKind = "barrel";
+        ed.placeThing(4.5, 8.5);
+        ed.triggerType = "PLATE";
+        ed.addTrigger(3, 8.5, "gate");
+        ed.thingKind = "bread";
+        ed.placeThing(0.5, 7);
+
+        ed.spaceId = b;
+        ed.openingKind = "LOCKED";
+        OpeningDef chamber = ed.addOpening(9.8, -1.5);
+        ed.editDoor(chamber, "chamber", true, false, false, 0);
+        ed.thingKind = "guard";
+        ThingDef guard = ed.placeThing(6, 0);
+        ed.editThing(guard, "guard1", null, null, null, null, false);
+        ed.thingKind = "key";
+        ThingDef key = ed.placeThing(8.5, -3);
+        ed.editThing(key, "key.chamber", "Kammarnyckeln", null, "chamber", null, false);
+        ed.thingKind = "well";
+        ed.placeThing(2, -2);
+
+        ed.spaceId = c;
+        ed.thingKind = "hound";
+        ThingDef goal = ed.placeThing(13.5, -1.5);
+        ed.editThing(goal, "goal", null, null, null, null, false);
+        ed.setWin("goal");
+        return ed;
+    }
+
+    @Test
+    void aLevelBuiltInTheEditorIsValidStableAndWinnable() {
+        EditorState ed = buildMini();
+        assertEquals(List.of(), ed.report.errors());
+        assertTrue(ed.playable());
+        assertEquals(3, ed.def.spaces.size());
+        String text = LevelIO.write(ed.def);
+        assertEquals(text, LevelIO.write(LevelIO.parse(text)), "sparad karta ska läsas tillbaka oförändrad");
+        Harness h = new Harness(ed.playWorld());
+        MiniRun.play(h);
+        assertTrue(h.world.won, "banan från editorn ska gå att vinna");
+    }
+
+    @Test
+    void undoAndRedoWalkThroughEveryChange() {
+        EditorState ed = buildMini();
+        String end = LevelIO.write(ed.def);
+        int steps = ed.undoDepth();
+        assertTrue(steps > 20, "varje ändring ska gå att ångra: " + steps);
+        for (int i = 0; i < steps; i++) assertTrue(ed.undo());
+        assertFalse(ed.undo());
+        assertEquals(LevelIO.write(EditorState.emptyLevel("mini")), LevelIO.write(ed.def));
+        for (int i = 0; i < steps; i++) assertTrue(ed.redo());
+        assertFalse(ed.redo());
+        assertEquals(end, LevelIO.write(ed.def));
+    }
+
+    @Test
+    void openingsFollowWhenWallsAreRedrawn() {
+        EditorState ed = buildMini();
+        int doors = ed.doorNames().size();
+        ed.spaceKind = "FOREST";
+        assertNotNull(ed.addSpace(15, -4, 20, 1, 0));
+        assertEquals(doors, ed.doorNames().size(), "ett nytt utrymme ska inte ta bort dörrar");
+        assertEquals(List.of(), ed.report.errors().stream().filter(e -> !e.contains("går inte att nå")).toList());
+        assertNull(ed.addSpace(1, 1, 4, 4, 0), "överlappande utrymme ska nekas");
+        assertNull(ed.addSpace(30, 30, 31, 31, 0), "för litet utrymme ska nekas");
+    }
+
+    @Test
+    void theEditorRefusesWhatWouldBreakTheLevel() {
+        EditorState ed = buildMini();
+        ed.spaceId = ed.def.spaces.get(0).id;
+        ed.openingKind = "DOORWAY";
+        assertNull(ed.addOpening(3, 9), "för långt från en vägg");
+        assertNull(ed.addOpening(3.2, 6.1), "ovanpå en befintlig dörr");
+        ed.selected = ed.def.player();
+        ed.deleteSelected();
+        assertNotNull(ed.def.player(), "startplatsen går inte att ta bort");
+        ed.thingKind = "key";
+        ThingDef k = ed.placeThing(2, 8);
+        ed.editThing(k, "key.x", null, null, "finns inte", null, false);
+        assertFalse(ed.report.ok(), "en nyckel till en dörr som saknas ska anmärkas");
+        assertFalse(ed.playable());
+        ed.undo();
+        assertTrue(ed.playable());
+    }
+
+    @Test
+    void thingsLandOnWhatStandsUnderThem() {
+        EditorState ed = new EditorState(EditorState.emptyLevel("t"));
+        ed.thingKind = "table";
+        ed.placeThing(2, 2);
+        ed.thingKind = "bread";
+        ThingDef bread = ed.placeThing(2, 2);
+        assertEquals(0.5, bread.z, 1e-9, "brödet ska hamna på bordet");
+        ed.moveThing(bread, 4.5, 4.5);
+        assertEquals(0, bread.z, 1e-9, "och på golvet när det flyttas dit");
+        LevelDef d = ed.def;
+        assertEquals(3, d.things.size());
+    }
+}

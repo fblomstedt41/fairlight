@@ -40,7 +40,7 @@ public final class ArtPainter extends BoxPainter {
     public void paint(Graphics2D g, DrawItem item, boolean dim) {
         double f = dim ? DIM : 1.0;
         Bounds3D b = item.box();
-        g.setStroke(new BasicStroke(1));
+        g.setStroke(ONE);
         switch (item.kind()) {
             case FLOOR -> floorArt(g, b, item.sprite(), f);
             case WALL -> wall(g, b, item.sprite(), f);
@@ -228,23 +228,23 @@ public final class ArtPainter extends BoxPainter {
     private void deadTree(Graphics2D g, double x, double y, double z, double h, double f) {
         box(g, x - 0.08, y - 0.08, z, x + 0.08, y + 0.08, z + h, 0x2a2420, f);
         g.setColor(Palette.shade(0x2a2420, f));
-        g.setStroke(new BasicStroke(2));
+        g.setStroke(TWO);
         line(g, x, y, z + h * 0.6, x + 0.3, y - 0.1, z + h * 0.85);
         line(g, x, y, z + h * 0.45, x - 0.25, y + 0.15, z + h * 0.7);
-        g.setStroke(new BasicStroke(1));
+        g.setStroke(ONE);
     }
 
     private void grille(Graphics2D g, Bounds3D b, double f) {
         bars(g, b, f);
         g.setColor(Palette.shade(0x2c2c32, f));
-        g.setStroke(new BasicStroke(2));
+        g.setStroke(TWO);
         boolean alongX = b.sizeX() > b.sizeY();
         for (double t : new double[] { 0.3, 0.75 }) {
             double z = b.minZ() + b.sizeZ() * t;
             if (alongX) line(g, b.minX(), b.centreY(), z, b.maxX(), b.centreY(), z);
             else line(g, b.centreX(), b.minY(), z, b.centreX(), b.maxY(), z);
         }
-        g.setStroke(new BasicStroke(1));
+        g.setStroke(ONE);
     }
 
     static int lockColour(String door) {
@@ -275,12 +275,12 @@ public final class ArtPainter extends BoxPainter {
             }
             if (!low) {
                 g.setColor(Palette.shade(IRON, f));
-                g.setStroke(new BasicStroke(2));
+                g.setStroke(TWO);
                 for (double t : new double[] { 0.25, 0.8 }) {
                     double z = b.minZ() + b.sizeZ() * t;
                     if (alongX) line(g, b.minX(), b.maxY(), z, b.maxX(), b.maxY(), z); else line(g, b.maxX(), b.minY(), z, b.maxX(), b.maxY(), z);
                 }
-                g.setStroke(new BasicStroke(1));
+                g.setStroke(ONE);
             }
         }
         if (!"plain".equals(lock)) {

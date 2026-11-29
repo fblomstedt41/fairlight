@@ -45,11 +45,16 @@ public final class Palette {
         return r << 16 | g << 8 | b;
     }
 
+    private static final Map<Long, Color> SHADES = new java.util.concurrent.ConcurrentHashMap<>();
+
     public static Color shade(int rgb, double f) {
-        int r = clamp((int) Math.round((rgb >> 16 & 255) * f));
-        int g = clamp((int) Math.round((rgb >> 8 & 255) * f));
-        int b = clamp((int) Math.round((rgb & 255) * f));
-        return new Color(r, g, b);
+        long key = ((long) (rgb & 0xffffff) << 16) | Math.round(Math.max(0, Math.min(8, f)) * 1000);
+        return SHADES.computeIfAbsent(key, k -> {
+            int r = clamp((int) Math.round((rgb >> 16 & 255) * f));
+            int g = clamp((int) Math.round((rgb >> 8 & 255) * f));
+            int b = clamp((int) Math.round((rgb & 255) * f));
+            return new Color(r, g, b);
+        });
     }
 
     private static int clamp(int v) { return Math.max(0, Math.min(255, v)); }

@@ -26,26 +26,27 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-/** Programmets start. Flaggor: --level fil, --replay fil, --mute. */
+/** Programmets start. Flaggor: --level fil, --replay fil, --demo (visar den medföljande genomspelningen), --mute. */
 public final class Main {
     private Main() { }
 
     public static void main(String[] args) throws IOException {
         Path levelFile = null, replayFile = null;
-        boolean mute = false;
+        boolean mute = false, demo = false;
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
                 case "--level" -> levelFile = Path.of(args[++i]);
                 case "--replay" -> replayFile = Path.of(args[++i]);
                 case "--mute" -> mute = true;
+                case "--demo" -> demo = true;
                 default -> {
                     System.err.println("Okänd flagga: " + args[i]);
-                    System.err.println("Användning: java -jar askvinge.jar [--level fil] [--replay fil] [--mute]");
+                    System.err.println("Användning: java -jar askvinge.jar [--level fil] [--replay fil] [--demo] [--mute]");
                     System.exit(2);
                 }
             }
         }
-        LevelDef level = levelFile != null ? LevelIO.load(levelFile) : baseLevel();
+        LevelDef[] levelBox = { levelFile != null ? LevelIO.load(levelFile) : baseLevel() };
         SaveIO saves = new SaveIO(SaveIO.defaultDir());
         boolean[] sound = { !mute };
         AudioSink sink0;
@@ -62,7 +63,7 @@ public final class Main {
         boolean[] quit = { false };
 
         GameFlow.Host host = new GameFlow.Host() {
-            @Override public LevelDef level() { return level; }
+            @Override public LevelDef level() { return levelBox[0]; }
 
             @Override public List<String> saves() {
                 List<String> out = new ArrayList<>();
@@ -96,10 +97,21 @@ public final class Main {
         };
 
         GameFlow flow = new GameFlow(host);
+        Path editFile = levelFile;
+        EditorController editor = new EditorController(window, flow, editFile, saved -> levelBox[0] = saved);
         List<InputFrame> replay = new ArrayList<>();
         int[] replayAt = { 0 };
         if (replayFile != null) {
             replay.addAll(ReplayIO.unpack(ReplayIO.load(replayFile)));
+            flow.newGame();
+        } else if (demo) {
+            ReplayIO.Replay r = ReplayIO.loadDemo();
+            if (r == null) {
+                System.err.println("Ingen genomspelning följer med den här versionen.");
+                System.exit(2);
+            }
+            levelBox[0] = baseLevel();
+            replay.addAll(ReplayIO.unpack(r));
             flow.newGame();
         }
         FrameComposer composer = new FrameComposer();
@@ -107,13 +119,22 @@ public final class Main {
         GameLoop[] loop = new GameLoop[1];
         loop[0] = new GameLoop(() -> {
             InputFrame in = window.keyboard.poll();
-            if (replayAt[0] < replay.size()) in = replay.get(replayAt[0]++);
             GameFlow.Mode before = flow.mode();
-            flow.step(in);
+            if (replayAt[0] < replay.size() && flow.session() != null) {
+                // en inspelning matar spelet direkt, utan pauser för läsning och menyer
+                var result = flow.session().step(replay.get(replayAt[0]++));
+                audio.handle(result.events(), flow.session().world.playerId, flow.session().world.tick);
+                if (in.has(org.entos.fairlight.core.sim.Button.PAUSE)) replayAt[0] = replay.size();
+            } else {
+                flow.step(in);
+            }
+            editor.sync(levelBox[0]);
             sounds(flow, audio, before);
             if (quit[0]) loop[0].stop();
         }, () -> window.paint(g -> {
-            if (flow.session() != null && flow.mode() != GameFlow.Mode.TITLE && flow.mode() != GameFlow.Mode.EDIT) {
+            if (flow.mode() == GameFlow.Mode.EDIT && editor.active()) {
+                editor.render(g, painter);
+            } else if (flow.session() != null && flow.mode() != GameFlow.Mode.TITLE && flow.mode() != GameFlow.Mode.EDIT) {
                 composer.draw(g, GameWindow.WIDTH, GameWindow.HEIGHT, flow.session().scene(), flow.session().director.camera, painter);
             } else {
                 g.setColor(Color.BLACK);

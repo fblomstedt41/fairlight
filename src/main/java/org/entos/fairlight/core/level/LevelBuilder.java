@@ -17,13 +17,17 @@ import java.util.TreeSet;
  * och därefter öppnas dörrar och fönster i väggen mellan två namngivna utrymmen.
  */
 public final class LevelBuilder {
-    public final LevelDef def = new LevelDef();
+    public final LevelDef def;
     private static final double EPS = 1e-6;
 
     public LevelBuilder(String name, String title) {
+        def = new LevelDef();
         def.name = name;
         def.title = title;
     }
+
+    /** Arbetar vidare på en befintlig karta. Används av editorn. */
+    public LevelBuilder(LevelDef existing) { def = existing; }
 
     public SpaceDef space(String id, String name, SpaceKind kind, double minX, double minY, double maxX, double maxY,
                           double floorZ, double height, String floor) {

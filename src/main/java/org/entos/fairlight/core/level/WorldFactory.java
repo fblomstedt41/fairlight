@@ -17,7 +17,13 @@ public final class WorldFactory {
 
     public static World build(LevelDef def) { return build(def, new Rules()); }
 
-    public static World build(LevelDef def, Rules rules) {
+    public static World build(LevelDef def, Rules rules) { return build(def, rules, null); }
+
+    /**
+     * @param index fylls, om den inte är null, med vilken beskrivning varje låda kom ifrån.
+     *              Editorn använder det för att veta vad som ligger under muspekaren.
+     */
+    public static World build(LevelDef def, Rules rules, Map<Integer, LevelDef.ThingDef> index) {
         WorldBuilder b = new WorldBuilder(rules);
         b.world.name = def.name;
         b.world.winBody = def.winBody;
@@ -65,6 +71,10 @@ public final class WorldFactory {
                 body = b.fixture(t.kind, t.x, t.y, t.z, t.sx, t.sy, t.sz);
             } else {
                 body = t.turned ? b.thingTurned(t.kind, t.x, t.y, t.z) : b.thing(t.kind, t.x, t.y, t.z);
+            }
+            if (index != null) {
+                index.put(body.id, t);
+                if (body.brain != null && body.brain.headId >= 0) index.put(body.brain.headId, t);
             }
             if (t.name != null && !"player".equals(t.kind)) body.name = t.name;
             if (body.item != null) {

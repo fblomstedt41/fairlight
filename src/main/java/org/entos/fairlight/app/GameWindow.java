@@ -31,7 +31,7 @@ public final class GameWindow {
         });
         frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         frame.setResizable(false);
-        frame.add(canvas);
+        frame.add(canvas, java.awt.BorderLayout.CENTER);
         frame.pack();
         frame.setLocationRelativeTo(null);
     }
@@ -43,6 +43,25 @@ public final class GameWindow {
     }
 
     public Canvas canvas() { return canvas; }
+
+    /** Lägger en panel till höger om spelytan. Används av editorn. */
+    public void dock(javax.swing.JComponent panel) {
+        javax.swing.SwingUtilities.invokeLater(() -> {
+            frame.add(panel, java.awt.BorderLayout.EAST);
+            frame.pack();
+            canvas.requestFocus();
+        });
+    }
+
+    public void undock(javax.swing.JComponent panel) {
+        javax.swing.SwingUtilities.invokeLater(() -> {
+            frame.remove(panel);
+            frame.pack();
+            canvas.requestFocus();
+        });
+    }
+
+    public JFrame frame() { return frame; }
 
     /** Ritar en bildruta. painter får en yta på WIDTH x HEIGHT. */
     public void paint(Consumer<Graphics2D> painter) {

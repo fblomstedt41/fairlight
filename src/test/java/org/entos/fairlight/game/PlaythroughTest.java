@@ -33,7 +33,7 @@ class PlaythroughTest {
     }
 
     @Test
-    void theTestPlayerWinsTheWholeGame() {
+    void theTestPlayerWinsTheWholeGame() throws Exception {
         Harness h = new Harness(WorldFactory.build(org.entos.fairlight.io.LevelIO.parse(
             org.entos.fairlight.io.LevelIO.write(BaseLevel.def()))));
         BaseRun run = new BaseRun(h);
@@ -44,5 +44,21 @@ class PlaythroughTest {
         assertEquals(10, h.world.inventory.journal.size(), "alla tio rullar ska vara lästa");
         System.out.printf("hela spelet: %d min %d s, hälsa kvar %d%n", h.world.tick / 3600, h.world.tick / 60 % 60,
             h.player().actor.health);
+        // inspelningen följer med spelet och visas med flaggan --demo
+        java.nio.file.Path file = java.nio.file.Path.of("src/main/resources/replays/genomspelning.json");
+        if (Boolean.getBoolean("golden.update")) {
+            org.entos.fairlight.io.ReplayIO.save(org.entos.fairlight.io.ReplayIO.pack("askvinge", h.recorded), file);
+        }
+    }
+
+    /** Den medföljande inspelningen ska fortfarande leda till seger. Går den sönder har spelet ändrats. */
+    @Test
+    void theShippedReplayStillWins() {
+        org.entos.fairlight.io.ReplayIO.Replay r = org.entos.fairlight.io.ReplayIO.loadDemo();
+        assertNotNull(r, "inspelningen saknas: kör med -Dgolden.update=true");
+        Harness h = new Harness(WorldFactory.build(org.entos.fairlight.io.LevelIO.loadResource(
+            org.entos.fairlight.io.LevelIO.BASE_LEVEL)));
+        for (org.entos.fairlight.core.sim.InputFrame f : org.entos.fairlight.io.ReplayIO.unpack(r)) h.step(f);
+        assertTrue(h.world.won, "inspelningen vinner inte längre. Kör med -Dgolden.update=true om ändringen är avsedd");
     }
 }
