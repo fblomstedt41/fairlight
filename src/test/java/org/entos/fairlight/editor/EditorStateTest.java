@@ -135,4 +135,39 @@ class EditorStateTest {
         LevelDef d = ed.def;
         assertEquals(3, d.things.size());
     }
+
+    /** Ett torn byggt i editorn: en våning ovanpå och en trappa dit. Testspelaren går upp och ned. */
+    @Test
+    void aTowerBuiltInTheEditorCanBeClimbed() {
+        EditorState ed = new EditorState(EditorState.emptyLevel("torn"));
+        ed.def.player().x = 1.0;
+        ed.def.player().y = 5.45;
+        ed.rebuild();
+        assertNotNull(ed.addFloorAbove(), ed.status);
+        String up = ed.spaceId;
+        assertNotEquals("A", up);
+        assertEquals(2.5, ed.def.space(up).floorZ, 1e-9);
+        assertFalse(ed.addStairs(1, 5, 1, 2), "trappan byggs från våningen under");
+        ed.spaceId = "A";
+        assertFalse(ed.addStairs(1, 2, 1, 0), "för kort plats ska nekas");
+        assertTrue(ed.addStairs(1, 5, 1, 2), ed.status);
+        assertEquals(10, ed.def.things.stream().filter(t -> "step".equals(t.kind)).count());
+        assertEquals(1, ed.def.space(up).holes.size());
+        assertEquals(java.util.List.of(), ed.report.errors());
+        assertTrue(ed.report.reachable().contains(up), "övervåningen ska gå att nå via trappan");
+
+        org.entos.fairlight.testkit.Harness h = new org.entos.fairlight.testkit.Harness(ed.playWorld());
+        org.entos.fairlight.testkit.Bot bot = new org.entos.fairlight.testkit.Bot(h);
+        bot.straightTo(1.0, 0.5);
+        assertEquals(up, h.player().spaceId, "testspelaren ska ha gått upp");
+        assertEquals(2.5, h.player().z, 1e-9);
+        bot.straightTo(1.0, 5.45);
+        assertEquals("A", h.player().spaceId);
+        assertEquals(0, h.player().z, 1e-9);
+        assertEquals(20, h.player().actor.health, "trappan ska inte ge fallskada");
+
+        ed.undo();
+        assertEquals(0, ed.def.things.stream().filter(t -> "step".equals(t.kind)).count(), "ångra tar bort hela trappan");
+        assertTrue(ed.def.space(up).holes.isEmpty());
+    }
 }

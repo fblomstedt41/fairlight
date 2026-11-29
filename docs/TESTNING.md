@@ -1,8 +1,8 @@
 # Testning
 
 ```
-mvn test              # 95 snabba tester
-mvn verify -Pfull     # 97 tester: även långa slumpkörningar och fartmätning
+mvn test              # 101 snabba tester
+mvn verify -Pfull     # 103 tester: även långa slumpkörningar och fartmätning
 ```
 
 Testerna ligger under `src/test/java/org/entos/fairlight/`. De kör spelet utan fönster.
@@ -21,9 +21,26 @@ Testerna ligger under `src/test/java/org/entos/fairlight/`. De kör spelet utan 
 | Bildens uppbyggnad | `render/StructureTest`, `scene/SceneTest` | Varje sak ritas i en egen färg. Figuren täcks aldrig av en främre vägg, glimtar håller sig inom sina hål, djupordningen har inga ringar |
 | Referensbilder | `render/ShotsTest`, `ScreensTest`, `editor/EditorViewTest` | Fasta scener och varje skärmläge jämförs bildpunkt för bildpunkt med sparade bilder |
 | Ljud | `audio/AudioTest` | Varje händelse har ett ljud eller ett uttalat inget. Varje ljud är hörbart, klipper inte och blir lika varje gång |
-| Editor | `editor/EditorStateTest` | En bana byggd steg för steg i editorn är giltig och går att vinna. Ångra och gör om |
+| Editor | `editor/EditorStateTest`, `EditorPanelTest` | En bana byggd steg för steg i editorn är giltig och går att vinna. Ett torn med trappa går att gå upp i. Ångra och gör om. Varje knapp, lista och fält i panelen |
+| Effekter | `game/EffectsTest` | Gnistor, damm och aska följer händelserna och försvinner av sig själva. Bilden skakar när draken slår i en sten |
 | Lager | `arch/LayerRuleTest` | Regler, scen och lägen använder inga fönsterbibliotek |
 | Fart | `game/PerfTest` | Ett simuleringssteg under 0,5 ms, en bildruta under 8 ms. Senast uppmätt: 0,1 ms och 4,6 ms |
+
+## Självtest i det riktiga fönstret
+
+Testerna ovan körs utan fönster. Det riktiga fönstret prövas med
+
+```
+java -jar target/askvinge.jar --selftest
+```
+
+Självtestet öppnar fönstret och skickar tangenter och musklick genom samma lyssnare som en människa använder. Det startar ett spel, går, plockar upp svärdet, hoppar, hugger, öppnar inventory och paus, går in i editorn, klickar på panelens knappar, sätter ut en sak med musen, provspelar med F5, ångrar, och spelar sedan hela genomspelningen i fönstret med åtta steg per bildruta.
+
+Rapporten och skärmbilderna hamnar i `askvinge-selftest/`. Programmet avslutas med felkod 0 om allt gick igenom och 1 annars. Sparade spel under testet skrivs till en tillfällig mapp som tas bort efteråt.
+
+Skärmbilderna kräver att terminalen får spela in skärmen (Systeminställningar, Integritet och säkerhet, Skärminspelning). Utan det säger rapporten det, och resten av testet körs ändå.
+
+Fel som uppstår medan spelet körs skrivs till `~/.askvinge/fel.log`, och spelet fortsätter.
 
 ## Testspelaren
 

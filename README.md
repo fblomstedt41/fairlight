@@ -19,6 +19,7 @@ java -jar target/askvinge.jar
 | `--level fil` | Startar med en egen karta i stället för grundkartan. |
 | `--replay fil` | Spelar upp en inspelning. |
 | `--mute` | Startar utan ljud. |
+| `--selftest` | Provkör det riktiga fönstret: tangenter, mus, editorn, provspelning och hela genomspelningen. Skriver en rapport och skärmbilder till mappen `askvinge-selftest/` och avslutar med felkod 0 om allt gick igenom. Ett fönster visas under ungefär en minut. |
 
 Sparade spel och egna kartor hamnar i `~/.askvinge/`.
 
@@ -69,18 +70,25 @@ Efter en testkörning finns bilder av alla utrymmen, saker och skärmar i `targe
 
 ## Vad som är prövat och inte
 
-Prövat genom automatiska tester (97 stycken, alla gröna vid senaste körning):
+Prövat genom automatiska tester (101 snabba, 103 med de långa; alla gröna vid senaste körning):
 
 - reglerna för rörelse, vikt, dörrar, mekanismer, strid och drake,
 - att hela spelet går att vinna från start till slut,
 - att sparning och omspelning ger exakt samma spel,
 - att varje utrymme ritas utan fel i djupordningen och att figuren aldrig skyms av en främre vägg,
-- att varje händelse har ett ljud och att varje ljud är hörbart och fritt från klipp.
+- att varje händelse har ett ljud och att varje ljud är hörbart och fritt från klipp,
+- varje knapp, lista och fält i editorns panel, och att ett torn byggt i editorn går att gå upp i.
+
+Prövat i det riktiga fönstret med `--selftest`:
+
+- att fönstret öppnas i rätt storlek och ritar i ungefär 60 bildrutor per sekund, med 4 ms per bildruta i mitten av fördelningen,
+- att tangenter och mus når spelet och editorn,
+- att ljudkortet öppnas,
+- att hela genomspelningen går igenom alla 18 utrymmen på vägen och slutar på segerskärmen.
 
 Inte prövat av en människa:
 
-- **Fönstret, tangentkänslan och ljudet ur högtalarna.** Allt är ritat och räknat utan skärm under utvecklingen. Första starten på en riktig skärm är alltså det första riktiga provet.
-- **Editorns sidopanel.** Dess logik och bild är testade, men knapparna och fälten har ingen klickat på.
+- **Känslan.** Hur styrningen, kameran och ljudet upplevs.
 - **Svårighetsgrad och speltid.** Testspelaren vet vägen och duckar felfritt. Talen för skada, hälsa och tider är satta på papper.
 
 ## Mer att läsa

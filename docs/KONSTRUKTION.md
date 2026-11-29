@@ -8,7 +8,7 @@ Beroenden går bara nedåt i tabellen. Ett test (`LayerRuleTest`) läser källfi
 
 | Paket | Innehåll |
 |---|---|
-| `app` | `Main`, `GameWindow`, `GameLoop`, `KeyboardInput`, `EditorController` |
+| `app` | `Main`, `Game` (det körande programmet), `SelfTest` (provkörning i riktigt fönster), `GameWindow`, `GameLoop`, `KeyboardInput`, `EditorController`, `Problems` (fellogg) |
 | `editor` | `EditorState` (alla ändringar, utan fönster), `EditorView`, `EditorPanel` |
 | `audio` | `Synth`, `SoundBank`, `AudioDirector`, `JavaSoundSink`, `NullSink` |
 | `art` | `ArtPainter` (spelets bilder), `BoxPainter` (enkla lådor), `Palette` |
@@ -55,6 +55,8 @@ Steget lämnar ut en lista händelser. Ljud, gränssnitt och tester läser samma
 - **Glimtar:** genom dörrar och fönster i bakre väggar ritas grannutrymmet, klippt till hålet och i mörkare färger.
 - **Kameran:** `CameraDirector` väljer zoom efter utrymmets typ och sänker den tills stora varelser ryms. Läge och zoom glider mot målet. Rumsbytet har ingen egen kod: när figuren byter utrymme flyttas bara målet.
 - **Bilderna** är uppbyggda av små skuggade lådor och ritas direkt i kamerans skala.
+- **Fönstret:** varje bildruta ritas i en bild i minnet, och fönstret visar den senast färdiga. Spelslingan väntar alltså aldrig på skärmen. Ett tidigare sätt, att rita direkt i fönstrets skärmbuffert, gav på macOS frysningar på en hel sekund då och då.
+- **Effekter:** `Session` gör gnistor, damm och aska av stegets händelser och lägger dem sist i scenen. De påverkar inte spelet. Kameran skakar när draken slår i en sten.
 
 ## Kartor och sparning
 
@@ -70,5 +72,4 @@ Steget lämnar ut en lista händelser. Ljud, gränssnitt och tester läser samma
 | Drakens kropp 5 × 2 rutor | Kroppen är 3 × 3 i kollisionen, svans och vingar ritas utanför | En kvadratisk kropp kan vända sig utan att fastna i något |
 | En lucka på 1,0 i trappan till klockkammaren | Trappan är hel | Ett hopp uppför en trappa gick inte ihop med hopphöjden |
 | Ringar i djupordningen löses genom att dela lådor | Ringar räknas och ska vara noll | Inga ringar uppstår sedan väggarna slutat tränga in i varandra i hörnen |
-| Effekter som gnistor och damm | Bara drakens eld ritas som effekt | Prioriterades efter spelbarhet |
 | Murgångens bröstvärn 0,5 högt | 2,0 högt | Ett lågt bröstvärn gick att klättra över, ned i låsta rum |

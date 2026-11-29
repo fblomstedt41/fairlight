@@ -28,7 +28,7 @@ import java.util.Map;
  * Väggar dras om automatiskt när utrymmen ändras, och öppningar som fortfarande passar följer med.
  */
 public final class EditorState {
-    public enum Tool { SELECT, SPACE, OPENING, THING, TRIGGER }
+    public enum Tool { SELECT, SPACE, STAIRS, OPENING, THING, TRIGGER }
 
     public LevelDef def;
     public String spaceId;
@@ -214,6 +214,100 @@ public final class EditorState {
         s.floorZ = floorZ;
         s.height = height;
         rewall();
+        rebuild();
+    }
+
+    // ---- våningar och trappor ---------------------------------------------
+
+    /** Lägger en ny våning ovanpå det aktuella utrymmet, med samma golvyta. */
+    public SpaceDef addFloorAbove() {
+        SpaceDef s = space();
+        if (s == null) return null;
+        if (SpaceKind.valueOf(s.kind).outdoors) {
+            status = "Ett utrymme utan tak kan inte ha en våning ovanpå";
+            return null;
+        }
+        double floorZ = s.floorZ + s.height + org.entos.fairlight.core.model.Space.SLAB;
+        String keep = spaceKind;
+        spaceKind = "TOWER";
+        SpaceDef up = addSpace(s.minX, s.minY, s.maxX, s.maxY, floorZ);
+        spaceKind = keep;
+        if (up != null) {
+            up.name = s.name + ", övervåning";
+            status = "Ny våning " + up.id + " ovanpå " + s.id + ". Bygg en trappa upp dit från " + s.id;
+        }
+        return up;
+    }
+
+    /** Utrymmet närmast ovanför det aktuella som täcker punkten, eller null. */
+    private SpaceDef above(SpaceDef s, double x, double y) {
+        SpaceDef best = null;
+        for (SpaceDef o : def.spaces) {
+            if (o.floorZ <= s.floorZ + 0.5 || x < o.minX || x > o.maxX || y < o.minY || y > o.maxY) continue;
+            if (best == null || o.floorZ < best.floorZ) best = o;
+        }
+        return best;
+    }
+
+    /**
+     * Bygger en trappa upp till våningen ovanför, från punkten där musen trycktes i den riktning
+     * den drogs. Varje steg är 0,25 högt och 0,4 långt. Där huvudet annars skulle slå i taket
+     * får våningen ovanför ett hål.
+     */
+    public boolean addStairs(double x0, double y0, double x1, double y1) {
+        SpaceDef s = space();
+        if (s == null) return false;
+        double dxRaw = x1 - x0, dyRaw = y1 - y0;
+        if (Math.hypot(dxRaw, dyRaw) < 0.5) {
+            status = "Dra i den riktning trappan ska gå uppåt";
+            return false;
+        }
+        int dx = Math.abs(dxRaw) >= Math.abs(dyRaw) ? (int) Math.signum(dxRaw) : 0;
+        int dy = dx == 0 ? (int) Math.signum(dyRaw) : 0;
+        double run = 0.4, width = 1.0, inner = org.entos.fairlight.core.model.Wall.T / 2;
+        double sx = snap(x0, 0.125), sy = snap(y0, 0.125);
+        // tvärs trappan: håll den inom väggarna
+        if (dx != 0) sy = Math.max(s.minY + inner + width / 2, Math.min(s.maxY - inner - width / 2, sy));
+        else sx = Math.max(s.minX + inner + width / 2, Math.min(s.maxX - inner - width / 2, sx));
+        SpaceDef up = above(s, sx + dx * 1.0, sy + dy * 1.0);
+        if (up == null) {
+            status = "Det finns ingen våning ovanför. Lägg till en med Ny våning ovanpå";
+            return false;
+        }
+        double rise = up.floorZ - s.floorZ;
+        int steps = (int) Math.round(rise / org.entos.fairlight.core.model.Space.SLAB);
+        double len = steps * run;
+        double ex = sx + dx * len, ey = sy + dy * len;
+        if (ex < s.minX + inner - 1e-6 || ex > s.maxX - inner + 1e-6 || ey < s.minY + inner - 1e-6 || ey > s.maxY - inner + 1e-6) {
+            status = "Trappan behöver " + steps + " steg, " + String.format("%.1f", len).replace('.', ',') + " rutor, och får inte plats";
+            return false;
+        }
+        if (ex < up.minX || ex > up.maxX || ey < up.minY || ey > up.maxY) {
+            status = "Trappan slutar utanför våningen ovanför";
+            return false;
+        }
+        remember();
+        new LevelBuilder(def).stairs(sx, sy, s.floorZ, dx, dy, steps, run, width);
+        // hål där huvudet annars slår i: från det steg vars ovansida är 1,75 under våningen, till trappans slut
+        int first = 0;
+        while (first < steps && (first + 1) * org.entos.fairlight.core.model.Space.SLAB <= rise - 1.75) first++;
+        double a = first * run, b = len;
+        double hx0 = dx != 0 ? sx + dx * a : sx - width / 2, hx1 = dx != 0 ? sx + dx * b : sx + width / 2;
+        double hy0 = dy != 0 ? sy + dy * a : sy - width / 2, hy1 = dy != 0 ? sy + dy * b : sy + width / 2;
+        up.holes.add(new double[] { Math.min(hx0, hx1), Math.min(hy0, hy1), Math.max(hx0, hx1), Math.max(hy0, hy1) });
+        selected = null;
+        status = "Trappa med " + steps + " steg upp till " + up.id + ". Ångra tar bort den";
+        rebuild();
+        return true;
+    }
+
+    /** Tar bort det senast gjorda hålet i det aktuella utrymmets golv. */
+    public void removeHole() {
+        SpaceDef s = space();
+        if (s == null || s.holes.isEmpty()) return;
+        remember();
+        s.holes.remove(s.holes.size() - 1);
+        status = "Golvhålet borttaget";
         rebuild();
     }
 

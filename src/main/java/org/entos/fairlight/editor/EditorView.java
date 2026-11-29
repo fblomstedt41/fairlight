@@ -118,6 +118,9 @@ public final class EditorView {
                 else g.drawLine(Iso.px(w.at, o.from), Iso.py(w.at, o.from, zz), Iso.px(w.at, o.to), Iso.py(w.at, o.to, zz));
             }
         }
+        // hål i golvet
+        g.setColor(new Color(0x60d0ff));
+        for (double[] h : s.holes) quad(g, h[0], h[1], h[2], h[3], z);
         // mekanismer
         g.setStroke(new BasicStroke(2 * px));
         for (LevelDef.TriggerDef t : ed.def.triggers) {
@@ -163,7 +166,7 @@ public final class EditorView {
         g.setColor(new Color(10, 10, 16, 210));
         g.fillRect(0, h - 56, w, 56);
         BitmapFont.draw(g, clip(ed.status), 12, h - 48, 2, Color.WHITE);
-        BitmapFont.draw(g, "Klick: sätt ut eller markera   Dra: flytta   Delete: ta bort   F5: provspela   Ctrl+Z: ångra   Ctrl+S: spara   PgUp/PgDn: byt utrymme   Esc: meny",
+        BitmapFont.draw(g, "Klick: sätt ut eller markera   Dra: flytta, nytt utrymme, trappa   Delete: ta bort   F5: provspela   Ctrl+Z: ångra   Ctrl+S: spara   PgUp/PgDn: byt utrymme   Esc: meny",
             12, h - 24, 1, new Color(0xa39d8e));
     }
 
@@ -173,6 +176,7 @@ public final class EditorView {
         return switch (t) {
             case SELECT -> "markera och flytta";
             case SPACE -> "nytt utrymme";
+            case STAIRS -> "trappa uppåt";
             case OPENING -> "öppning";
             case THING -> "sätt ut sak";
             case TRIGGER -> "mekanism";

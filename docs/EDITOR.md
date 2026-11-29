@@ -10,6 +10,7 @@ Editorn ritar med spelets egen ritkod. Alla väggar visas som socklar, så att i
 |---|---|
 | Markera och flytta | Klick markerar en sak, en öppning eller en mekanism. Dra flyttar en sak. Klick på tomt golv markerar utrymmet |
 | Nytt utrymme | Dra upp en rektangel på golvet. Typen väljs i panelen. Väggar dras automatiskt |
+| Trappa uppåt | Tryck där trappan ska börja och dra åt det håll den ska gå uppåt. Trappan når våningen ovanför, och våningen får ett hål där huvudet annars skulle slå i taket |
 | Öppning | Klick nära en vägg sätter ett dörrhål, en dörr, en låst dörr, ett gallerfönster eller en öppen sida |
 | Sätt ut sak | Klick ställer den valda saken på golvet, eller ovanpå det som står där |
 | Mekanism | Klick sätter en tryckplatta eller en korg, kopplad till den senast satta dörren |
@@ -28,6 +29,14 @@ Det markerade visas under **Markerat**. Ändra och tryck **Verkställ**.
 En nyckel öppnar dörren vars namn står i fältet *Öppnar dörr*. En fiende tappar det den bär när den dör.
 
 **Gör till mål** gör den markerade varelsen till spelets mål: när den dör är spelet vunnet.
+
+## Torn och våningar
+
+1. Markera ett rum och tryck **Ny våning ovanpå**. En våning med samma golvyta läggs ovanpå, och editorn visar den.
+2. Gå ned till rummet med PgDn, välj **trappa uppåt** och dra från trappans fot åt det håll den ska stiga.
+3. Trappan har ett steg per kvarts höjd, 0,4 rutor långa. Får den inte plats säger statusraden hur lång den behöver vara.
+
+Ångra tar bort hela trappan med sitt hål. **Ta bort golvhål** tar bort det senast gjorda hålet i det visade utrymmet. Ett utrymme utan tak, som en gård, kan inte ha en våning ovanpå.
 
 ## Tangenter
 
@@ -63,5 +72,5 @@ java -jar target/askvinge.jar --level ~/.askvinge/levels/min-karta.json
 
 - Ett utrymme måste vara minst 2 × 2 rutor och får inte överlappa ett annat.
 - När ett utrymme läggs till eller tas bort dras väggarna om. Öppningar som fortfarande passar i en vägg följer med, övriga faller bort. Statusraden säger hur många.
-- Trappor byggs av trappsteg (`step`) om 0,25 i höjd. Golvhål för trappor mellan våningar och luckor i golvet går ännu inte att göra i editorn; de skrivs i kartfilen.
-- Editorns panel är inte provkörd av en människa. Dess logik och bild är testade automatiskt.
+- Luckor i golvet, som källarluckan i köket, går ännu inte att göra i editorn. De skrivs i kartfilen.
+- Trappor går bara uppåt från det visade utrymmet. För en trappa ned: gå till våningen under och bygg den därifrån.

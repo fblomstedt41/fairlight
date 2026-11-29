@@ -45,12 +45,16 @@ public final class EditorController implements MouseListener, MouseMotionListene
         this.flow = flow;
         this.file = file;
         this.onSaved = onSaved;
-        window.canvas().addMouseListener(this);
-        window.canvas().addMouseMotionListener(this);
-        window.canvas().addKeyListener(this);
+        window.surface().addMouseListener(this);
+        window.surface().addMouseMotionListener(this);
+        window.surface().addKeyListener(this);
     }
 
     public boolean active() { return active; }
+
+    EditorState state() { return ed; }
+
+    EditorView view() { return view; }
 
     /** Håller editorn i takt med spelets läge. Anropas varje steg. */
     public void sync(LevelDef level) {
@@ -109,7 +113,7 @@ public final class EditorController implements MouseListener, MouseMotionListene
             playtest = true;
             flow.start(ed.playWorld());
         }
-        window.canvas().requestFocus();
+        window.surface().requestFocusInWindow();
     }
 
     private Path defaultFile() {
@@ -155,7 +159,7 @@ public final class EditorController implements MouseListener, MouseMotionListene
             }
         }
         refresh();
-        window.canvas().requestFocus();
+        window.surface().requestFocusInWindow();
     }
 
     private void create() {
@@ -168,7 +172,7 @@ public final class EditorController implements MouseListener, MouseMotionListene
             ed.status = "Ny karta: " + name.trim();
         }
         refresh();
-        window.canvas().requestFocus();
+        window.surface().requestFocusInWindow();
     }
 
     // ---- mus --------------------------------------------------------------
@@ -176,7 +180,7 @@ public final class EditorController implements MouseListener, MouseMotionListene
     @Override
     public void mousePressed(MouseEvent e) {
         if (!active) return;
-        window.canvas().requestFocus();
+        window.surface().requestFocusInWindow();
         pressX = e.getX();
         pressY = e.getY();
         synchronized (ed) {
@@ -197,6 +201,7 @@ public final class EditorController implements MouseListener, MouseMotionListene
                     }
                 }
                 case SPACE -> view.rubber = new double[] { Math.round(p[0]), Math.round(p[1]), Math.round(p[0]), Math.round(p[1]) };
+                case STAIRS -> view.rubber = new double[] { p[0], p[1], p[0], p[1] };
                 case OPENING -> {
                     OpeningDef o = ed.openingNear(p[0], p[1]);
                     if (o != null) ed.selected = o;
@@ -219,8 +224,9 @@ public final class EditorController implements MouseListener, MouseMotionListene
         synchronized (ed) {
             if (view.rubber != null) {
                 double[] p = view.toWorld(ed, e.getX(), e.getY(), GameWindow.WIDTH, GameWindow.HEIGHT);
-                view.rubber[2] = Math.round(p[0]);
-                view.rubber[3] = Math.round(p[1]);
+                boolean stairs = ed.tool == EditorState.Tool.STAIRS;
+                view.rubber[2] = stairs ? p[0] : Math.round(p[0]);
+                view.rubber[3] = stairs ? p[1] : Math.round(p[1]);
             }
         }
     }
@@ -233,7 +239,11 @@ public final class EditorController implements MouseListener, MouseMotionListene
             if (view.rubber != null) {
                 double[] r = view.rubber;
                 view.rubber = null;
-                if (ed.addSpace(r[0], r[1], r[2], r[3], ed.space() == null ? 0 : ed.space().floorZ) != null) view.frame(ed);
+                if (ed.tool == EditorState.Tool.STAIRS) {
+                    ed.addStairs(r[0], r[1], p[0], p[1]);
+                } else if (ed.addSpace(r[0], r[1], r[2], r[3], ed.space() == null ? 0 : ed.space().floorZ) != null) {
+                    view.frame(ed);
+                }
             } else if (dragging != null && Math.hypot(e.getX() - pressX, e.getY() - pressY) > 6) {
                 ed.moveThing(dragging, p[0], p[1]);
             }

@@ -71,8 +71,31 @@ public final class CameraDirector {
         return new double[] { cx, cy, zoom };
     }
 
+    private int shakeTicks, shakeTotal;
+    private double shakeAmp;
+    private long shakeClock;
+
+    /** Skakar bilden en stund, till exempel när draken slår i en sten. */
+    public void shake(int ticks, double amplitude) {
+        if (ticks * amplitude >= shakeTicks * shakeAmp) {
+            shakeTicks = ticks;
+            shakeTotal = ticks;
+            shakeAmp = amplitude;
+        }
+    }
+
     /** Ett steg om dt sekunder mot målet. */
     public void step(World w, double dt) {
+        shakeClock++;
+        if (shakeTicks > 0) {
+            double fade = shakeTicks / (double) shakeTotal;
+            camera.ox = Math.sin(shakeClock * 1.9) * shakeAmp * fade;
+            camera.oy = Math.cos(shakeClock * 2.7) * shakeAmp * fade * 0.6;
+            shakeTicks--;
+        } else {
+            camera.ox = 0;
+            camera.oy = 0;
+        }
         double[] t = target(w);
         if (largeHold > 0) largeHold--;
         if (first) {

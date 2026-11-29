@@ -33,7 +33,7 @@ public final class Renderer {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
         g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
         painter.background(g, scene, w, h);
-        g.translate(Math.round(w / 2.0 - cam.cx * k), Math.round(h / 2.0 - cam.cy * k));
+        g.translate(Math.round(w / 2.0 - (cam.cx + cam.ox) * k), Math.round(h / 2.0 - (cam.cy + cam.oy) * k));
         g.scale(k, k);
         Shape viewClip = g.getClip();
         for (Scene.Glimpse gl : scene.glimpses) {

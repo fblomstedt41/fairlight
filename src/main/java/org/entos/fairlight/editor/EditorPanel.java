@@ -112,6 +112,14 @@ public final class EditorPanel extends JPanel {
             if (ed.selected instanceof ThingDef t && t.name != null) ed.setWin(t.name);
             else ed.status = "Markera en namngiven varelse först";
         })));
+        buttons.add(button("Ny våning ovanpå", () -> run(ed::addFloorAbove)));
+        buttons.add(button("Ta bort golvhål", () -> run(() -> {
+            if (ed.space() != null && !ed.space().holes.isEmpty()) {
+                ed.removeHole();
+            } else {
+                ed.status = "Det här utrymmet har inga hål i golvet";
+            }
+        })));
         buttons.add(button("Provspela (F5)", actions::play));
         buttons.add(button("Spara", actions::save));
         buttons.add(button("Öppna", actions::open));

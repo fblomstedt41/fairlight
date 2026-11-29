@@ -227,6 +227,21 @@ public final class GameFlow {
         prev = in;
     }
 
+    /**
+     * Ett steg ur en inspelning. Spelet går vidare utan att stanna för rullar och utan att spara,
+     * men seger och förlust visas som vanligt.
+     */
+    public void replayStep(InputFrame in) {
+        events.clear();
+        if (session == null || mode != Mode.PLAY) return;
+        events.addAll(session.step(in).events());
+        for (GameEvent e : events) {
+            if (e instanceof GameEvent.Won) wonMenu();
+            else if (e instanceof GameEvent.PlayerDied) deathTimer = DEATH_DELAY;
+        }
+        if (deathTimer > 0 && --deathTimer == 0) gameOverMenu();
+    }
+
     private boolean pressed(InputFrame in, Button b) { return in.pressed(b, prev); }
 
     private void menuStep(InputFrame in) {

@@ -302,6 +302,12 @@ public final class ArtPainter extends BoxPainter {
     }
 
     private void effect(Graphics2D g, DrawItem item) {
+        switch (item.sprite()) {
+            case "spark" -> { spark(g, item); return; }
+            case "dust" -> { puffs(g, item, 0xddd2bf, 7, 0.15, 0.65, 0.25); return; }
+            case "ash" -> { puffs(g, item, 0x4a4644, 10, 0.1, 0.45, 1.1); return; }
+            default -> { }
+        }
         if (!"fire".equals(item.sprite())) return;
         String[] s = item.state().split(",");
         double hx = Double.parseDouble(s[0]), hy = Double.parseDouble(s[1]), ex = Double.parseDouble(s[2]),
@@ -626,5 +632,44 @@ public final class ArtPainter extends BoxPainter {
         p.add(new Part(0.3, -0.33, 0.5, 0.42, -0.31, 0.62, ph / 10 % 6 == 0 ? DRAGON_DARK : 0xffd040));
         p.add(new Part(0.3, 0.31, 0.5, 0.42, 0.33, 0.62, ph / 10 % 6 == 0 ? DRAGON_DARK : 0xffd040));
         parts(g, item, p, 1, f);
+    }
+
+    /** Effektens ålder som tal mellan 0 och 1. */
+    private static double age(DrawItem item) {
+        double total = Math.max(1, Double.parseDouble(item.state()));
+        return Math.min(1, item.phase() / total);
+    }
+
+    private void spark(Graphics2D g, DrawItem item) {
+        Bounds3D b = item.box();
+        double t = age(item);
+        int px = Iso.px(b.centreX(), b.centreY()), py = Iso.py(b.centreX(), b.centreY(), b.minZ());
+        int inner = (int) Math.round(2 + 6 * t), outer = (int) Math.round(6 + 12 * t);
+        g.setColor(new Color(255, t < 0.4 ? 250 : 200, t < 0.4 ? 220 : 80, (int) Math.round(255 * (1 - t))));
+        g.setStroke(TWO);
+        for (int k = 0; k < 6; k++) {
+            double a = k * Math.PI / 3 + (item.phase() % 2) * 0.3;
+            g.drawLine(px + (int) Math.round(Math.cos(a) * inner), py + (int) Math.round(Math.sin(a) * inner * 0.7),
+                px + (int) Math.round(Math.cos(a) * outer), py + (int) Math.round(Math.sin(a) * outer * 0.7));
+        }
+        g.setStroke(ONE);
+    }
+
+    /** Små moln som växer, stiger och bleknar. */
+    private void puffs(Graphics2D g, DrawItem item, int rgb, int count, double r0, double r1, double rise) {
+        Bounds3D b = item.box();
+        double t = age(item);
+        int alpha = (int) Math.round(225 * (1 - t) * (1 - t));
+        if (alpha <= 0) return;
+        Color c = new Color(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, alpha);
+        g.setColor(c);
+        for (int k = 0; k < count; k++) {
+            double a = 2 * Math.PI * k / count + hash(k, 3, 7, 100) / 100.0;
+            double r = r0 + (r1 - r0) * t * (0.7 + hash(k, 5, 11, 60) / 100.0);
+            double x = b.centreX() + Math.cos(a) * r, y = b.centreY() + Math.sin(a) * r;
+            double z = b.minZ() + rise * t * (0.5 + hash(k, 9, 13, 100) / 100.0);
+            int size = (int) Math.round(5 + 9 * t);
+            g.fillOval(Iso.px(x, y) - size / 2, Iso.py(x, y, z) - size / 2, size, (int) Math.round(size * 0.7));
+        }
     }
 }

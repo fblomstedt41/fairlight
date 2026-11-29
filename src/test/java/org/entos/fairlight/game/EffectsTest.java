@@ -1,0 +1,93 @@
+package org.entos.fairlight.game;
+
+import org.entos.fairlight.art.ArtPainter;
+import org.entos.fairlight.core.level.WorldBuilder;
+import org.entos.fairlight.core.model.Body;
+import org.entos.fairlight.core.model.SpaceKind;
+import org.entos.fairlight.core.sim.Button;
+import org.entos.fairlight.core.sim.InputFrame;
+import org.entos.fairlight.render.FrameComposer;
+import org.entos.fairlight.scene.DrawItem;
+import org.entos.fairlight.testkit.Golden;
+import org.junit.jupiter.api.Test;
+
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Gnistor, damm och aska följer händelserna, försvinner av sig själva och påverkar inte spelet. */
+class EffectsTest {
+    private static long effects(Session s, String kind) {
+        return s.scene().items.stream().filter(i -> i.kind() == DrawItem.Kind.EFFECT && kind.equals(i.sprite())).count();
+    }
+
+    @Test
+    void hitsLandingsAndDeathsLeaveEffectsThatFade() {
+        WorldBuilder b = new WorldBuilder();
+        b.room("A", SpaceKind.COURTYARD, 0, 0, 10, 10, 0, 6, 2.25);
+        Body p = b.player(4, 5, 0);
+        Body hound = b.enemy("hound", 5.2, 5, 0);
+        b.fixture("ledge", 7, 8, 0, 1, 1, 1.2);
+        Session s = new Session(b.build());
+        s.world.inventory.hasSword = true;
+        p.facing = org.entos.fairlight.core.geom.Dir8.E;
+        boolean spark = false, ash = false;
+        for (int i = 0; i < 400 && hound.alive; i++) {
+            s.step(i % 20 == 0 ? InputFrame.of(Button.ATTACK) : InputFrame.NONE);
+            spark |= effects(s, "spark") > 0;
+        }
+        assertFalse(hound.alive, "hunden ska ha fallit");
+        assertTrue(spark, "träffar ska ge gnistor");
+        ash = effects(s, "ash") > 0;
+        assertTrue(ash, "en fallen fiende ska lämna aska");
+        for (int i = 0; i < 60; i++) s.step(InputFrame.NONE);
+        assertEquals(0, s.effects().size(), "effekterna ska försvinna av sig själva");
+
+        p.x = 7;
+        p.y = 8;
+        p.z = 1.2;
+        p.airPeakZ = 1.2;
+        for (int i = 0; i < 40; i++) s.step(InputFrame.of(Button.DOWN));
+        assertTrue(s.effects().stream().anyMatch(fx -> fx.kind().equals("dust")), "ett fall ska ge damm");
+    }
+
+    @Test
+    void theDragonShakesTheView() {
+        WorldBuilder b = new WorldBuilder();
+        b.room("F", SpaceKind.FIELD, 0, 0, 22, 16, 0, 6, 2.5);
+        b.player(11, 10, 0);
+        Body d = b.dragon("askvinge", 11, 5, 0);
+        b.thing("menhir", 11, 12, 0);
+        Session s = new Session(b.build());
+        d.brain.phase = 2;
+        d.brain.state = org.entos.fairlight.core.model.Brain.State.TURN;
+        d.actor.health = 30;
+        for (int i = 0; i < 100; i++) s.step(InputFrame.NONE);
+        for (int i = 0; i < 40; i++) s.step(InputFrame.of(Button.RIGHT, Button.RUN));
+        double most = 0;
+        for (int i = 0; i < 120; i++) {
+            s.step(InputFrame.NONE);
+            most = Math.max(most, Math.abs(s.director.camera.ox));
+        }
+        assertTrue(most > 1, "bilden ska skaka när draken slår i stenen: " + most);
+        for (int i = 0; i < 60; i++) s.step(InputFrame.NONE);
+        assertEquals(0, s.director.camera.ox, 1e-9, "skakningen ska klinga av");
+    }
+
+    @Test
+    void effectsPicture() {
+        WorldBuilder b = new WorldBuilder();
+        b.room("A", SpaceKind.ROOM, 0, 0, 6, 6, 0, 2.25, 2.25);
+        b.player(3, 3, 0);
+        Session s = new Session(b.build());
+        s.effects().add(new Session.Effect("spark", 2, 3, 0.6, "A", s.world.tick - 3, 10));
+        s.effects().add(new Session.Effect("dust", 4, 4, 0, "A", s.world.tick - 6, 22));
+        s.effects().add(new Session.Effect("ash", 4, 2, 0.2, "A", s.world.tick - 10, 45));
+        BufferedImage img = new BufferedImage(640, 360, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = img.createGraphics();
+        new FrameComposer().draw(g, 640, 360, s.scene(), s.director.camera, new ArtPainter());
+        g.dispose();
+        Golden.assertMatches("effects", img);
+    }
+}
