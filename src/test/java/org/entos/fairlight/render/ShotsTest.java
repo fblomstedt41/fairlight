@@ -43,4 +43,29 @@ class ShotsTest {
         b.player(3, 5, 2.5);
         Golden.assertMatches("fixture_upper", Shots.picture(b.build()));
     }
+
+    private static java.awt.image.BufferedImage art(String space, java.util.function.Consumer<org.entos.fairlight.core.model.World> setup) {
+        org.entos.fairlight.core.model.World w = org.entos.fairlight.core.level.WorldFactory.build(
+            org.entos.fairlight.core.level.BaseLevel.def());
+        org.junit.jupiter.api.Assertions.assertTrue(GalleryTest.placePlayer(w, w.spaces.get(space)));
+        setup.accept(w);
+        return Shots.of(w, new org.entos.fairlight.art.ArtPainter(), 1).image();
+    }
+
+    /** Spelets riktiga bilder i tre utrymmen: gård, kök och fältet med draken vaken. */
+    @Test
+    void artInTheBaseLevel() {
+        Golden.assertMatches("art_yard", art("C", w -> { }));
+        Golden.assertMatches("art_kitchen", art("K", w -> { }));
+        Golden.assertMatches("art_field", art("FD", w -> {
+            org.entos.fairlight.core.model.Body d = w.byName("askvinge");
+            d.brain.state = org.entos.fairlight.core.model.Brain.State.FIRE;
+            d.brain.phase = 1;
+            w.player().x = 15;
+            w.player().y = 12;
+            d.brain.aimX = 15;
+            d.brain.aimY = 12;
+            w.bodies.get(d.brain.headId).z = 2;
+        }));
+    }
 }

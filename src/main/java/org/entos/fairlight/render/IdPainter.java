@@ -25,6 +25,7 @@ public final class IdPainter implements ItemPainter {
 
     @Override
     public void paint(Graphics2D g, DrawItem item, boolean dim) {
+        if (item.kind() == DrawItem.Kind.EFFECT) return;
         painted.add(item);
         dimmed.add(dim);
         g.setColor(new Color(painted.size()));

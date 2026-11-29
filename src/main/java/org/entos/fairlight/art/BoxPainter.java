@@ -32,10 +32,11 @@ public class BoxPainter implements ItemPainter {
             case PLINTH -> prism(g, item.box(), base, f * 0.8);
             case BARS -> bars(g, item.box(), f);
             case DOOR -> {
-                if ("grille".equals(item.sprite()) && !"low".equals(item.state())) bars(g, item.box(), f);
+                if ("grille".equals(item.sprite()) && !item.state().startsWith("low")) bars(g, item.box(), f);
                 else prism(g, item.box(), base, f);
             }
             case BODY -> body(g, item, base, f);
+            case EFFECT -> { }
             default -> prism(g, item.box(), base, f);
         }
     }

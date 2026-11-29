@@ -102,6 +102,16 @@ public final class SceneBuilder {
             if (!mine) continue;
             drawn.add(b.id);
             items.add(new DrawItem(DrawItem.Kind.BODY, b.bounds(), b.kind, b.id, b.facing, stateOf(b), world.tick));
+            if (b.brain != null && b.brain.headId >= 0 && b.brain.state == org.entos.fairlight.core.model.Brain.State.FIRE) {
+                Body head = world.bodies.get(b.brain.headId);
+                double ax = b.brain.aimX - head.x, ay = b.brain.aimY - head.y, al = Math.max(1e-6, Math.sqrt(ax * ax + ay * ay));
+                double len = org.entos.fairlight.core.def.Catalog.Dragon.FIRE_LENGTH;
+                double ex = head.x + ax / al * len, ey = head.y + ay / al * len;
+                Bounds3D box = new Bounds3D(Math.min(head.x, ex) - 0.1, Math.min(head.y, ey) - 0.1, b.z,
+                    Math.max(head.x, ex) + 0.1, Math.max(head.y, ey) + 0.1, b.z + 0.1);
+                items.add(new DrawItem(DrawItem.Kind.EFFECT, box, "fire", -1, b.facing,
+                    head.x + "," + head.y + "," + ex + "," + ey + "," + (head.z + 0.5), world.tick));
+            }
         }
     }
 
@@ -117,14 +127,20 @@ public final class SceneBuilder {
             if (!withNear) return null;
             Bounds3D bb = b.bounds();
             Bounds3D low = new Bounds3D(bb.minX(), bb.minY(), bb.minZ(), bb.maxX(), bb.maxY(), bb.minZ() + LOW_DOOR);
-            return new DrawItem(DrawItem.Kind.DOOR, low, b.kind, b.id, Dir8.S, "low", 0);
+            return new DrawItem(DrawItem.Kind.DOOR, low, b.kind, b.id, Dir8.S, "low|" + doorTag(b), 0);
         }
         if (!far) return null;
-        return new DrawItem(DrawItem.Kind.DOOR, b.bounds(), b.kind, b.id, Dir8.S, "closed", 0);
+        return new DrawItem(DrawItem.Kind.DOOR, b.bounds(), b.kind, b.id, Dir8.S, "closed|" + doorTag(b), 0);
+    }
+
+    private static String doorTag(Body b) {
+        return (b.door.locked ? "locked:" : b.door.boltSide != 0 ? "bolted:" : "plain:") + (b.name == null ? "" : b.name);
     }
 
     static String stateOf(Body b) {
+        if (b.item != null && b.item.opens != null) return "key:" + b.item.opens;
         if (b.actor == null) return "";
+        if (b.actor.invulnerable > 0 && b.actor.player && b.actor.health > 0 && b.actor.invulnerable % 8 < 4) return "hurt";
         if (b.actor.health <= 0) return "dead";
         if (b.actor.climbTicks > 0) return "climb";
         if (b.actor.attackTick >= 0) return "attack";

@@ -1,6 +1,6 @@
 package org.entos.fairlight.render;
 
-import org.entos.fairlight.art.BoxPainter;
+import org.entos.fairlight.art.ArtPainter;
 import org.entos.fairlight.core.geom.Bounds3D;
 import org.entos.fairlight.core.level.BaseLevel;
 import org.entos.fairlight.core.level.WorldFactory;
@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Skriver en bild av varje utrymme till target/gallery, så att hela kartan går att bläddra igenom. */
 public class GalleryTest {
-    public static ItemPainter painter = new BoxPainter();
+    public static ItemPainter painter = new ArtPainter();
 
     /** Ställer spelaren på en fri plats i utrymmet, så nära mitten som möjligt. */
     public static boolean placePlayer(World w, Space s) {

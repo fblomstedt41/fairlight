@@ -34,18 +34,27 @@ public final class CameraDirector {
         double zoom = s.kind.zoom;
         if (!s.kind.follows) zoom = Math.min(zoom, fit(r));
 
+        // stora varelser: zooma ut så att både figuren och hela varelsen syns
         double large = Double.MAX_VALUE;
+        double[] both = null;
+        boolean awakeLarge = false;
         for (Body b : w.bodies.values()) {
             if (!b.present() || b.brain == null || !s.id.equals(b.spaceId)) continue;
             if (Math.max(b.sx, b.sy) < LARGE) continue;
             boolean awake = b.brain.state != Brain.State.SLEEP && b.brain.state != Brain.State.DEAD;
             double dist = Math.hypot(b.x - p.x, b.y - p.y);
             if (!awake && dist > 10) continue;
-            Bounds3D u = union(p.bounds(), b.bounds()).growXY(1.5);
-            large = Math.min(large, fit(Projection.screenRect(u)));
+            double[] u = Projection.screenRect(union(p.bounds(), b.bounds()).growXY(1.5));
+            double fit = fit(u);
+            if (fit < large) {
+                large = fit;
+                both = u;
+            }
+            awakeLarge |= awake;
         }
         if (large < Double.MAX_VALUE) {
-            heldZoom = Math.min(zoom, large);
+            // en vaken varelse ska synas med hela sitt utrymme, så långt zoomen räcker
+            heldZoom = Math.min(zoom, awakeLarge ? Math.min(large, fit(r)) : large);
             largeHold = HOLD_TICKS;
         }
         if (largeHold > 0) zoom = Math.min(zoom, heldZoom);
@@ -53,6 +62,10 @@ public final class CameraDirector {
 
         double vw = Projection.VIEW_W / zoom, vh = Projection.VIEW_H / zoom;
         double px = Projection.sx(p.x, p.y), py = Projection.sy(p.x, p.y, p.z + p.sz / 2);
+        if (both != null) {
+            px = (both[0] + both[2]) / 2;
+            py = (both[1] + both[3]) / 2;
+        }
         double cx = r[2] - r[0] <= vw ? (r[0] + r[2]) / 2 : clamp(px, r[0] + vw / 2, r[2] - vw / 2);
         double cy = r[3] - r[1] <= vh ? (r[1] + r[3]) / 2 : clamp(py, r[1] + vh / 2, r[3] - vh / 2);
         return new double[] { cx, cy, zoom };

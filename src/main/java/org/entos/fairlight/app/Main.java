@@ -1,6 +1,12 @@
 package org.entos.fairlight.app;
 
-import org.entos.fairlight.art.BoxPainter;
+import org.entos.fairlight.art.ArtPainter;
+import org.entos.fairlight.audio.AudioDirector;
+import org.entos.fairlight.audio.AudioSink;
+import org.entos.fairlight.audio.JavaSoundSink;
+import org.entos.fairlight.audio.NullSink;
+import org.entos.fairlight.audio.SoundBank;
+import org.entos.fairlight.core.model.Space;
 import org.entos.fairlight.core.level.LevelDef;
 import org.entos.fairlight.core.level.MiniLevel;
 import org.entos.fairlight.core.save.WorldSnapshot;
@@ -42,6 +48,16 @@ public final class Main {
         LevelDef level = levelFile != null ? LevelIO.load(levelFile) : baseLevel();
         SaveIO saves = new SaveIO(SaveIO.defaultDir());
         boolean[] sound = { !mute };
+        AudioSink sink0;
+        try {
+            sink0 = new JavaSoundSink(new SoundBank());
+        } catch (Exception | LinkageError e) {
+            System.err.println("Inget ljud: " + e.getMessage());
+            sink0 = new NullSink();
+        }
+        AudioSink sink = sink0;
+        sink.setMuted(mute);
+        AudioDirector audio = new AudioDirector(sink);
         GameWindow window = new GameWindow("Askvinge");
         boolean[] quit = { false };
 
@@ -73,7 +89,10 @@ public final class Main {
 
             @Override public void quit() { quit[0] = true; }
             @Override public boolean sound() { return sound[0]; }
-            @Override public void setSound(boolean on) { sound[0] = on; }
+            @Override public void setSound(boolean on) {
+                sound[0] = on;
+                sink.setMuted(!on);
+            }
         };
 
         GameFlow flow = new GameFlow(host);
@@ -84,12 +103,14 @@ public final class Main {
             flow.newGame();
         }
         FrameComposer composer = new FrameComposer();
-        ItemPainter painter = new BoxPainter();
+        ItemPainter painter = new ArtPainter();
         GameLoop[] loop = new GameLoop[1];
         loop[0] = new GameLoop(() -> {
             InputFrame in = window.keyboard.poll();
             if (replayAt[0] < replay.size()) in = replay.get(replayAt[0]++);
+            GameFlow.Mode before = flow.mode();
             flow.step(in);
+            sounds(flow, audio, before);
             if (quit[0]) loop[0].stop();
         }, () -> window.paint(g -> {
             if (flow.session() != null && flow.mode() != GameFlow.Mode.TITLE && flow.mode() != GameFlow.Mode.EDIT) {
@@ -100,10 +121,29 @@ public final class Main {
             }
             Ui.draw(g, GameWindow.WIDTH, GameWindow.HEIGHT, flow, painter);
         }));
+        audio.play("music_title");
         window.show();
         loop[0].run();
+        sink.close();
         window.close();
         System.exit(0);
+    }
+
+    /** Spelar stegets ljud och väljer bakgrundsljud efter läge och utrymme. */
+    private static void sounds(GameFlow flow, AudioDirector audio, GameFlow.Mode before) {
+        GameFlow.Mode mode = flow.mode();
+        if (mode == GameFlow.Mode.TITLE || mode == GameFlow.Mode.EDIT || flow.session() == null) {
+            audio.ambience(null);
+            if (mode == GameFlow.Mode.TITLE && before != GameFlow.Mode.TITLE) audio.play("music_title");
+            return;
+        }
+        var world = flow.session().world;
+        audio.handle(flow.events(), world.playerId, world.tick);
+        for (var e : flow.events()) {
+            if (e instanceof org.entos.fairlight.core.event.GameEvent.DoorOpened d && "key".equals(d.how())) audio.play("music_key");
+        }
+        Space s = world.spaces.get(world.player().spaceId);
+        audio.ambience(s == null || mode == GameFlow.Mode.WON ? null : AudioDirector.ambienceFor(s.kind, s.floor));
     }
 
     /** Huvudkartan ur spelets egna filer, eller provbanan om den saknas. */
