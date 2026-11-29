@@ -1,0 +1,35 @@
+package org.entos.fairlight.core.level;
+
+import org.entos.fairlight.core.model.SpaceKind;
+
+/**
+ * En liten bana som prövar hela kedjan: svärd, rulle, tunna på tryckplatta, vakt, nyckel,
+ * låst dörr och ett mål. Används av tester och som reserv om huvudkartan saknas.
+ */
+public final class MiniLevel {
+    private MiniLevel() { }
+
+    public static LevelDef def() {
+        LevelBuilder b = new LevelBuilder("mini", "Provbanan");
+        b.space("A", "Porthuset", SpaceKind.ROOM, 0, 6, 6, 12, 0, 2.25, "flagstone");
+        b.space("B", "Gården", SpaceKind.COURTYARD, 0, -4, 10, 6, 0, 6, "cobble");
+        b.space("C", "Kammaren", SpaceKind.ROOM, 10, -4, 15, 1, 0, 2.25, "plank");
+        b.autoWalls();
+        LevelDef.DoorDef gate = b.door("gate", "A", "B", 2.5, 3.5);
+        gate.mechanical = true;
+        gate.grille = true;
+        b.door("chamber", "B", "C", -2, -1).locked = true;
+        b.thing("player", 1.5, 10.5, 0);
+        b.thing("sword", 1.5, 9.5, 0);
+        b.scroll("s1", "Gallret står öppet så länge golvhällen bär en mans tyngd.", 4.5, 10.5, 0);
+        b.thing("barrel", 4.5, 8.5, 0);
+        b.trigger("plate", "PLATE", 3, 8.5, 0, 40, "gate");
+        b.thing("bread", 0.6, 7, 0);
+        b.enemy("guard1", "guard", 6, 0, 0, 0, 1);
+        b.key("Kammarnyckeln", "chamber", 8.5, -3, 0);
+        b.thing("well", 2, -2, 0);
+        b.enemy("goal", "hound", 13.5, -1.5, 0, -1, 0);
+        b.def.winBody = "goal";
+        return b.def;
+    }
+}
