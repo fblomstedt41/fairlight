@@ -1,0 +1,107 @@
+package org.entos.fairlight.render;
+
+import org.entos.fairlight.core.def.Catalog;
+import org.entos.fairlight.core.level.WorldBuilder;
+import org.entos.fairlight.core.model.Body;
+import org.entos.fairlight.core.model.Brain;
+import org.entos.fairlight.core.model.DaySettings;
+import org.entos.fairlight.core.model.SpaceKind;
+import org.entos.fairlight.core.model.WeatherSettings;
+import org.entos.fairlight.core.model.World;
+import org.entos.fairlight.game.Session;
+import org.entos.fairlight.scene.Camera;
+import org.entos.fairlight.scene.Projection;
+import org.junit.jupiter.api.Test;
+
+import javax.imageio.ImageIO;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** Pictures of the dragon in every state, and of its fire against a stone, to look through without playing. */
+public class DragonGalleryTest {
+    /** States in the order the gallery shows them, with the tick inside the state to show. */
+    public static final String[][] POSES = {
+        { "sleep", "0" }, { "aim", "40" }, { "inhale", "20" }, { "fire", "40" }, { "rest", "60" },
+        { "turn", "45" }, { "crouch", "30" }, { "charge", "10" }, { "stunned", "60" }, { "dead", "60" } };
+
+    public record Arena(World world, Body dragon, Body player, Body stone) {}
+
+    /** A field with the dragon facing south, a stone block in front of it and the player beside it. */
+    public static Arena arena(double hour) {
+        WorldBuilder b = new WorldBuilder();
+        b.room("F", SpaceKind.FIELD, 0, 0, 22, 16, 0, 6, 2.5);
+        Body p = b.player(14.6, 9.6, 0);
+        Body d = b.dragon("askvinge", 11, 5, 0);
+        Body stone = b.thing("stoneblock", 11, 10.6, 0);
+        World w = b.build();
+        w.day = DaySettings.fixed(hour);
+        w.weather = WeatherSettings.CLEAR;
+        w.tick = 600;
+        return new Arena(w, d, p, stone);
+    }
+
+    /** Puts the dragon in a state as the rules would, at the given tick of that state, aiming at the player. */
+    public static void pose(Arena a, String state, int timer) {
+        Body d = a.dragon();
+        Brain br = d.brain;
+        br.state = Brain.State.valueOf(state.toUpperCase());
+        br.timer = timer;
+        br.phase = "sleep".equals(state) ? 0 : 1;
+        br.aimX = a.player().x;
+        br.aimY = a.player().y;
+        if ("dead".equals(state)) d.actor.health = 0;
+        boolean lowered = Set.of("sleep", "rest", "stunned", "dead").contains(state);
+        Body head = a.world().bodies.get(br.headId);
+        head.x = d.x + br.faceX * Catalog.Dragon.HEAD_OFFSET;
+        head.y = d.y + br.faceY * Catalog.Dragon.HEAD_OFFSET;
+        head.z = d.z + (lowered ? 0 : Catalog.Dragon.HEAD_RAISED_Z);
+        head.facing = d.facing;
+    }
+
+    /** The window's picture with the camera on the dragon, cut to w x h around it. */
+    public static BufferedImage picture(Arena a, int w, int h) {
+        Session s = new Session(a.world());
+        Body d = a.dragon();
+        Camera cam = new Camera();
+        cam.cx = Projection.sx(d.x + 0.8, d.y + 0.8);
+        cam.cy = Projection.sy(d.x + 0.8, d.y + 0.8, 1.0);
+        cam.zoom = 0.6;
+        BufferedImage full = new BufferedImage(1280, 720, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = full.createGraphics();
+        new FrameComposer().draw(g, 1280, 720, s.scene(), cam, GalleryTest.ART);
+        g.dispose();
+        return full.getSubimage((1280 - w) / 2, (720 - h) / 2, w, h);
+    }
+
+    @Test
+    void everyPoseAndTheFire() throws Exception {
+        Path dir = Path.of("target/gallery");
+        Files.createDirectories(dir);
+        int cw = 420, ch = 330, cols = 5;
+        BufferedImage sheet = new BufferedImage(cw * cols, ch * 2, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = sheet.createGraphics();
+        for (int i = 0; i < POSES.length; i++) {
+            Arena a = arena(13);
+            pose(a, POSES[i][0], Integer.parseInt(POSES[i][1]));
+            int x = i % cols * cw, y = i / cols * ch;
+            g.drawImage(picture(a, cw, ch), x, y, null);
+            BitmapFont.draw(g, POSES[i][0], x + 8, y + 8, 2, Color.WHITE);
+        }
+        g.dispose();
+        ImageIO.write(sheet, "png", dir.resolve("dragon_poses.png").toFile());
+        for (double hour : new double[] { 13, 1 }) {
+            Arena a = arena(hour);
+            a.player().x = 11;
+            a.player().y = 13.2;
+            pose(a, "fire", 40);
+            ImageIO.write(picture(a, 900, 600), "png", dir.resolve(hour > 6 ? "dragon_fire_day.png" : "dragon_fire_night.png").toFile());
+        }
+        assertTrue(Files.size(dir.resolve("dragon_poses.png")) > 5000);
+    }
+}

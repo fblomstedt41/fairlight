@@ -54,9 +54,59 @@ class PerfTest {
             double ms = t[frames / 2] / 1e6;
             if (ms > worst) { worst = ms; worstSpace = id; }
         }
+        // scenes with things in motion: the awake dragon, its fire against a stone, and a hall with walking guards
+        for (String scenario : new String[] { "dragon-aim", "dragon-fire", "hall-guards" }) {
+            Scenario sc = scenario(scenario);
+            for (int i = 0; i < 30; i++) { sc.world.tick++; composer.draw(g, 1280, 720, sc.session.scene(), sc.camera(), painter); }
+            int frames = 90;
+            long[] t = new long[frames];
+            for (int i = 0; i < frames; i++) {
+                sc.world.tick++;
+                long f0 = System.nanoTime();
+                composer.draw(g, 1280, 720, sc.session.scene(), sc.camera(), painter);
+                t[i] = System.nanoTime() - f0;
+            }
+            java.util.Arrays.sort(t);
+            double ms = t[frames / 2] / 1e6;
+            System.out.printf("fart: %s median %.2f ms, 95 %% %.2f ms%n", scenario, ms, t[(int) (frames * 0.95)] / 1e6);
+            if (ms > worst) { worst = ms; worstSpace = scenario; }
+        }
         g.dispose();
         System.out.printf("fart: steg %.3f ms, långsammaste bildruta %.2f ms (i %s), %d lådor%n", stepMs, worst, worstSpace, w.bodies.size());
         assertTrue(stepMs < 0.5, "ett simuleringssteg tar för lång tid: " + stepMs + " ms");
         assertTrue(worst < 8.0, "en bildruta tar för lång tid: " + worst + " ms i " + worstSpace);
+    }
+
+    private record Scenario(World world, Session session, org.entos.fairlight.scene.Camera fixed) {
+        org.entos.fairlight.scene.Camera camera() { return fixed != null ? fixed : session.director.camera; }
+    }
+
+    /** A scene in motion at night, when the most light is in use. */
+    private static Scenario scenario(String name) {
+        switch (name) {
+            case "dragon-aim", "dragon-fire" -> {
+                org.entos.fairlight.render.DragonGalleryTest.Arena a = org.entos.fairlight.render.DragonGalleryTest.arena(1);
+                if (name.equals("dragon-fire")) {
+                    a.player().x = 11;
+                    a.player().y = 13.2;
+                }
+                org.entos.fairlight.render.DragonGalleryTest.pose(a, name.equals("dragon-fire") ? "fire" : "aim", 30);
+                Session s = new Session(a.world());
+                s.director.camera.zoom = 0.5;
+                return new Scenario(a.world(), s, s.director.camera);
+            }
+            default -> {
+                World w = WorldFactory.build(BaseLevel.def());
+                GalleryTest.placePlayer(w, w.spaces.get("H"));
+                w.day = org.entos.fairlight.core.model.DaySettings.fixed(1);
+                for (org.entos.fairlight.core.model.Body b : w.bodies.values()) {
+                    if (b.brain != null && "H".equals(b.spaceId)) {
+                        b.brain.state = org.entos.fairlight.core.model.Brain.State.CHASE;
+                        b.vx = 1.5;
+                    }
+                }
+                return new Scenario(w, new Session(w), null);
+            }
+        }
     }
 }
