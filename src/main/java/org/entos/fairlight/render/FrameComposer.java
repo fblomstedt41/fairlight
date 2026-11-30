@@ -38,6 +38,8 @@ public final class FrameComposer {
     // which figure each pixel belongs to, for outlines; and which figure is the one the player can use
     private int[] owner = new int[0];
     private int owners, focusOwner = -1, focusBody = -1;
+    // the rectangle the figures were drawn in, so the outline pass looks only there
+    private int figX0, figY0, figX1, figY1;
     /** Particles and glow after the light. Tests that check the light alone turn this off. */
     public boolean post = true;
 
@@ -79,14 +81,18 @@ public final class FrameComposer {
             owner = new int[n];
         }
         java.util.Arrays.fill(owner, 0, n, 0);
+        java.util.Arrays.fill(aux, 0, n, 0);
         owners = 0;
         focusOwner = -1;
+        figX0 = Integer.MAX_VALUE;
+        figY0 = Integer.MAX_VALUE;
+        figX1 = -1;
+        figY1 = -1;
         originX = tx0;
         originY = ty0;
         texelW = tw;
         texelH = th;
         if (scene.env == null) scene.env = EnvironmentBuilder.daylight(scene.tick);
-        sky(scene, tx0, ty0, tw, th, visTop, visBottom, visLeft);
         TexelRaster r = new TexelRaster(color, aux, tw, tw, th, tx0, ty0);
         r.owner = owner;
         focusBody = scene.focusBodyId;
@@ -105,10 +111,12 @@ public final class FrameComposer {
         r.slot = 0;
         for (DrawItem it : scene.floors) item(r, it, scene.bounds, art);
         for (DrawItem it : scene.items) item(r, it, scene.bounds, art);
+        // the sky last, only where nothing else was drawn
+        sky(scene, tx0, ty0, tw, th, visTop, visBottom, visLeft);
         ShadowPass.apply(aux, tw, th, tx0, ty0, scene);
         long t1 = System.nanoTime();
         LightPass.apply(color, aux, tw, th, tx0, ty0, scene);
-        Outline.apply(color, aux, owner, tw, th, ty0, scene.env, scene.outdoors, focusOwner, scene.tick);
+        Outline.apply(color, aux, owner, tw, th, ty0, scene.env, scene.outdoors, focusOwner, scene.tick, figX0, figY0, figX1, figY1);
         if (post) {
             Particles.apply(color, aux, tw, th, tx0, ty0, scene, visTop, visBottom);
             Bloom.apply(color, aux, tw, th);
@@ -124,10 +132,17 @@ public final class FrameComposer {
             figure(r, it, art);
             return;
         }
+        if (it.kind() == DrawItem.Kind.BODY && "dragon".equals(it.sprite())) {
+            dragon(r, it, art);
+            return;
+        }
         if (it.kind() == DrawItem.Kind.EFFECT && it.sprite().startsWith("crumble:")) {
             crumble(r, it, art);
             return;
         }
+        // things standing in the room are drawn with a depth test, so a part that reaches out of its box (the
+        // dragon's neck and tail) meets them correctly in either order
+        boolean body = it.kind() == DrawItem.Kind.BODY;
         if (it.still()) {
             String key = key(it, bounds);
             Sprite sp = SpriteCache.get(key);
@@ -135,9 +150,12 @@ public final class FrameComposer {
                 sp = bake(it, bounds, art);
                 SpriteCache.put(key, sp);
             }
+            r.depthTest = body;
             r.blit(sp);
+            r.depthTest = false;
             return;
         }
+        r.depthTest = body;
         r.extra = (it.flags() & DrawItem.PLAYER) != 0 ? TexelRaster.PLAYER : 0;
         if (it.kind() == DrawItem.Kind.BODY) {
             // moving figures stand on whole pixels: their foot lands on a pixel corner
@@ -151,6 +169,7 @@ public final class FrameComposer {
         r.offX = 0;
         r.offY = 0;
         r.extra = 0;
+        r.depthTest = false;
     }
 
     /** A person or hound: its picture for this pose and direction, drawn once with the foot at the origin and copied in. */
@@ -170,6 +189,12 @@ public final class FrameComposer {
         r.ownerId = r.slot == 0 ? ++owners : 0;
         if (it.bodyId() >= 0 && it.bodyId() == focusBody && r.slot == 0) focusOwner = r.ownerId;
         r.blitFigure(sp, dx, dy, (int) Math.round(fz * 32), (it.flags() & DrawItem.FLASH) != 0);
+        if (r.ownerId > 0) {
+            figX0 = Math.min(figX0, sp.x0() + dx - r.ox);
+            figY0 = Math.min(figY0, sp.y0() + dy - r.oy);
+            figX1 = Math.max(figX1, sp.x0() + dx - r.ox + sp.w());
+            figY1 = Math.max(figY1, sp.y0() + dy - r.oy + sp.h());
+        }
         r.ownerId = 0;
         r.extra = 0;
     }
@@ -194,6 +219,57 @@ public final class FrameComposer {
         double life = Math.max(1, Integer.parseInt(it.state()));
         r.blitCrumble(sp, dx, dy, (int) Math.round(fz * 32), it.phase() / life);
     }
+
+    /**
+     * The dragon: drawn whole into its own picture, kept while its pose is unchanged (it moves in steps of a few
+     * ticks), and copied in with a depth test so its neck and tail meet everything else correctly.
+     */
+    private void dragon(TexelRaster r, DrawItem it, PixelArt art) {
+        Bounds3D b = it.box();
+        String key = it.state() + '|' + it.facing() + '|' + it.phase() + '|' + Math.round(b.minX() * 64) + ',' + Math.round(b.minY() * 64)
+            + ',' + Math.round(b.minZ() * 64);
+        Sprite sp = DRAGONS.get(key);
+        if (sp == null) {
+            double reach = 5.4, top = b.minZ() + 4.8, cx = b.centreX(), cy = b.centreY();
+            int x0 = (int) Math.floor(Projection.sx(cx - reach, cy + reach) / TEXEL) - 2, x1 = (int) Math.ceil(Projection.sx(cx + reach, cy - reach) / TEXEL) + 2;
+            int y0 = (int) Math.floor(Projection.sy(cx - reach, cy - reach, top) / TEXEL) - 2;
+            int y1 = (int) Math.ceil(Projection.sy(cx + reach, cy + reach, b.minZ() - 0.2) / TEXEL) + 2;
+            int w = x1 - x0, h = y1 - y0;
+            int[] c = new int[w * h], a = new int[w * h];
+            art.paint(new TexelRaster(c, a, w, w, h, x0, y0), it, null);
+            sp = crop(new Sprite(x0, y0, w, h, c, a));
+            DRAGONS.put(key, sp);
+        }
+        r.depthTest = true;
+        r.blit(sp);
+        r.depthTest = false;
+    }
+
+    /** The smallest picture holding every drawn pixel of a larger one. */
+    private static Sprite crop(Sprite sp) {
+        int x0 = sp.w(), y0 = sp.h(), x1 = -1, y1 = -1;
+        for (int y = 0; y < sp.h(); y++) {
+            for (int x = 0; x < sp.w(); x++) {
+                if (sp.aux()[y * sp.w() + x] == 0) continue;
+                x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+            }
+        }
+        if (x1 < 0) return new Sprite(sp.x0(), sp.y0(), 0, 0, new int[0], new int[0]);
+        int w = x1 - x0 + 1, h = y1 - y0 + 1;
+        int[] c = new int[w * h], a = new int[w * h];
+        for (int y = 0; y < h; y++) {
+            System.arraycopy(sp.color(), (y0 + y) * sp.w() + x0, c, y * w, w);
+            System.arraycopy(sp.aux(), (y0 + y) * sp.w() + x0, a, y * w, w);
+        }
+        return new Sprite(sp.x0() + x0, sp.y0() + y0, w, h, c, a);
+    }
+
+    /** The last few pictures of the dragon, by pose. */
+    private static final java.util.Map<String, Sprite> DRAGONS = java.util.Collections.synchronizedMap(
+        new java.util.LinkedHashMap<String, Sprite>(8, 0.75f, true) {
+            @Override
+            protected boolean removeEldestEntry(java.util.Map.Entry<String, Sprite> e) { return size() > 6; }
+        });
 
     private static Sprite bakeFigure(DrawItem it, PixelArt art) {
         double reach = 0.9, top = it.box().sizeZ() + 0.45;
@@ -315,8 +391,11 @@ public final class FrameComposer {
             int row = ty * w;
             int sy = oy + ty - camY;
             if (!out) {
-                java.util.Arrays.fill(color, row, row + w, 0x0b0a10);
-                java.util.Arrays.fill(aux, row, row + w, skyAux);
+                for (int tx = 0; tx < w; tx++) {
+                    if (aux[row + tx] != 0) continue;
+                    color[row + tx] = 0x0b0a10;
+                    aux[row + tx] = skyAux;
+                }
                 continue;
             }
             double v = Math.max(0, Math.min(1, (oy + ty - visTop) / span));
@@ -327,15 +406,24 @@ public final class FrameComposer {
             }
             boolean clouds = env.cloud > 0.04;
             boolean stars = env.stars && v < 0.75;
+            // one star at most in each 6 x 6 block of the sky, at a place of its own
+            long by = Math.floorDiv(sy, 6);
+            int starRow = Math.floorMod(sy, 6);
+            long lastBlock = Long.MIN_VALUE;
+            int starAt = -1, starCol = 0;
             for (int tx = 0; tx < w; tx++) {
+                if (aux[row + tx] != 0) continue;
                 int sx = ox + tx - camX;
                 int c = band[sx & 3];
                 if (stars) {
-                    long bx = Math.floorDiv(sx, 6), by = Math.floorDiv(sy, 6);
-                    if (Math.floorMod(sx, 6) == (int) (Noise.unit(bx, by, 602) * 6) && Math.floorMod(sy, 6) == (int) (Noise.unit(bx, by, 603) * 6)
-                        && Noise.unit(bx, by, 601) < 0.10) {
-                        c = Noise.unit(bx, by, t / 20) < 0.15 ? 0x8890b0 : 0xd8dcf0;
+                    long bx = Math.floorDiv(sx, 6);
+                    if (bx != lastBlock) {
+                        lastBlock = bx;
+                        boolean here = starRow == (int) (Noise.unit(bx, by, 603) * 6) && Noise.unit(bx, by, 601) < 0.10;
+                        starAt = here ? (int) (Noise.unit(bx, by, 602) * 6) : -1;
+                        starCol = here ? (Noise.unit(bx, by, t / 20) < 0.15 ? 0x8890b0 : 0xd8dcf0) : 0;
                     }
+                    if (starAt >= 0 && Math.floorMod(sx, 6) == starAt) c = starCol;
                 }
                 if (clouds) {
                     double cv = 0.65 * Noise.smooth2((sx + t * 0.03 * Math.abs(env.windX + 0.3)) / 22.0, sy / 8.0, 611)

@@ -258,23 +258,36 @@ public final class TexelRaster {
         double x0 = b[0] + offX, y0 = b[1] + offY, z0 = b[2], x1 = b[3] + offX, y1 = b[4] + offY, z1 = b[5];
         int[] r = range(Projection.sx(x0, y1), Projection.sy(x0, y0, z1), Projection.sx(x1, y0), Projection.sy(x1, y1, z0));
         double[] n = new double[4];
-        for (int ty = r[1]; ty < r[3]; ty++) {
-            int wy = oy + ty;
-            double ay = 2.0 * wy + 1;
-            int row = ty * stride;
-            for (int tx = r[0]; tx < r[2]; tx++) {
-                int wx = ox + tx;
-                double ax = 2.0 * wx + 1;
-                double rx = ay / 32 + ax / 64 - offX, ry = ay / 32 - ax / 64 - offY;
-                n[3] = 0;
-                double z = sh.hit(rx, ry, n);
-                if (Double.isNaN(z)) continue;
-                double nx = n[0], ny = n[1], nz = n[2];
-                int face = nz > 0.55 ? TOP : nx >= ny ? XF : YF;
-                write(row + tx, back != null && n[3] > 0 ? back : s, face, rx + 2 * z + offX, ry + 2 * z + offY, z, wx, wy,
-                    normalIndex(nx, ny, nz, wx, wy));
+        double shx = (offX - offY) * 32, shy = (offX + offY) * 16;
+        // blocks of 4 x 4 pixels far from the shape are skipped whole
+        for (int by = r[1]; by < r[3]; by += 4) {
+            for (int bx = r[0]; bx < r[2]; bx += 4) {
+                double cxa = 2.0 * (ox + bx + 2), cya = 2.0 * (oy + by + 2);
+                if (!sh.near(cxa - shx, cya - shy, 6)) continue;
+                for (int ty = by; ty < Math.min(by + 4, r[3]); ty++) {
+                    int wy = oy + ty;
+                    double ay = 2.0 * wy + 1;
+                    int row = ty * stride;
+                    for (int tx = bx; tx < Math.min(bx + 4, r[2]); tx++) {
+                        solidTexel(sh, s, back, n, tx, row, wy, ay, shx, shy);
+                    }
+                }
             }
         }
+    }
+
+    private void solidTexel(Solid sh, Surface s, Surface back, double[] n, int tx, int row, int wy, double ay, double shx, double shy) {
+        int wx = ox + tx;
+        double ax = 2.0 * wx + 1;
+        if (!sh.near(ax - shx, ay - shy, 0)) return;
+        double rx = ay / 32 + ax / 64 - offX, ry = ay / 32 - ax / 64 - offY;
+        n[3] = 0;
+        double z = sh.hit(rx, ry, n);
+        if (Double.isNaN(z)) return;
+        double nx = n[0], ny = n[1], nz = n[2];
+        int face = nz > 0.55 ? TOP : nx >= ny ? XF : YF;
+        write(row + tx, back != null && n[3] > 0 ? back : s, face, rx + 2 * z + offX, ry + 2 * z + offY, z, wx, wy,
+            normalIndex(nx, ny, nz, wx, wy));
     }
 
     /** A one-pixel line between two world points. */
@@ -401,6 +414,11 @@ public final class TexelRaster {
                 if (a == 0) continue;
                 int i = dst + x;
                 if (mask != null && mask[i] == 0) continue;
+                if (depthTest) {
+                    int old = aux[i];
+                    if (old != 0 && (old >> SLOT_SHIFT & 7) == slot && (old >> FACE_SHIFT & 3) != FLAT && (old & EMISSIVE) == 0
+                        && (old & Z_MASK) > (a & Z_MASK) + 1) continue;
+                }
                 color[i] = sp.color()[src + x];
                 aux[i] = (a & ~SLOT_MASK) | slotBits | extra;
                 if (owner != null) owner[i] = ownerId;

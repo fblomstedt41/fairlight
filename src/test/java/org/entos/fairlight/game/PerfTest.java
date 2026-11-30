@@ -57,11 +57,11 @@ class PerfTest {
         // scenes with things in motion: the awake dragon, its fire against a stone, and a hall with walking guards
         for (String scenario : new String[] { "dragon-aim", "dragon-fire", "hall-guards" }) {
             Scenario sc = scenario(scenario);
-            for (int i = 0; i < 30; i++) { sc.world.tick++; composer.draw(g, 1280, 720, sc.session.scene(), sc.camera(), painter); }
+            for (int i = 0; i < 30; i++) { sc.advance(); composer.draw(g, 1280, 720, sc.session.scene(), sc.camera(), painter); }
             int frames = 90;
             long[] t = new long[frames];
             for (int i = 0; i < frames; i++) {
-                sc.world.tick++;
+                sc.advance();
                 long f0 = System.nanoTime();
                 composer.draw(g, 1280, 720, sc.session.scene(), sc.camera(), painter);
                 t[i] = System.nanoTime() - f0;
@@ -79,6 +79,12 @@ class PerfTest {
 
     private record Scenario(World world, Session session, org.entos.fairlight.scene.Camera fixed) {
         org.entos.fairlight.scene.Camera camera() { return fixed != null ? fixed : session.director.camera; }
+
+        /** One tick on, as the game would: the clock and every creature's timer move together. */
+        void advance() {
+            world.tick++;
+            for (org.entos.fairlight.core.model.Body b : world.bodies.values()) if (b.brain != null) b.brain.timer++;
+        }
     }
 
     /** A scene in motion at night, when the most light is in use. */

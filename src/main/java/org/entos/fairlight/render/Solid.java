@@ -5,7 +5,7 @@ package org.entos.fairlight.render;
  * view line through the pixel, where a larger t is nearer the viewer. A shape gives the height t of its surface point
  * nearest the viewer on that line, and the surface direction there, or NaN if the line misses it.
  */
-public sealed interface Solid {
+public sealed interface Solid permits Solid.Ellipsoid, Solid.RoundCone, Solid.Cylinder, Solid.OBox, Solid.Sheet {
     /** World bounds {x0, y0, z0, x1, y1, z1}. */
     double[] box();
 
@@ -55,8 +55,30 @@ public sealed interface Solid {
         }
     }
 
+    /**
+     * False only if the pixel at art coordinates (px, py) certainly misses the shape; lets long thin shapes skip
+     * most of their bounding rectangle.
+     */
+    default boolean near(double px, double py) { return near(px, py, 0); }
+
+    /** As near, for any point within margin art pixels of (px, py): lets a whole block of pixels be skipped. */
+    default boolean near(double px, double py, double margin) { return true; }
+
     /** Two spheres and everything between them: a capsule when the radii are equal, a tapered limb otherwise. */
     record RoundCone(double ax, double ay, double az, double ra, double bx, double by, double bz, double rb) implements Solid {
+        @Override
+        public boolean near(double px, double py, double margin) {
+            // a sphere of radius r covers at most 46 r across and 72 r up and down on the screen
+            double sax = (ax - ay) * 32, say = (ax + ay) * 16 - az * 64, sbx = (bx - by) * 32, sby = (bx + by) * 16 - bz * 64;
+            double r = Math.max(ra, rb);
+            double dx = (sbx - sax), dy = (sby - say) / 1.6, l2 = dx * dx + dy * dy;
+            double qx = px - sax, qy = (py - say) / 1.6;
+            double t = l2 < 1e-9 ? 0 : Math.max(0, Math.min(1, (qx * dx + qy * dy) / l2));
+            double ex = qx - dx * t, ey = qy - dy * t;
+            double lim = r * 46 + 3 + margin;
+            return ex * ex + ey * ey <= lim * lim;
+        }
+
         public double[] box() {
             return new double[] { Math.min(ax - ra, bx - rb), Math.min(ay - ra, by - rb), Math.min(az - ra, bz - rb),
                 Math.max(ax + ra, bx + rb), Math.max(ay + ra, by + rb), Math.max(az + ra, bz + rb) };
@@ -185,7 +207,54 @@ public sealed interface Solid {
      * A thin flat sheet bounded by a polygon of world points, such as a wing's skin. The normal always faces the
      * viewer; n[3] is set to 1 when the viewer sees the sheet's back.
      */
-    record Sheet(double[][] pts) implements Solid {
+    final class Sheet implements Solid {
+        private final double[][] pts;
+        private final double nx, ny, nz, nd, ux, uy, uz;
+        private final int i0, i1;
+
+        public Sheet(double[][] pts) {
+            this.pts = pts;
+            int m = pts.length;
+            double ax = 0, ay = 0, az = 0;
+            for (int i = 0, j = m - 1; i < m; j = i++) {
+                double[] a = pts[j], b = pts[i];
+                ax += (a[1] - b[1]) * (a[2] + b[2]);
+                ay += (a[2] - b[2]) * (a[0] + b[0]);
+                az += (a[0] - b[0]) * (a[1] + b[1]);
+            }
+            nx = ax; ny = ay; nz = az;
+            nd = 2 * nx + 2 * ny + nz;
+            double l = Math.sqrt(nx * nx + ny * ny + nz * nz), s = nd > 0 ? 1 : -1;
+            ux = l < 1e-12 ? 0 : nx * s / l;
+            uy = l < 1e-12 ? 0 : ny * s / l;
+            uz = l < 1e-12 ? 1 : nz * s / l;
+            // the inside test drops the axis the normal leans on most
+            double fx = Math.abs(nx), fy = Math.abs(ny), fz = Math.abs(nz);
+            int drop = fz >= fx && fz >= fy ? 2 : fx >= fy ? 0 : 1;
+            i0 = drop == 0 ? 1 : 0;
+            i1 = drop == 2 ? 1 : 2;
+        }
+
+        public double[] pts(int i) { return pts[i]; }
+
+        @Override
+        public boolean near(double px, double py, double margin) {
+            int m = pts.length;
+            boolean in = false;
+            double best = Double.MAX_VALUE;
+            for (int i = 0, j = m - 1; i < m; j = i++) {
+                double xi = (pts[i][0] - pts[i][1]) * 32, yi = (pts[i][0] + pts[i][1]) * 16 - pts[i][2] * 64;
+                double xj = (pts[j][0] - pts[j][1]) * 32, yj = (pts[j][0] + pts[j][1]) * 16 - pts[j][2] * 64;
+                if ((yi > py) != (yj > py) && px < (xj - xi) * (py - yi) / (yj - yi) + xi) in = !in;
+                double dx = xj - xi, dy = yj - yi, l2 = dx * dx + dy * dy;
+                double t = l2 < 1e-9 ? 0 : Math.max(0, Math.min(1, ((px - xi) * dx + (py - yi) * dy) / l2));
+                double ex = px - xi - dx * t, ey = py - yi - dy * t;
+                best = Math.min(best, ex * ex + ey * ey);
+            }
+            double lim = margin + 3;
+            return in || best <= lim * lim;
+        }
+
         public double[] box() {
             double[] b = { 1e9, 1e9, 1e9, -1e9, -1e9, -1e9 };
             for (double[] p : pts) {
@@ -198,31 +267,17 @@ public sealed interface Solid {
         }
 
         public double hit(double x0, double y0, double[] n) {
-            int m = pts.length;
-            double nx = 0, ny = 0, nz = 0;
-            for (int i = 0, j = m - 1; i < m; j = i++) {
-                double[] a = pts[j], b = pts[i];
-                nx += (a[1] - b[1]) * (a[2] + b[2]);
-                ny += (a[2] - b[2]) * (a[0] + b[0]);
-                nz += (a[0] - b[0]) * (a[1] + b[1]);
-            }
-            double nd = 2 * nx + 2 * ny + nz;
             if (Math.abs(nd) < 1e-12) return Double.NaN;
             double t = (nx * (pts[0][0] - x0) + ny * (pts[0][1] - y0) + nz * pts[0][2]) / nd;
-            double hx = x0 + 2 * t, hy = y0 + 2 * t;
-            // inside test on the plane, dropping the axis the normal leans on most
-            double ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz);
-            int drop = az >= ax && az >= ay ? 2 : ax >= ay ? 0 : 1;
-            int i0 = drop == 0 ? 1 : 0, i1 = drop == 2 ? 1 : 2;
-            double[] h = { hx, hy, t };
+            double h0 = i0 == 0 ? x0 + 2 * t : y0 + 2 * t, h1 = i1 == 1 ? y0 + 2 * t : t;
+            int m = pts.length;
             boolean in = false;
             for (int i = 0, j = m - 1; i < m; j = i++) {
                 double yi = pts[i][i1], yj = pts[j][i1];
-                if ((yi > h[i1]) != (yj > h[i1]) && h[i0] < (pts[j][i0] - pts[i][i0]) * (h[i1] - yi) / (yj - yi) + pts[i][i0]) in = !in;
+                if ((yi > h1) != (yj > h1) && h0 < (pts[j][i0] - pts[i][i0]) * (h1 - yi) / (yj - yi) + pts[i][i0]) in = !in;
             }
             if (!in) return Double.NaN;
-            double s = nd > 0 ? 1 : -1;
-            norm(n, nx * s, ny * s, nz * s);
+            n[0] = ux; n[1] = uy; n[2] = uz;
             if (n.length > 3) n[3] = nd > 0 ? 0 : 1;
             return t;
         }

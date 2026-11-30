@@ -216,7 +216,7 @@ public final class PixelArt {
                 String[] s = it.state().split(",");
                 double hx = Double.parseDouble(s[0]), hy = Double.parseDouble(s[1]), ex = Double.parseDouble(s[2]),
                     ey = Double.parseDouble(s[3]), z = Double.parseDouble(s[4]);
-                double dx = ex - hx, dy = ey - hy, len = Math.hypot(dx, dy), nx = -dy / len, ny = dx / len;
+                double dx = ex - hx, dy = ey - hy, len = len(dx, dy), nx = -dy / len, ny = dx / len;
                 int flick = (int) (it.phase() % 6);
                 double[] reach = { 1.0, 0.8, 0.58 };
                 double[] level = { 0.35, 0.65, 0.95 };
@@ -306,67 +306,6 @@ public final class PixelArt {
 
     private static int walkFrame(DrawItem it, double speed) { return (int) Math.floorMod((long) (it.phase() / speed), 8); }
 
-    private void dragon(TexelRaster r, DrawItem it) {
-        String st = it.state();
-        boolean dead = st.equals("dead"), asleep = st.equals("sleep");
-        Surface skin = dead ? flat(ASH, 0.4, 0.4) : scales(SCALE, 0.5);
-        Surface dark = dead ? flat(ASH, 0.25, 0.3) : scales(SCALE, 0.3);
-        Surface spine = dead ? flat(ASH, 0.55, 0.3) : flat(BONE, 0.55, 0.3);
-        double squash = dead ? 0.35 : asleep ? 0.8 : 1;
-        double run = st.equals("charge") ? SWING[walkFrame(it, 2)] * 1.6 : 0;
-        List<Part> p = new ArrayList<>();
-        p.add(new Part(-3.3, -0.12, 0.3 * squash, -2.6, 0.12, 0.5 * squash, dark));
-        p.add(new Part(-2.6, -0.25, 0.35 * squash, -1.9, 0.25, 0.7 * squash, skin));
-        p.add(new Part(-1.9, -0.4, 0.4 * squash, -1.2, 0.4, 0.95 * squash, skin));
-        if (!dead) {
-            p.add(new Part(-1.1 + run, -1.0, 0, -0.55 + run, -0.55, 0.6, dark));
-            p.add(new Part(-1.1 - run, 0.55, 0, -0.55 - run, 1.0, 0.6, dark));
-            p.add(new Part(0.45 - run, -1.0, 0, 1.0 - run, -0.55, 0.6, dark));
-            p.add(new Part(0.45 + run, 0.55, 0, 1.0 + run, 1.0, 0.6, dark));
-        }
-        p.add(new Part(-1.3, -0.85, 0.5 * squash, 1.1, 0.85, 1.55 * squash, skin));
-        for (int k = 0; k < 5; k++) {
-            double u = -1.1 + k * 0.45;
-            p.add(new Part(u, -0.08, 1.55 * squash, u + 0.2, 0.08, (1.75 + 0.06 * (k % 2)) * squash, spine));
-        }
-        if (!dead) p.add(new Part(1.0, -0.32, 0.9, 1.5, 0.32, 1.6, skin));
-        figure(r, it, p);
-        if (dead || asleep) return;
-        Bounds3D b = it.box();
-        int fx = it.facing().cardinal().dx, fy = it.facing().cardinal().dy;
-        double flap = st.equals("charge") ? 0.6 : 1.8 + 0.3 * StrictMath.sin(it.phase() * 0.12);
-        for (int side = -1; side <= 1; side += 2) {
-            double[][] wing = { local(b, fx, fy, 0.4, side * 0.85, 1.5), local(b, fx, fy, -0.9, side * (0.85 + flap), 1.5 + flap * 0.55),
-                local(b, fx, fy, -1.2, side * 0.85, 1.4) };
-            r.poly(wing, scales(SCALE, side < 0 ? 0.22 : 0.35), TexelRaster.TOP);
-            double[] a = wing[0], c = wing[1];
-            r.line(a[0], a[1], a[2], c[0], c[1], c[2], flat(BONE, 0.4, 0.2), TexelRaster.TOP);
-        }
-    }
-
-    private static double[] local(Bounds3D b, int fx, int fy, double u, double v, double w) {
-        return new double[] { b.centreX() + u * fx - v * fy, b.centreY() + u * fy + v * fx, b.minZ() + w };
-    }
-
-    private void dragonHead(TexelRaster r, DrawItem it) {
-        Surface skin = scales(SCALE, 0.55), dark = scales(SCALE, 0.32), horn = flat(BONE, 0.6, 0.3);
-        List<Part> p = new ArrayList<>();
-        p.add(new Part(-1.2, -0.25, 0.1, -0.4, 0.25, 0.6, skin));
-        p.add(new Part(-0.25, -0.2, 0.02, 0.75, 0.2, 0.18, dark));
-        p.add(new Part(-0.4, -0.32, 0.2, 0.45, 0.32, 0.72, skin));
-        p.add(new Part(0.45, -0.22, 0.2, 0.85, 0.22, 0.5, skin));
-        p.add(new Part(-0.55, -0.3, 0.72, -0.38, -0.2, 1.05, horn));
-        p.add(new Part(-0.55, 0.2, 0.72, -0.38, 0.3, 1.05, horn));
-        for (int k = 0; k < 3; k++) p.add(new Part(0.5 + k * 0.1, -0.18, 0.15, 0.55 + k * 0.1, 0.18, 0.2, horn));
-        figure(r, it, p);
-        boolean blink = it.phase() / 10 % 9 == 0;
-        int fx = it.facing().cardinal().dx, fy = it.facing().cardinal().dy;
-        for (double v : new double[] { -0.33, 0.33 }) {
-            double[] e = at(it, 0.36, v, 0.56);
-            if (!blink) r.dot(e[0], e[1], e[2], DRAGON_EYE, fx > 0 || fy > 0 ? TexelRaster.XF : TexelRaster.YF, 2);
-        }
-    }
-
     // ---- things ------------------------------------------------------------
 
     private void body(TexelRaster r, DrawItem it) {
@@ -378,8 +317,8 @@ public final class PixelArt {
         long seed = (long) (cx * 13 + cy * 7);
         switch (it.sprite()) {
             case "player", "guard", "captain", "hound" -> Figures.paint(r, it);
-            case "dragon" -> dragon(r, it);
-            case "dragonhead" -> dragonHead(r, it);
+            case "dragon" -> DragonArt.paint(r, it);
+            case "dragonhead" -> { } // drawn with the dragon, at the end of its neck
             case "barrel", "winetun" -> {
                 boolean wine = "winetun".equals(it.sprite());
                 Surface staves = (face, u, v, ww, tx, ty) -> {
@@ -387,7 +326,7 @@ public final class PixelArt {
                     double s = (wine ? 0.38 : 0.5) + 0.12 * (Noise.smooth2(a * 2, ww * 14, 5) - 0.5);
                     if (frac(a / 0.12) < 0.12) s -= 0.2;
                     if (face == TexelRaster.TOP) {
-                        double rr = Math.hypot(u - cx, v - cy);
+                        double rr = len(u - cx, v - cy);
                         s = rr > Math.min(w, d) * 0.42 ? 0.25 : 0.5 + 0.1 * Noise.unit(tx, ty, 7);
                     }
                     return ramp(wine ? DARKWOOD : PLANK, clamp(s), tx, ty);
@@ -490,12 +429,12 @@ public final class PixelArt {
             }
             case "stump" -> {
                 r.box(x0, y0, z0, x1, y1, z1, (face, u, v, ww, tx, ty) -> {
-                    double rr = Math.hypot(u - cx, v - cy);
+                    double rr = len(u - cx, v - cy);
                     return ramp(PLANK, clamp(0.55 + 0.25 * StrictMath.sin(rr * 60)), tx, ty);
                 }, bark(BARK), bark(BARK));
             }
             case "log" -> r.box(x0, y0, z0, x1, y1, z1, bark(BARK), (face, u, v, ww, tx, ty) -> {
-                double rr = Math.hypot(v - cy, ww - (z0 + z1) / 2);
+                double rr = len(v - cy, ww - (z0 + z1) / 2);
                 return ramp(PLANK, clamp(0.6 + 0.25 * StrictMath.sin(rr * 70)), tx, ty);
             }, bark(BARK));
             case "rack" -> {
@@ -624,4 +563,7 @@ public final class PixelArt {
         box(r, x1 - leg, y1 - leg, z0, x1, y1, z1 - thick, legs);
         box(r, x0, y0, z1 - thick, x1, y1, z1, top);
     }
+
+    /** Length of a 2D vector; Math.hypot is much slower and the extra care it takes is not needed here. */
+    private static double len(double a, double b) { return Math.sqrt(a * a + b * b); }
 }

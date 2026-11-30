@@ -28,7 +28,9 @@ public class DragonGalleryTest {
     /** States in the order the gallery shows them, with the tick inside the state to show. */
     public static final String[][] POSES = {
         { "sleep", "0" }, { "aim", "40" }, { "inhale", "20" }, { "fire", "40" }, { "rest", "60" },
-        { "turn", "45" }, { "crouch", "30" }, { "charge", "10" }, { "stunned", "60" }, { "dead", "60" } };
+        { "turn", "45" }, { "crouch", "30" }, { "charge", "10" }, { "stunned", "60" }, { "dead", "60" },
+        { "aim", "20", "claw", "36" }, { "aim", "20", "claw", "45" }, { "aim", "20", "tail", "40" }, { "aim", "20", "tail", "54" },
+        { "turn", "50", "turn", "0" } };
 
     public record Arena(World world, Body dragon, Body player, Body stone) {}
 
@@ -84,14 +86,28 @@ public class DragonGalleryTest {
         Path dir = Path.of("target/gallery");
         Files.createDirectories(dir);
         int cw = 420, ch = 330, cols = 5;
-        BufferedImage sheet = new BufferedImage(cw * cols, ch * 2, BufferedImage.TYPE_INT_RGB);
+        BufferedImage sheet = new BufferedImage(cw * cols, ch * 3, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = sheet.createGraphics();
         for (int i = 0; i < POSES.length; i++) {
             Arena a = arena(13);
-            pose(a, POSES[i][0], Integer.parseInt(POSES[i][1]));
+            String[] ps = POSES[i];
+            pose(a, ps[0], Integer.parseInt(ps[1]));
+            String label = ps[0];
+            if (ps.length > 2) {
+                Brain br = a.dragon().brain;
+                if ("turn".equals(ps[2])) {
+                    br.turnX = 1;
+                    br.turnY = 0;
+                    label = "turn to east";
+                } else {
+                    br.limb = "claw".equals(ps[2]) ? 1 : 2;
+                    br.limbTimer = Integer.parseInt(ps[3]);
+                    label = ps[2] + " " + ps[3];
+                }
+            }
             int x = i % cols * cw, y = i / cols * ch;
             g.drawImage(picture(a, cw, ch), x, y, null);
-            BitmapFont.draw(g, POSES[i][0], x + 8, y + 8, 2, Color.WHITE);
+            BitmapFont.draw(g, label, x + 8, y + 8, 2, Color.WHITE);
         }
         g.dispose();
         ImageIO.write(sheet, "png", dir.resolve("dragon_poses.png").toFile());

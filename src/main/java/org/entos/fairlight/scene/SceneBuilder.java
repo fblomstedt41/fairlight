@@ -110,6 +110,7 @@ public final class SceneBuilder {
             int flags = (b.fixed && b.brain == null && !"dragonhead".equals(b.kind) ? DrawItem.STILL : 0)
                 | (b.actor != null && b.actor.player ? DrawItem.PLAYER : 0);
             String state = stateOf(b);
+            if ("dragon".equals(b.kind) && b.brain != null) state = dragonState(world, b);
             if (FIGURES.contains(b.kind) && b.actor != null) {
                 state = poseOf(b, world.tick);
                 if (b.actor.player && world.inventory.hasSword) flags |= DrawItem.SWORD;
@@ -118,7 +119,9 @@ public final class SceneBuilder {
                     flags |= DrawItem.FLASH;
                 }
             }
-            items.add(new DrawItem(DrawItem.Kind.BODY, b.bounds(), b.kind, b.id, b.facing, state, world.tick, flags));
+            // the dragon moves in steps of three ticks, so its picture can be kept between them
+            long phase = "dragon".equals(b.kind) ? world.tick - Math.floorMod(world.tick, DRAGON_STEP) : world.tick;
+            items.add(new DrawItem(DrawItem.Kind.BODY, b.bounds(), b.kind, b.id, b.facing, state, phase, flags));
             if (b.brain != null && b.brain.headId >= 0 && b.brain.state == org.entos.fairlight.core.model.Brain.State.FIRE) {
                 Body head = world.bodies.get(b.brain.headId);
                 double ax = b.brain.aimX - head.x, ay = b.brain.aimY - head.y, al = Math.max(1e-6, Math.sqrt(ax * ax + ay * ay));
@@ -186,6 +189,28 @@ public final class SceneBuilder {
         if (v > 0.01) return "walk:" + Math.floorMod(tick / 6, 8);
         return "idle:" + Math.floorMod(tick / 20, 4);
     }
+
+    /**
+     * Everything the dragon's picture needs, as fields separated by '|': state, ticks in it, the head's position,
+     * the aim, the claw or tail blow and its ticks, the chosen turn, health, and ticks left of its death.
+     */
+    static String dragonState(World world, Body d) {
+        org.entos.fairlight.core.model.Brain br = d.brain;
+        Body head = world.bodies.get(br.headId);
+        double hx = head != null ? head.x : d.x, hy = head != null ? head.y : d.y, hz = head != null ? head.z : d.z;
+        String st = d.actor != null && d.actor.health <= 0 ? "dead" : br.state.name().toLowerCase();
+        // the picture moves in steps of three ticks, and the aim in steps of four degrees
+        int lag = (int) Math.floorMod(world.tick, DRAGON_STEP);
+        double a = StrictMath.atan2(br.aimY - hy, br.aimX - hx), q = Math.toRadians(4);
+        a = Math.round(a / q) * q;
+        double ax = hx + 8 * StrictMath.cos(a), ay = hy + 8 * StrictMath.sin(a);
+        return st + '|' + Math.max(0, br.timer - lag) + '|' + hx + '|' + hy + '|' + hz + '|' + ax + '|' + ay + '|' + br.limb + '|'
+            + Math.max(0, br.limbTimer - lag) + '|' + br.turnX + '|' + br.turnY + '|' + (d.actor != null ? d.actor.health : 0) + '|'
+            + (br.deathTimer < 0 ? -1 : br.deathTimer + lag) + '|' + br.phase;
+    }
+
+    /** Ticks between two pictures of the dragon. */
+    public static final int DRAGON_STEP = 3;
 
     static String stateOf(Body b) {
         if (b.item != null && b.item.opens != null) return "key:" + b.item.opens;

@@ -37,6 +37,9 @@ class SolidsTest {
             for (double sum = (b[0] + b[1] - 4 * b[5]) - 0.1; sum <= (b[3] + b[4] - 4 * b[2]) + 0.1; sum += 0.067) {
                 double x0 = (sum + d) / 2, y0 = (sum - d) / 2;
                 double a = s.hit(x0, y0, n), e = search(s, inside, x0, y0);
+                if (!Double.isNaN(a) || !Double.isNaN(e)) {
+                    assertTrue(s.near((x0 - y0) * 32, (x0 + y0) * 16), "the quick screen test must not drop a pixel the shape covers");
+                }
                 if (Double.isNaN(a) && Double.isNaN(e)) continue;
                 if (Double.isNaN(a) != Double.isNaN(e)) {
                     // only lines that graze the edge may disagree

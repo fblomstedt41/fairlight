@@ -12,7 +12,10 @@ import static org.entos.fairlight.render.TexelRaster.*;
 final class Outline {
     private Outline() { }
 
-    static void apply(int[] color, int[] aux, int[] owner, int w, int h, int oy, Environment env, boolean outdoors, int focus, long tick) {
+    static void apply(int[] color, int[] aux, int[] owner, int w, int h, int oy, Environment env, boolean outdoors, int focus, long tick,
+                      int x0, int y0, int x1, int y1) {
+        if (x1 < 0) return;
+        x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(w, x1); y1 = Math.min(h, y1);
         double lx = 0, ly = 0, lz = 1, night = 0;
         float rr = 0.75f, rg = 0.8f, rb = 0.95f;
         if (env != null) {
@@ -30,9 +33,9 @@ final class Outline {
         float rim = (float) (outdoors ? 0.16 + 0.34 * night : 0.1), dark = (float) (1 - 0.28 * (1 - night));
         float pulse = 0.65f + 0.35f * (float) StrictMath.sin(tick * 0.15);
         int[] dx = { -1, 1, 0, 0 }, dy = { 0, 0, -1, 1 };
-        for (int ty = 0; ty < h; ty++) {
+        for (int ty = y0; ty < y1; ty++) {
             double ay = 2.0 * (oy + ty) + 1;
-            for (int tx = 0; tx < w; tx++) {
+            for (int tx = x0; tx < x1; tx++) {
                 int i = ty * w + tx, o = owner[i];
                 if (o == 0) continue;
                 int a = aux[i];

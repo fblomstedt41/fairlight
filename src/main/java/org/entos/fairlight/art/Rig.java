@@ -37,6 +37,30 @@ final class Rig {
         r.localZ = cz;
     }
 
+    /** Another frame in the same figure, sharing its depth buffer: a head turned its own way, for instance. */
+    Rig frame(double x, double y, double z, double dx, double dy) { return new Rig(this, x, y, z, dx, dy); }
+
+    private Rig(Rig parent, double cx, double cy, double cz, double dx, double dy) {
+        double l = Math.sqrt(dx * dx + dy * dy);
+        this.r = parent.r;
+        this.cx = cx;
+        this.cy = cy;
+        this.cz = cz;
+        this.fx = l < 1e-9 ? parent.fx : dx / l;
+        this.fy = l < 1e-9 ? parent.fy : dy / l;
+    }
+
+    /** A ball at a world point. */
+    void ballAt(double[] p, double rad, Surface s) { r.solid(Solid.Ellipsoid.ball(p[0], p[1], p[2], rad), s); }
+
+    /** A limb between two world points. */
+    void limbAt(double[] a, double r0, double[] b, double r1, Surface s) {
+        r.solid(new Solid.RoundCone(a[0], a[1], a[2], r0, b[0], b[1], b[2], r1), s);
+    }
+
+    /** A sheet through world points. */
+    void sheetAt(double[][] pts, Surface front, Surface back) { r.solid(new Solid.Sheet(pts), front, back); }
+
     void close() {
         r.endFigure();
         r.local = false;

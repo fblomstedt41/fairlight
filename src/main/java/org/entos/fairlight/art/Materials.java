@@ -161,7 +161,7 @@ public final class Materials {
             for (long i = ci - 1; i <= ci + 1; i++) {
                 for (long j = cj - 1; j <= cj + 1; j++) {
                     double px = i + 0.15 + 0.7 * Noise.unit(i, j, 61), py = j + 0.15 + 0.7 * Noise.unit(i, j, 62);
-                    double d = Math.hypot(gx - px, gy - py);
+                    double d = len(gx - px, gy - py);
                     if (d < d1) { d2 = d1; d1 = d; bi = i; bj = j; } else if (d < d2) d2 = d;
                 }
             }
@@ -183,7 +183,7 @@ public final class Materials {
             if (frac(along) * 2.0 < 1 / 16.0) return 0x22150c;
             double s = 0.36 + 0.22 * Noise.unit(board, (long) Math.floor(along), 72)
                 + 0.22 * (Noise.smooth2(x * 1.3, y * 18, board) - 0.5) + 0.06 * texelNoise(tx, ty, 73);
-            double knot = Math.hypot((frac(along) - Noise.unit(board, 5, 74)) * 8, (fy - bw / 2) * 30);
+            double knot = len((frac(along) - Noise.unit(board, 5, 74)) * 8, (fy - bw / 2) * 30);
             if (Noise.unit(board, (long) Math.floor(along), 75) < 0.35 && knot < 0.9) s -= 0.25 * (1 - knot / 0.9);
             double end = frac(along) * 2.0;
             if ((end < 0.16 || end > 1.84) && Math.abs(fy - bw / 2) < 0.04 && Math.abs((end < 1 ? end : 2 - end) - 0.09) < 0.04) {
@@ -214,7 +214,7 @@ public final class Materials {
         return (face, x, y, z, tx, ty) -> {
             double s = 0.42 + 0.28 * (Noise.smooth2(x * 1.4, y * 1.4, 91) - 0.5) + 0.14 * texelNoise(tx, ty, 92);
             long ci = (long) Math.floor(x * 5), cj = (long) Math.floor(y * 5);
-            if (Noise.unit(ci, cj, 93) < 0.09 && Math.hypot(frac(x * 5) - 0.5, frac(y * 5) - 0.5) < 0.22) {
+            if (Noise.unit(ci, cj, 93) < 0.09 && len(frac(x * 5) - 0.5, frac(y * 5) - 0.5) < 0.22) {
                 s += Noise.unit(ci, cj, 94) < 0.5 ? 0.3 : -0.2;
             }
             return ramp(DIRT, clamp(s * ao(b, x, y)), tx, ty);
@@ -226,7 +226,7 @@ public final class Materials {
             double s = 0.40 + 0.30 * (Noise.smooth2(x * 1.1, y * 1.1, 101) - 0.5) + 0.14 * texelNoise(tx, ty, 102);
             if (Math.abs(Noise.smooth2(x * 0.8 + y * 0.3, y * 2.5, 103) - 0.5) < 0.025) s -= 0.3;
             long ci = (long) Math.floor(x * 6), cj = (long) Math.floor(y * 6);
-            if (Noise.unit(ci, cj, 104) < 0.012 && Math.hypot(frac(x * 6) - 0.5, frac(y * 6) - 0.5) < 0.2) {
+            if (Noise.unit(ci, cj, 104) < 0.012 && len(frac(x * 6) - 0.5, frac(y * 6) - 0.5) < 0.2) {
                 return ramp(COAL, 0.75 + 0.25 * Noise.unit(ci, cj, 105), tx, ty) | Surface.EMISSIVE | cls(TexelRaster.EMBER);
             }
             return ramp(BURNT, clamp(s * ao(b, x, y)), tx, ty);
@@ -239,7 +239,7 @@ public final class Materials {
                 + 0.12 * texelNoise(tx, ty, 113);
             long ci = (long) Math.floor(x * 7), cj = (long) Math.floor(y * 7);
             double t = Noise.unit(ci, cj, 114);
-            if (t < 0.07 && Math.hypot(frac(x * 7) - 0.5, frac(y * 7) - 0.5) < 0.2) s -= 0.35;
+            if (t < 0.07 && len(frac(x * 7) - 0.5, frac(y * 7) - 0.5) < 0.2) s -= 0.35;
             if (t > 0.995) return ramp(COAL, 0.8, tx, ty) | Surface.EMISSIVE | cls(TexelRaster.EMBER);
             return ramp(ASH, clamp(s * ao(b, x, y)), tx, ty);
         };
@@ -329,7 +329,7 @@ public final class Materials {
             double row = Math.floor(h * 12);
             double col = a * 9 + (((long) row & 1) == 0 ? 0 : 0.5);
             double fx = frac(col) - 0.5, fy = frac(h * 12);
-            double edge = Math.hypot(fx * 1.2, fy - 0.1);
+            double edge = len(fx * 1.2, fy - 0.1);
             double s = level + (edge > 0.48 ? -0.22 : 0.12 * (0.5 - edge)) + 0.05 * texelNoise(tx, ty, 181);
             return ramp(ramp, clamp(s), tx, ty);
         };
@@ -385,4 +385,7 @@ public final class Materials {
             return ramp(COAL, clamp(s + 0.2), tx, ty) | Surface.EMISSIVE | cls(TexelRaster.EMBER);
         };
     }
+
+    /** Length of a 2D vector; Math.hypot is much slower and the extra care it takes is not needed here. */
+    private static double len(double a, double b) { return Math.sqrt(a * a + b * b); }
 }
