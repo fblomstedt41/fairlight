@@ -32,6 +32,25 @@ public final class Environment {
     private static final float[] SKY_FACE = { 1.0f, 0.80f, 0.90f };
     private static final double[][] NORMALS = { { 0, 0, 1 }, { 1, 0, 0 }, { 0, 1, 0 } };
 
+    /**
+     * Ambient light on a surface facing any direction (a unit normal). For the three box faces it gives what
+     * {@link #ambient} gives: the sky's share falls off towards the sides, and only half reaches a face turned down.
+     */
+    public float[] ambientN(String kind, boolean outdoors, double nx, double ny, double nz) {
+        double sky = SKY_FACE[1] * nx * nx + SKY_FACE[2] * ny * ny + (nz >= 0 ? SKY_FACE[0] : 0.55f) * nz * nz;
+        float[] out = new float[3];
+        if (outdoors) {
+            double nd = Math.max(0, nx * lightDir[0] + ny * lightDir[1] + nz * lightDir[2]);
+            for (int c = 0; c < 3; c++) out[c] = (float) (skyLight[c] * sky + direct[c] * nd);
+        } else {
+            boolean low = "LOW".equals(kind);
+            float[] base = low ? new float[] { 0.12f, 0.11f, 0.11f } : new float[] { 0.17f, 0.155f, 0.14f };
+            double share = low ? 0.2 : 0.78;
+            for (int c = 0; c < 3; c++) out[c] = (float) ((base[c] + skyLight[c] * share) * sky);
+        }
+        return out;
+    }
+
     /** Ambient light on a face of the given orientation, for a space of the given kind. */
     public float[] ambient(String kind, boolean outdoors, int face) {
         float[] out = new float[3];

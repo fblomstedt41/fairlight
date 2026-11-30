@@ -11,10 +11,47 @@ import org.entos.fairlight.scene.Projection;
 public final class TexelRaster {
     public static final int TOP = 0, XF = 1, YF = 2, FLAT = 3;
     public static final int Z_MASK = 1023, FACE_SHIFT = 10, SLOT_SHIFT = 12, SLOT_MASK = 7 << SLOT_SHIFT;
-    public static final int EMISSIVE = 1 << 15, PLAYER = 1 << 16, CLASS_SHIFT = 17, CLASS_MASK = 15 << CLASS_SHIFT;
+    public static final int EMISSIVE = 1 << 15, PLAYER = 1 << 16, CLASS_SHIFT = 17, CLASS_MASK = 7 << CLASS_SHIFT;
     public static final int SHADOW_SHIFT = 21, SHADOW_MASK = 15 << SHADOW_SHIFT, FIRE_SHADOW = 1 << 25;
+    /** Bits 26..31: index into the normal table, 0 when the pixel is shaded by its face alone. */
+    public static final int NORMAL_SHIFT = 26;
     public static final int SKY_SLOT = 7;
     public static final int GRASS = 1, WATER = 2, FOLIAGE = 3, METAL = 4, EMBER = 5;
+
+    /** Surface directions for normal indices 1..63, in world coordinates; index 0 is unused. */
+    public static final float[] NX = new float[64], NY = new float[64], NZ = new float[64];
+    // an octahedral map of the half of all directions that face the viewer, on an 8 x 8 grid
+    private static final double[] E1 = { 1 / Math.sqrt(2), -1 / Math.sqrt(2), 0 }, E2 = { 1 / Math.sqrt(18), 1 / Math.sqrt(18), -4 / Math.sqrt(18) },
+        V = { 2 / 3.0, 2 / 3.0, 1 / 3.0 };
+    private static final double[] DITHER = { -0.375, 0.125, 0.375, -0.125 };
+
+    static {
+        for (int j = 0; j < 8; j++) {
+            for (int i = 0; i < 8; i++) {
+                double qx = (i + 0.5) / 4 - 1, qy = (j + 0.5) / 4 - 1;
+                double px = (qx + qy) / 2, py = (qx - qy) / 2, c = Math.max(0, 1 - Math.abs(px) - Math.abs(py));
+                double x = px * E1[0] + py * E2[0] + c * V[0], y = px * E1[1] + py * E2[1] + c * V[1], z = px * E1[2] + py * E2[2] + c * V[2];
+                double l = Math.sqrt(x * x + y * y + z * z);
+                NX[i + 8 * j] = (float) (x / l);
+                NY[i + 8 * j] = (float) (y / l);
+                NZ[i + 8 * j] = (float) (z / l);
+            }
+        }
+    }
+
+    /** The table index nearest a direction, dithered on the pixel grid so neighbouring cells blend. */
+    public static int normalIndex(double nx, double ny, double nz, int tx, int ty) {
+        double a = nx * E1[0] + ny * E1[1], b = nx * E2[0] + ny * E2[1] + nz * E2[2];
+        double c = Math.max(0, nx * V[0] + ny * V[1] + nz * V[2]), s = Math.abs(a) + Math.abs(b) + c;
+        if (s < 1e-9) return 1;
+        double px = a / s, py = b / s;
+        double fx = (px + py + 1) * 4 + DITHER[(tx & 1) | (ty & 1) << 1], fy = (px - py + 1) * 4 + DITHER[(ty & 1) | (tx & 1) << 1];
+        int i = Math.max(0, Math.min(7, (int) Math.floor(fx))), j = Math.max(0, Math.min(7, (int) Math.floor(fy)));
+        int idx = i + 8 * j;
+        return idx == 0 ? 1 : idx;
+    }
+
+    public static int normal(int aux) { return aux >>> NORMAL_SHIFT; }
 
     public int[] color, aux;
     public int stride, w, h;
@@ -30,6 +67,20 @@ public final class TexelRaster {
     /** When local, materials get coordinates relative to this origin instead of world coordinates. */
     public boolean local;
     public double localX, localY, localZ;
+    /** With local: material coordinates turn with a figure; u along (fx, fy), v to its left, w up. */
+    public boolean turned;
+    public double fx = 1, fy;
+    /** Subtracted from the pixel coordinates materials get for dithering, so a figure's pattern moves with it. */
+    public int ditherX, ditherY;
+    /** Which figure each pixel belongs to (0 for none), written when set. */
+    public int[] owner;
+    public int ownerId;
+    /** When set: skip pixels where the frame already holds a nearer solid surface of the same slot. */
+    public boolean depthTest;
+    // a z buffer for one figure, so its round parts cut into each other correctly; null when not drawing a figure
+    private float[] zbuf = new float[0];
+    private boolean figure;
+    private int zx0, zy0, zw, zh;
 
     public TexelRaster(int[] color, int[] aux, int stride, int w, int h, int ox, int oy) {
         this.color = color;
@@ -53,14 +104,58 @@ public final class TexelRaster {
     public static int slot(int aux) { return aux >> SLOT_SHIFT & 7; }
 
     private void write(int i, Surface s, int face, double x, double y, double z, int tx, int ty) {
+        write(i, s, face, x, y, z, tx, ty, 0);
+    }
+
+    private void write(int i, Surface s, int face, double x, double y, double z, int tx, int ty, int nidx) {
         if (mask != null && mask[i] == 0) return;
-        double u = local ? x - localX : x, v = local ? y - localY : y, wz = local ? z - localZ : z;
-        int c = s.shade(face, u, v, wz, tx, ty);
+        if (figure) {
+            int bx = i % stride - zx0, by = i / stride - zy0;
+            if (bx >= 0 && by >= 0 && bx < zw && by < zh) {
+                int j = by * zw + bx;
+                if (z <= zbuf[j]) return;
+                zbuf[j] = (float) z;
+            }
+        }
+        if (depthTest) {
+            int old = aux[i];
+            if (old != 0 && (old >> SLOT_SHIFT & 7) == slot && (old >> FACE_SHIFT & 3) != FLAT && (old & EMISSIVE) == 0
+                && (old & Z_MASK) > packZ(z) + 1) return;
+        }
+        double u, v, wz;
+        if (!local) {
+            u = x; v = y; wz = z;
+        } else if (turned) {
+            double dx = x - localX, dy = y - localY;
+            u = dx * fx + dy * fy;
+            v = -dx * fy + dy * fx;
+            wz = z - localZ;
+        } else {
+            u = x - localX; v = y - localY; wz = z - localZ;
+        }
+        int c = s.shade(face, u, v, wz, tx - ditherX, ty - ditherY);
         color[i] = c & 0xffffff;
-        int a = packZ(z) | face << FACE_SHIFT | slot << SLOT_SHIFT | extra | (c >>> 25 & 15) << CLASS_SHIFT;
+        int a = packZ(z) | face << FACE_SHIFT | slot << SLOT_SHIFT | extra | (c >>> 25 & 7) << CLASS_SHIFT | nidx << NORMAL_SHIFT;
         if ((c & Surface.EMISSIVE) != 0) a |= EMISSIVE;
         aux[i] = a;
+        if (owner != null) owner[i] = ownerId;
     }
+
+    /**
+     * Starts a figure: until endFigure, pixels inside the given buffer rectangle are written only where they are
+     * nearer than what the figure already drew there, so its parts can be drawn in any order.
+     */
+    public void beginFigure(int tx0, int ty0, int tx1, int ty1) {
+        zx0 = Math.max(0, tx0);
+        zy0 = Math.max(0, ty0);
+        zw = Math.max(0, Math.min(w, tx1) - zx0);
+        zh = Math.max(0, Math.min(h, ty1) - zy0);
+        if (zbuf.length < zw * zh) zbuf = new float[zw * zh];
+        java.util.Arrays.fill(zbuf, 0, zw * zh, Float.NEGATIVE_INFINITY);
+        figure = true;
+    }
+
+    public void endFigure() { figure = false; }
 
     /** Texel range covering art-pixel rectangle; returns {tx0, ty0, tx1, ty1} in buffer coordinates, inclusive-exclusive. */
     private int[] range(double ax0, double ay0, double ax1, double ay1) {
@@ -117,6 +212,17 @@ public final class TexelRaster {
             minx = Math.min(minx, px[i]); maxx = Math.max(maxx, px[i]);
             miny = Math.min(miny, py[i]); maxy = Math.max(maxy, py[i]);
         }
+        // the polygon's plane (Newell's method), so every pixel gets the height of the point it shows
+        double nx = 0, ny = 0, nz = 0;
+        for (int i = 0, j = n - 1; i < n; j = i++) {
+            double[] a = pts[j], b = pts[i];
+            nx += (a[1] - b[1]) * (a[2] + b[2]);
+            ny += (a[2] - b[2]) * (a[0] + b[0]);
+            nz += (a[0] - b[0]) * (a[1] + b[1]);
+        }
+        double nd = 2 * nx + 2 * ny + nz;
+        double pd = nx * (pts[0][0] + offX) + ny * (pts[0][1] + offY) + nz * pts[0][2];
+        boolean exact = Math.abs(nd) > 1e-9 * (Math.abs(nx) + Math.abs(ny) + Math.abs(nz)) && nx * nx + ny * ny + nz * nz > 1e-18;
         int[] r = range(minx, miny, maxx, maxy);
         for (int ty = r[1]; ty < r[3]; ty++) {
             int wy = oy + ty;
@@ -129,8 +235,44 @@ public final class TexelRaster {
                     if ((py[i] > ay) != (py[j] > ay) && ax < (px[j] - px[i]) * (ay - py[i]) / (py[j] - py[i]) + px[i]) in = !in;
                 }
                 if (!in) continue;
-                double x = Projection.worldX(ax, ay, zs), y = Projection.worldY(ax, ay, zs);
-                write(ty * stride + tx, s, face, x, y, zs, wx, wy);
+                double z = zs;
+                if (exact) {
+                    double x0 = ay / 32 + ax / 64, y0 = ay / 32 - ax / 64;
+                    z = (pd - nx * x0 - ny * y0) / nd;
+                }
+                double x = Projection.worldX(ax, ay, z), y = Projection.worldY(ax, ay, z);
+                write(ty * stride + tx, s, face, x, y, z, wx, wy);
+            }
+        }
+    }
+
+    /**
+     * A round or turned solid. Each pixel shows the surface point nearest the viewer on its line of sight, with its
+     * own surface direction, so the lighting rounds the shape.
+     */
+    public void solid(Solid sh, Surface s) { solid(sh, s, null); }
+
+    /** As solid, with another material for the back of a sheet. */
+    public void solid(Solid sh, Surface s, Surface back) {
+        double[] b = sh.box();
+        double x0 = b[0] + offX, y0 = b[1] + offY, z0 = b[2], x1 = b[3] + offX, y1 = b[4] + offY, z1 = b[5];
+        int[] r = range(Projection.sx(x0, y1), Projection.sy(x0, y0, z1), Projection.sx(x1, y0), Projection.sy(x1, y1, z0));
+        double[] n = new double[4];
+        for (int ty = r[1]; ty < r[3]; ty++) {
+            int wy = oy + ty;
+            double ay = 2.0 * wy + 1;
+            int row = ty * stride;
+            for (int tx = r[0]; tx < r[2]; tx++) {
+                int wx = ox + tx;
+                double ax = 2.0 * wx + 1;
+                double rx = ay / 32 + ax / 64 - offX, ry = ay / 32 - ax / 64 - offY;
+                n[3] = 0;
+                double z = sh.hit(rx, ry, n);
+                if (Double.isNaN(z)) continue;
+                double nx = n[0], ny = n[1], nz = n[2];
+                int face = nz > 0.55 ? TOP : nx >= ny ? XF : YF;
+                write(row + tx, back != null && n[3] > 0 ? back : s, face, rx + 2 * z + offX, ry + 2 * z + offY, z, wx, wy,
+                    normalIndex(nx, ny, nz, wx, wy));
             }
         }
     }
@@ -178,6 +320,7 @@ public final class TexelRaster {
                 if (mask != null && mask[i] == 0) continue;
                 color[i] = sp.color()[src + x];
                 aux[i] = (a & ~SLOT_MASK) | slotBits | extra;
+                if (owner != null) owner[i] = ownerId;
             }
         }
     }

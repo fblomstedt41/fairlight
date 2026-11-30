@@ -36,7 +36,9 @@ public final class Icons implements Function<Body, BufferedImage> {
         BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
         for (int i = 0; i < c.length; i++) {
             if (a[i] == 0) continue;
-            float f = (a[i] & TexelRaster.EMISSIVE) != 0 ? 1f : FACE[TexelRaster.face(a[i])];
+            int ni = TexelRaster.normal(a[i]);
+            float f = (a[i] & TexelRaster.EMISSIVE) != 0 ? 1f
+                : ni != 0 ? 0.78f + 0.36f * TexelRaster.NZ[ni] + 0.06f * TexelRaster.NY[ni] - 0.04f * TexelRaster.NX[ni] : FACE[TexelRaster.face(a[i])];
             int rr = Math.min(255, (int) ((c[i] >> 16 & 255) * f * 1.15f)), gg = Math.min(255, (int) ((c[i] >> 8 & 255) * f * 1.15f)),
                 bb = Math.min(255, (int) ((c[i] & 255) * f * 1.15f));
             img.setRGB(i % w, i / w, 0xff000000 | rr << 16 | gg << 8 | bb);

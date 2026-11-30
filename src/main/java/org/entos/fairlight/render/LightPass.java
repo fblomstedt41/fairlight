@@ -55,6 +55,16 @@ final class LightPass {
             floorZ[k + 1] = g.bounds == null ? 0 : g.bounds[4];
             mist[k + 1] = mistOf(env, g.ambience);
         }
+        // ambient for surfaces that carry their own direction, per slot and normal index
+        float[][][] ambN = new float[8][64][];
+        int slots = Math.min(7, scene.glimpses.size() + 1);
+        for (int s = 0; s < 8; s++) {
+            for (int k = 1; k < 64; k++) {
+                if (s >= slots || env == null) { ambN[s][k] = amb[s][0]; continue; }
+                Scene.Glimpse g = s == 0 ? null : scene.glimpses.get(s - 1);
+                ambN[s][k] = env.ambientN(s == 0 ? scene.kind : g.kind, s == 0 ? scene.outdoors : g.outdoors, NX[k], NY[k], NZ[k]);
+            }
+        }
         // fire matters less in bright daylight: its light is scaled by how dark the space is
         float[] fireGain = new float[8];
         for (int k = 0; k < 8; k++) {
@@ -117,7 +127,7 @@ final class LightPass {
                     int slot = a >> SLOT_SHIFT & 7;
                     if (a == 0 || slot == SKY_SLOT) continue;
                     int c = color[i];
-                    int cls = a >> CLASS_SHIFT & 15;
+                    int cls = a >> CLASS_SHIFT & 7;
                     if ((a & EMISSIVE) != 0) {
                         if (cls == EMBER) {
                             double ax = 2.0 * (ox + tx) + 1;
@@ -130,7 +140,8 @@ final class LightPass {
                     double z = ((a & Z_MASK) - 512) / 32.0;
                     double ax = 2.0 * (ox + tx) + 1;
                     double wx = Projection.worldX(ax, ay, z), wy = Projection.worldY(ax, ay, z);
-                    float[] am = amb[slot][face == FLAT ? 0 : face];
+                    int ni = a >>> NORMAL_SHIFT;
+                    float[] am = ni == 0 ? amb[slot][face == FLAT ? 0 : face] : ambN[slot][ni];
                     float sh = 1 - 0.78f * ((a >> SHADOW_SHIFT & 15) / 15f);
                     float lr = am[0] * sh, lg = am[1] * sh, lb = am[2] * sh;
                     if (cls == GRASS) {
@@ -155,7 +166,7 @@ final class LightPass {
                         double d2 = vx * vx + vy * vy + vz * vz;
                         if (d2 >= l.r2) continue;
                         double q = 1 - d2 / l.r2;
-                        double nd = face == TOP || face == FLAT ? vz : face == XF ? vx : vy;
+                        double nd = ni != 0 ? NX[ni] * vx + NY[ni] * vy + NZ[ni] * vz : face == TOP || face == FLAT ? vz : face == XF ? vx : vy;
                         double hl = 0.35 + 0.65 * Math.max(0, nd / Math.sqrt(d2 + 1e-6));
                         float f = (float) (q * q * hl);
                         lr += l.cr * f; lg += l.cg * f; lb += l.cb * f;
