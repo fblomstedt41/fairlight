@@ -122,16 +122,6 @@ public final class SceneBuilder {
             // the dragon moves in steps of three ticks, so its picture can be kept between them
             long phase = "dragon".equals(b.kind) ? world.tick - Math.floorMod(world.tick, DRAGON_STEP) : world.tick;
             items.add(new DrawItem(DrawItem.Kind.BODY, b.bounds(), b.kind, b.id, b.facing, state, phase, flags));
-            if (b.brain != null && b.brain.headId >= 0 && b.brain.state == org.entos.fairlight.core.model.Brain.State.FIRE) {
-                Body head = world.bodies.get(b.brain.headId);
-                double ax = b.brain.aimX - head.x, ay = b.brain.aimY - head.y, al = Math.max(1e-6, Math.sqrt(ax * ax + ay * ay));
-                double len = org.entos.fairlight.core.def.Catalog.Dragon.FIRE_LENGTH;
-                double ex = head.x + ax / al * len, ey = head.y + ay / al * len;
-                Bounds3D box = new Bounds3D(Math.min(head.x, ex) - 0.1, Math.min(head.y, ey) - 0.1, b.z,
-                    Math.max(head.x, ex) + 0.1, Math.max(head.y, ey) + 0.1, b.z + 0.1);
-                items.add(new DrawItem(DrawItem.Kind.EFFECT, box, "fire", -1, b.facing,
-                    head.x + "," + head.y + "," + ex + "," + ey + "," + (head.z + 0.5), world.tick));
-            }
         }
     }
 

@@ -75,14 +75,20 @@ public final class LightBuilder {
         Brain br = d.brain;
         if (br == null || br.headId < 0) return;
         Body head = world.bodies.get(br.headId);
+        double ax = br.aimX - head.x, ay = br.aimY - head.y, al = Math.max(1e-6, Math.sqrt(ax * ax + ay * ay));
         if (br.state == Brain.State.FIRE) {
-            double ax = br.aimX - head.x, ay = br.aimY - head.y, al = Math.max(1e-6, Math.hypot(ax, ay));
-            double len = Catalog.Dragon.FIRE_LENGTH;
+            // the light runs along the fire and stops where a stone stops the flames
+            double len = Math.min(Catalog.Dragon.FIRE_LENGTH, FireGeometry.of(world, d, head).firstHit(ax / al, ay / al));
             double z = d.z + 0.6;
             out.add(new Light(head.x, head.y, z, head.x + ax / al * len, head.y + ay / al * len, z, 1f, 0.55f, 0.22f, 2.6f, 2.8f,
                 slot, d.id, true));
         } else if (br.state == Brain.State.INHALE) {
             out.add(Light.point(head.x, head.y, head.z + 0.5, 0xff5010, 1.2f, 2.2f, slot, d.id));
+        } else if (br.state == Brain.State.REST && br.afterRest == 1 && br.timer < 90 && d.actor != null && d.actor.health > 0) {
+            // the scorched ground still glows for a while; not marked as fire, so stones throw no shadow from it
+            double len = Math.min(Catalog.Dragon.FIRE_LENGTH, FireGeometry.of(world, d, head).firstHit(ax / al, ay / al)) * 0.55;
+            float f = (float) (1.3 * (1 - br.timer / 90.0));
+            out.add(Light.point(head.x + ax / al * len, head.y + ay / al * len, d.z + 0.3, 0xff7028, f, 3.0f, slot, d.id + 1));
         }
     }
 }

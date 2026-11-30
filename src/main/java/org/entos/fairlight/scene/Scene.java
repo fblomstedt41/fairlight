@@ -43,6 +43,15 @@ public final class Scene {
     /** Boxes at least waist high that stand between dragon fire and the ground; with the fire's origin. */
     public final List<org.entos.fairlight.core.geom.Bounds3D> fireCasters = new ArrayList<>();
     public double[] fireOrigin;
+    /**
+     * The dragon's breath, when there is one in the current space: the head's middle, the mouth, the direction of
+     * the fire, the ground's height, the stage (0 drawing breath, 1 fire, 2 embers afterwards), ticks into it, and
+     * what stops the flames.
+     */
+    public record Breath(double hx, double hy, double mx, double my, double mz, double dx, double dy, double floorZ, int stage, int timer,
+                         long seed, FireGeometry geo) { }
+
+    public Breath breath;
     /** The body the player would act on with E, outlined in gold; -1 for none. */
     public int focusBodyId = -1;
     public final List<Glimpse> glimpses = new ArrayList<>();

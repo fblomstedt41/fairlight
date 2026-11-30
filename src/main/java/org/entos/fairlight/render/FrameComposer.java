@@ -117,6 +117,7 @@ public final class FrameComposer {
         long t1 = System.nanoTime();
         LightPass.apply(color, aux, tw, th, tx0, ty0, scene);
         Outline.apply(color, aux, owner, tw, th, ty0, scene.env, scene.outdoors, focusOwner, scene.tick, figX0, figY0, figX1, figY1);
+        FireFx.apply(color, aux, tw, th, tx0, ty0, scene);
         if (post) {
             Particles.apply(color, aux, tw, th, tx0, ty0, scene, visTop, visBottom);
             Bloom.apply(color, aux, tw, th);

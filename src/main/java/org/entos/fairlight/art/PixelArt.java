@@ -212,21 +212,6 @@ public final class PixelArt {
     private void effect(TexelRaster r, DrawItem it) {
         Bounds3D b = it.box();
         switch (it.sprite()) {
-            case "fire" -> {
-                String[] s = it.state().split(",");
-                double hx = Double.parseDouble(s[0]), hy = Double.parseDouble(s[1]), ex = Double.parseDouble(s[2]),
-                    ey = Double.parseDouble(s[3]), z = Double.parseDouble(s[4]);
-                double dx = ex - hx, dy = ey - hy, len = len(dx, dy), nx = -dy / len, ny = dx / len;
-                int flick = (int) (it.phase() % 6);
-                double[] reach = { 1.0, 0.8, 0.58 };
-                double[] level = { 0.35, 0.65, 0.95 };
-                for (int k = 0; k < 3; k++) {
-                    double rr = reach[k] - (flick % 3) * 0.02, wdt = StrictMath.tan(Math.toRadians(15)) * len * rr * (1 - k * 0.25);
-                    double tx = hx + dx * rr, ty = hy + dy * rr;
-                    r.poly(new double[][] { { hx, hy, z }, { tx + nx * wdt, ty + ny * wdt, 0.12 }, { tx, ty, 0.12 + (flick % 2) * 0.1 },
-                        { tx - nx * wdt, ty - ny * wdt, 0.12 } }, emissive(FLAME, level[k]), TexelRaster.TOP);
-                }
-            }
             case "spark" -> {
                 double age = Math.min(1, it.phase() / Math.max(1.0, Double.parseDouble(it.state())));
                 double rad = 0.05 + 0.25 * age;
@@ -544,13 +529,15 @@ public final class PixelArt {
 
     /** A flame: three stacked boxes that narrow and sway with the frame. Emissive. */
     private static void flames(TexelRaster r, double x, double y, double z, double rad, double h, int frame) {
+        // three teardrops of flame, red outside and white-hot inside, licking and swaying with the frame
         double[] dx = { 0, 0.012, 0.02, 0.008, -0.01, -0.018, -0.006, 0.004 };
         double[] tall = { 1.0, 1.08, 0.94, 1.12, 1.0, 0.9, 1.06, 0.97 };
-        double hh = h * tall[frame % 8];
+        double hh = h * tall[frame % 8] * 1.15;
+        double[] width = { 1.15, 0.78, 0.46 }, height = { 1.0, 0.78, 0.5 }, level = { 0.3, 0.62, 0.95 };
         for (int k = 0; k < 3; k++) {
-            double rr = rad * (1 - k * 0.3), z0 = z + hh * k * 0.3, z1 = z0 + hh * 0.42;
-            double o = dx[(frame + k) % 8] * (k + 1);
-            r.box(x - rr + o, y - rr - o, z0, x + rr + o, y + rr - o, z1, flame(hh, frame));
+            double rb = rad * width[k], o = dx[(frame + k * 3) % 8] * (k + 2);
+            r.solid(new org.entos.fairlight.render.Solid.RoundCone(x, y, z + rb * 0.7, rb, x + o, y - o, z + hh * height[k], rad * 0.06),
+                emissive(FLAME, level[k]));
         }
     }
 

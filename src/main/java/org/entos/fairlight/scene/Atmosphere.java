@@ -37,12 +37,22 @@ public final class Atmosphere {
             if (o.sz >= org.entos.fairlight.core.def.Catalog.Dragon.COVER_HEIGHT - 1e-6 && o.actor == null) scene.fireCasters.add(o.bounds());
         }
         for (Body d : world.bodies.values()) {
-            if (d.brain != null && d.brain.state == org.entos.fairlight.core.model.Brain.State.FIRE && d.brain.headId >= 0
-                && scene.spaceId.equals(d.spaceId)) {
-                Body head = world.bodies.get(d.brain.headId);
-                double ax = d.brain.aimX - head.x, ay = d.brain.aimY - head.y, al = Math.max(1e-6, Math.hypot(ax, ay));
+            if (d.brain == null || d.brain.headId < 0 || !scene.spaceId.equals(d.spaceId) || !"dragon".equals(d.kind)) continue;
+            org.entos.fairlight.core.model.Brain br = d.brain;
+            Body head = world.bodies.get(br.headId);
+            double ax = br.aimX - head.x, ay = br.aimY - head.y, al = Math.max(1e-6, Math.sqrt(ax * ax + ay * ay));
+            if (br.state == org.entos.fairlight.core.model.Brain.State.FIRE) {
                 scene.fireOrigin = new double[] { head.x, head.y, d.z, ax / al, ay / al };
             }
+            int stage = br.state == org.entos.fairlight.core.model.Brain.State.INHALE ? 0
+                : br.state == org.entos.fairlight.core.model.Brain.State.FIRE ? 1
+                : br.state == org.entos.fairlight.core.model.Brain.State.REST && br.afterRest == 1 && br.timer < 150 ? 2 : -1;
+            if (stage < 0 || d.actor == null || d.actor.health <= 0) continue;
+            // the mouth sits at the end of the snout, towards the aim
+            double ux = ax / al, uy = ay / al;
+            double mz = head.z + 0.42 - 0.12;
+            scene.breath = new Scene.Breath(head.x, head.y, head.x + ux * 0.95, head.y + uy * 0.95, mz, ux, uy, d.z, stage, br.timer, d.id,
+                FireGeometry.of(world, d, head));
         }
     }
 
