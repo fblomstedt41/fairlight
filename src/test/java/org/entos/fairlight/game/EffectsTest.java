@@ -1,6 +1,6 @@
 package org.entos.fairlight.game;
 
-import org.entos.fairlight.art.ArtPainter;
+import org.entos.fairlight.art.PixelArt;
 import org.entos.fairlight.core.level.WorldBuilder;
 import org.entos.fairlight.core.model.Body;
 import org.entos.fairlight.core.model.SpaceKind;
@@ -86,7 +86,7 @@ class EffectsTest {
         s.effects().add(new Session.Effect("ash", 4, 2, 0.2, "A", s.world.tick - 10, 45));
         BufferedImage img = new BufferedImage(640, 360, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = img.createGraphics();
-        new FrameComposer().draw(g, 640, 360, s.scene(), s.director.camera, new ArtPainter());
+        new FrameComposer().draw(g, 640, 360, s.scene(), s.director.camera, new PixelArt());
         g.dispose();
         Golden.assertMatches("effects", img);
     }

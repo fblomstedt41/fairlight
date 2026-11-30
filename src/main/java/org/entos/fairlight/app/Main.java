@@ -15,7 +15,7 @@ import java.nio.file.Path;
  */
 public final class Main {
     private static final String USAGE =
-        "Användning: java -jar askvinge.jar [--level fil] [--replay fil] [--demo] [--mute] [--selftest]";
+        "Usage: java -jar askvinge.jar [--level file] [--replay file] [--demo] [--mute] [--selftest]";
 
     private Main() { }
 
@@ -29,7 +29,7 @@ public final class Main {
                 case "--mute" -> mute = true;
                 case "--demo" -> demo = true;
                 case "--selftest" -> selftest = true;
-                default -> fail("Okänd flagga: " + args[i]);
+                default -> fail("Unknown flag: " + args[i]);
             }
         }
         if (selftest) {
@@ -40,7 +40,7 @@ public final class Main {
         try {
             level = levelFile != null ? LevelIO.load(levelFile) : baseLevel();
         } catch (IOException | RuntimeException e) {
-            fail("Kartan gick inte att läsa: " + e.getMessage());
+            fail("The level could not be read: " + e.getMessage());
             return;
         }
         Game game = new Game(level, levelFile, mute);
@@ -48,7 +48,7 @@ public final class Main {
             game.playReplay(ReplayIO.unpack(ReplayIO.load(replayFile)), 1);
         } else if (demo) {
             ReplayIO.Replay r = ReplayIO.loadDemo();
-            if (r == null) fail("Ingen genomspelning följer med den här versionen.");
+            if (r == null) fail("No playthrough ships with this version.");
             game.playReplay(ReplayIO.unpack(r), 1);
         }
         game.run();
@@ -57,7 +57,7 @@ public final class Main {
     }
 
     private static String arg(String[] args, int i) {
-        if (i >= args.length) fail("Flaggan " + args[i - 1] + " behöver ett filnamn.");
+        if (i >= args.length) fail("The flag " + args[i - 1] + " needs a file name.");
         return args[i];
     }
 

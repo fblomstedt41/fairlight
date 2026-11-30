@@ -1,42 +1,49 @@
 # Redigeringsläget
 
-Välj **Redigera** i spelets meny. Editorn öppnar den karta som spelet använder, visar ett utrymme i taget och har en panel till höger. Esc går tillbaka till menyn.
+Välj **Level editor** i spelets meny. Texterna i spelet och editorn är på engelska; här står deras namn som de syns. Editorn öppnar den karta som spelet använder, visar ett utrymme i taget och har en panel till höger. Esc går tillbaka till menyn.
 
-Editorn ritar med spelets egen ritkod. Alla väggar visas som socklar, så att inget skymmer.
+Editorn ritar med spelets egen ritkod, med ljus och skuggor. Alla väggar visas som socklar, så att inget skymmer.
 
 ## Verktyg
 
 | Verktyg | Gör |
 |---|---|
-| Markera och flytta | Klick markerar en sak, en öppning eller en mekanism. Dra flyttar en sak. Klick på tomt golv markerar utrymmet |
-| Nytt utrymme | Dra upp en rektangel på golvet. Typen väljs i panelen. Väggar dras automatiskt |
-| Trappa uppåt | Tryck där trappan ska börja och dra åt det håll den ska gå uppåt. Trappan når våningen ovanför, och våningen får ett hål där huvudet annars skulle slå i taket |
-| Öppning | Klick nära en vägg sätter ett dörrhål, en dörr, en låst dörr, ett gallerfönster eller en öppen sida |
-| Sätt ut sak | Klick ställer den valda saken på golvet, eller ovanpå det som står där |
-| Mekanism | Klick sätter en tryckplatta eller en korg, kopplad till den senast satta dörren |
+| Select and move | Klick markerar en sak, en öppning eller en mekanism. Dra flyttar en sak. Klick på tomt golv markerar utrymmet |
+| New space | Dra upp en rektangel på golvet. Typen väljs i panelen. Väggar dras automatiskt |
+| Stairs up | Tryck där trappan ska börja och dra åt det håll den ska gå uppåt. Trappan når våningen ovanför, och våningen får ett hål där huvudet annars skulle slå i taket |
+| Opening | Klick nära en vägg sätter ett dörrhål (Doorway), en dörr (Door), en låst dörr (Locked door), ett gallerfönster (Barred window) eller en öppen sida (Open side) |
+| Place thing | Klick ställer den valda saken på golvet, eller ovanpå det som står där |
+| Mechanism | Klick sätter en tryckplatta eller en korg, kopplad till den senast satta dörren |
 
-Sakerna i listan är spelets alla arketyper: startplatsen (`player`), draken, fiender, möbler och föremål.
+Sakerna i listan är spelets alla arketyper: startplatsen (`player`), draken, fiender, möbler, föremål och ljuskällor (`walltorch`, `brazier`, `candle`, `lantern`, `torch`).
 
 ## Egenskaper
 
-Det markerade visas under **Markerat**. Ändra och tryck **Verkställ**.
+Det markerade visas under **Selected**. Ändra och tryck **Apply**.
 
-- **Sak:** namn, etikett, text (för rullar), vilken dörr en nyckel öppnar, vem som bär saken, och om den är vriden ett kvarts varv.
+- **Sak:** namn, etikett, text (för rullar), vilken dörr en nyckel öppnar (*Opens door*), vem som bär saken (*Carried by*), och om den är vriden ett kvarts varv.
 - **Dörr:** namn, låst, mekanisk (öppnas bara av en mekanism), galler (går att se igenom), och regel på ena sidan.
 - **Mekanism:** vilken dörr den styr och vilken vikt som krävs.
-- **Utrymme:** namn, typ, golv, golvhöjd och höjd.
+- **Utrymme:** namn, typ, golv, golvhöjd, höjd och atmosfär (*Atmosphere*: `mist`, `ash`, `embers`, `dust` eller `none`).
 
-En nyckel öppnar dörren vars namn står i fältet *Öppnar dörr*. En fiende tappar det den bär när den dör.
+En nyckel öppnar dörren vars namn står i fältet *Opens door*. En fiende tappar det den bär när den dör.
 
-**Gör till mål** gör den markerade varelsen till spelets mål: när den dör är spelet vunnet.
+**Make goal** gör den markerade varelsen till spelets mål: när den dör är spelet vunnet.
 
 ## Torn och våningar
 
-1. Markera ett rum och tryck **Ny våning ovanpå**. En våning med samma golvyta läggs ovanpå, och editorn visar den.
-2. Gå ned till rummet med PgDn, välj **trappa uppåt** och dra från trappans fot åt det håll den ska stiga.
+1. Markera ett rum och tryck **New floor above**. En våning med samma golvyta läggs ovanpå, och editorn visar den.
+2. Gå ned till rummet med PgDn, välj **Stairs up** och dra från trappans fot åt det håll den ska stiga.
 3. Trappan har ett steg per kvarts höjd, 0,4 rutor långa. Får den inte plats säger statusraden hur lång den behöver vara.
 
-Ångra tar bort hela trappan med sitt hål. **Ta bort golvhål** tar bort det senast gjorda hålet i det visade utrymmet. Ett utrymme utan tak, som en gård, kan inte ha en våning ovanpå.
+Ångra tar bort hela trappan med sitt hål. **Remove floor hole** tar bort det senast gjorda hålet i det visade utrymmet. Ett utrymme utan tak, som en gård, kan inte ha en våning ovanpå.
+
+## Tid och väder
+
+- **Time of day shown** är ett reglage för vilken timme editorn visar, så att ett rum går att se i skymningen eller på natten medan man bygger. Det ändrar inte kartan.
+- **Clock and weather...** ställer in kartans klocka och väder: starttimme, hur många minuter i verkligheten ett dygn tar, en fast timme (tomt betyder att klockan går), andel regn och andel moln.
+- Atmosfären väljs per utrymme under **Selected**: markdimma (`mist`), aska (`ash`), aska och glöd (`embers`), damm (`dust`).
+- Vid zoom under 0,5 visar editorn bara grundljuset, utan ljuskällor och partiklar, så att stora utrymmen förblir snabba.
 
 ## Tangenter
 
@@ -56,11 +63,11 @@ Kartan granskas efter varje ändring. Överst i bilden står felen:
 - **Fel i uppbyggnaden**, som en sak inuti en vägg eller en nyckel till en dörr som inte finns. Kartan går då inte att provspela eller spara.
 - **Fel i nåbarhet**, som ett utrymme ingen kan komma till. De stoppar inte arbetet, eftersom en halvfärdig karta ofta ser ut så.
 
-Står det *Kartan är giltig och går att vinna* går varje utrymme, varje nyckel och målet att nå i rätt ordning.
+Står det *The level is valid and can be won* går varje utrymme, varje nyckel och målet att nå i rätt ordning.
 
 ## Filer
 
-**Spara** skriver kartan till `~/.askvinge/levels/<kartans namn>.json`, eller till filen som gavs med `--level`. Den sparade kartan blir också den som **Nytt spel** använder tills programmet stängs.
+**Save** skriver kartan till `~/.askvinge/levels/<kartans namn>.json`, eller till filen som gavs med `--level`. Den sparade kartan blir också den som **New game** använder tills programmet stängs.
 
 Starta spelet med en sparad karta:
 

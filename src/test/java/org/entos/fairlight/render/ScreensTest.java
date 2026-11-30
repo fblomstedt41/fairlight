@@ -1,6 +1,7 @@
 package org.entos.fairlight.render;
 
-import org.entos.fairlight.art.BoxPainter;
+import org.entos.fairlight.art.Icons;
+import org.entos.fairlight.art.PixelArt;
 import org.entos.fairlight.core.level.LevelDef;
 import org.entos.fairlight.core.level.MiniLevel;
 import org.entos.fairlight.core.save.WorldSnapshot;
@@ -19,7 +20,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Varje skärmläge som referensbild, ritat som fönstret ritar det. */
+/** Every screen as a reference image, drawn the way the window draws it. */
 public class ScreensTest {
     public static final class MemoryHost implements GameFlow.Host {
         public final LevelDef level;
@@ -36,19 +37,22 @@ public class ScreensTest {
         @Override public void setSound(boolean on) { sound = on; }
     }
 
-    /** Ritar spelets bild som fönstret gör: världen först, gränssnittet ovanpå. */
-    public static BufferedImage screen(GameFlow flow, ItemPainter painter) {
+    private static final PixelArt ART = new PixelArt();
+    private static final Icons ICONS = new Icons();
+
+    /** Draws the game's picture as the window does: the world first, the interface on top. */
+    public static BufferedImage screen(GameFlow flow) {
         int w = 1280, h = 720;
         BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = img.createGraphics();
         if (flow.session() != null && flow.mode() != GameFlow.Mode.TITLE && flow.mode() != GameFlow.Mode.EDIT) {
             flow.session().director.snap(flow.session().world);
-            new FrameComposer().draw(g, w, h, flow.session().scene(), flow.session().director.camera, painter);
+            new FrameComposer().draw(g, w, h, flow.session().scene(), flow.session().director.camera, ART);
         } else {
             g.setColor(Color.BLACK);
             g.fillRect(0, 0, w, h);
         }
-        Ui.draw(g, w, h, flow, painter);
+        Ui.draw(g, w, h, flow, ICONS);
         g.dispose();
         return img;
     }
@@ -65,26 +69,20 @@ public class ScreensTest {
 
     @Test
     void everyScreen() {
-        ItemPainter painter = new BoxPainter();
         GameFlow f = new GameFlow(new MemoryHost(MiniLevel.def()));
-        Golden.assertMatches("screen_title", screen(f, painter));
+        Golden.assertMatches("screen_title", screen(f));
         tap(f, Button.CONFIRM);
-        // hämta svärd, bröd och rulle
         hold(f, 8, Button.UP);
         tap(f, Button.USE);
-        Golden.assertMatches("screen_play", screen(f, painter));
+        Golden.assertMatches("screen_play", screen(f));
         hold(f, 72, Button.RIGHT);
         tap(f, Button.USE);
-        Golden.assertMatches("screen_reading", screen(f, painter));
+        Golden.assertMatches("screen_reading", screen(f));
         tap(f, Button.USE);
         tap(f, Button.INVENTORY);
-        Golden.assertMatches("screen_inventory", screen(f, painter));
+        Golden.assertMatches("screen_inventory", screen(f));
         tap(f, Button.INVENTORY);
         tap(f, Button.PAUSE);
-        Golden.assertMatches("screen_pause", screen(f, painter));
-        tap(f, Button.PAUSE);
-        f.session().world.player().actor.health = 0;
-        f.session().world.won = true;
-        f.session().sim.step(InputFrame.NONE);
+        Golden.assertMatches("screen_pause", screen(f));
     }
 }

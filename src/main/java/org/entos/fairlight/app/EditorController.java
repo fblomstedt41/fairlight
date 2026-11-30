@@ -9,7 +9,7 @@ import org.entos.fairlight.editor.EditorView;
 import org.entos.fairlight.game.GameFlow;
 import org.entos.fairlight.io.LevelIO;
 import org.entos.fairlight.io.SaveIO;
-import org.entos.fairlight.render.ItemPainter;
+import org.entos.fairlight.art.PixelArt;
 
 import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
@@ -31,7 +31,7 @@ public final class EditorController implements MouseListener, MouseMotionListene
     private final GameWindow window;
     private final GameFlow flow;
     private final Consumer<LevelDef> onSaved;
-    private final EditorState ed = new EditorState(EditorState.emptyLevel("ny"));
+    private final EditorState ed = new EditorState(EditorState.emptyLevel("new"));
     private final EditorView view = new EditorView();
     private EditorPanel panel;
     private Path file;
@@ -92,7 +92,7 @@ public final class EditorController implements MouseListener, MouseMotionListene
         }
     }
 
-    public void render(Graphics2D g, ItemPainter painter) {
+    public void render(Graphics2D g, PixelArt painter) {
         synchronized (ed) {
             view.draw(g, GameWindow.WIDTH, GameWindow.HEIGHT, ed, painter);
         }
@@ -107,7 +107,7 @@ public final class EditorController implements MouseListener, MouseMotionListene
     private void play() {
         synchronized (ed) {
             if (!ed.playable()) {
-                ed.status = "Kartan har fel som måste rättas innan den går att provspela";
+                ed.status = "The level has errors that must be fixed before it can be play-tested";
                 return;
             }
             playtest = true;
@@ -117,23 +117,23 @@ public final class EditorController implements MouseListener, MouseMotionListene
     }
 
     private Path defaultFile() {
-        String name = ed.def.name == null || ed.def.name.isBlank() ? "karta" : ed.def.name.replaceAll("[^a-zA-Z0-9åäöÅÄÖ_-]", "_");
+        String name = ed.def.name == null || ed.def.name.isBlank() ? "level" : ed.def.name.replaceAll("[^a-zA-Z0-9åäöÅÄÖ_-]", "_");
         return SaveIO.defaultDir().resolve("levels").resolve(name + ".json");
     }
 
     private void save() {
         synchronized (ed) {
             if (!ed.playable()) {
-                ed.status = "Kartan har fel i uppbyggnaden och sparas inte. Rätta felen överst i bilden";
+                ed.status = "The level has structural errors and is not saved. Fix the errors listed at the top";
                 return;
             }
             try {
                 if (file == null) file = defaultFile();
                 LevelIO.save(ed.def, file);
                 onSaved.accept(LevelIO.parse(LevelIO.write(ed.def)));
-                ed.status = "Sparad i " + file;
+                ed.status = "Saved to " + file;
             } catch (IOException e) {
-                ed.status = "Kunde inte spara: " + e.getMessage();
+                ed.status = "Could not save: " + e.getMessage();
             }
         }
     }
@@ -153,9 +153,9 @@ public final class EditorController implements MouseListener, MouseMotionListene
                 ed.load(LevelIO.load(chosen));
                 file = chosen;
                 view.frame(ed);
-                ed.status = "Öppnade " + chosen;
+                ed.status = "Opened " + chosen;
             } catch (IOException | RuntimeException e) {
-                ed.status = "Kunde inte öppna: " + e.getMessage();
+                ed.status = "Could not open: " + e.getMessage();
             }
         }
         refresh();
@@ -163,13 +163,13 @@ public final class EditorController implements MouseListener, MouseMotionListene
     }
 
     private void create() {
-        String name = JOptionPane.showInputDialog(window.frame(), "Namn på den nya kartan:", "ny-karta");
+        String name = JOptionPane.showInputDialog(window.frame(), "Name of the new level:", "new-level");
         if (name == null || name.isBlank()) return;
         synchronized (ed) {
             ed.load(EditorState.emptyLevel(name.trim()));
             file = null;
             view.frame(ed);
-            ed.status = "Ny karta: " + name.trim();
+            ed.status = "New level: " + name.trim();
         }
         refresh();
         window.surface().requestFocusInWindow();
@@ -210,7 +210,7 @@ public final class EditorController implements MouseListener, MouseMotionListene
                 case THING -> ed.placeThing(p[0], p[1]);
                 case TRIGGER -> {
                     List<String> doors = ed.doorNames();
-                    if (doors.isEmpty()) ed.status = "Sätt ut en dörr först, mekanismen behöver något att styra";
+                    if (doors.isEmpty()) ed.status = "Place a door first; the mechanism needs something to control";
                     else ed.addTrigger(p[0], p[1], doors.get(doors.size() - 1));
                 }
             }

@@ -60,12 +60,12 @@ final class SelfTest {
                 try {
                     t.script();
                 } catch (Throwable e) {
-                    t.fail("självtestet avbröts: " + e);
+                    t.fail("the self-test was interrupted: " + e);
                     e.printStackTrace();
                 } finally {
                     game.stop();
                 }
-            }, "självtest");
+            }, "selftest");
             script.setDaemon(true);
             script.start();
             game.run();
@@ -91,13 +91,13 @@ final class SelfTest {
 
     private void fail(String text) {
         failures++;
-        lines.add("FEL   " + text);
-        System.out.println("FEL   " + text);
+        lines.add("FAIL  " + text);
+        System.out.println("FAIL  " + text);
     }
 
     private void note(String text) {
-        lines.add("OBS   " + text);
-        System.out.println("OBS   " + text);
+        lines.add("NOTE  " + text);
+        System.out.println("NOTE  " + text);
     }
 
     private void check(boolean cond, String text) {
@@ -112,24 +112,24 @@ final class SelfTest {
         java.util.Arrays.sort(t);
         double median = n == 0 ? 0 : t[n / 2] / 1000.0, p95 = n == 0 ? 0 : t[(int) (n * 0.95)] / 1000.0;
         double max = n == 0 ? 0 : t[n - 1] / 1000.0;
-        note(String.format("%d bildrutor på %.0f s: %.0f per sekund. Tid per bildruta: median %.1f ms, 95 %% under %.1f ms, längst %.0f ms",
+        note(String.format("%d frames in %.0f s: %.0f per second. Time per frame: median %.1f ms, 95 %% under %.1f ms, longest %.0f ms",
             game.frames, secs, fps, median, p95, max));
-        check(fps >= 50, String.format("spelet håller minst 50 bildrutor per sekund (%.0f)", fps));
-        check(p95 < 16.7, String.format("95 %% av bildrutorna ritas inom en sextiondels sekund (%.1f ms)", p95));
-        note(game.audioDevice() ? "ljudkortet öppnades" : "inget ljudkort hittades; spelet kör tyst");
+        check(fps >= 50, String.format("the game keeps at least 50 frames per second (%.0f)", fps));
+        check(p95 < 16.7, String.format("95 %% of frames are drawn within a sixtieth of a second (%.1f ms)", p95));
+        note(game.audioDevice() ? "the sound device was opened" : "no sound device found; the game runs silent");
         if (focusLost > 0) {
-            note("fönstret tappade fokus under testet (" + focusLost + (focusLost == 1 ? " gång" : " gånger") + "), troligen för att ett annat program kom fram. "
-                + "Skärmbilder från de stunderna kan visa något annat än spelet");
+            note("the window lost focus during the test (" + focusLost + (focusLost == 1 ? " time" : " times") + "), probably because another program came to the front. "
+                + "Screenshots from those moments may show something other than the game");
         }
-        check(game.problems.count() == 0, "inga fel under körningen (" + game.problems.count() + ")");
-        String verdict = failures == 0 ? "SJÄLVTESTET GICK IGENOM" : "SJÄLVTESTET HITTADE " + failures + " FEL";
+        check(game.problems.count() == 0, "no errors during the run (" + game.problems.count() + ")");
+        String verdict = failures == 0 ? "SELF-TEST PASSED" : "SELF-TEST FOUND " + failures + " FAILURES";
         lines.add(verdict);
         System.out.println(verdict);
         try {
-            Files.write(out.resolve("rapport.txt"), lines);
-            System.out.println("Rapport och skärmbilder: " + out.toAbsolutePath());
+            Files.write(out.resolve("report.txt"), lines);
+            System.out.println("Report and screenshots: " + out.toAbsolutePath());
         } catch (Exception e) {
-            System.out.println("Kunde inte skriva rapporten: " + e.getMessage());
+            System.out.println("Could not write the report: " + e.getMessage());
         }
     }
 
@@ -224,9 +224,9 @@ final class SelfTest {
                 }
             }
             screenReadable = gold > 200;
-            if (screenReadable) ok("skärmbilden visar fönstrets innehåll");
-            else note("skärmbilderna visar inte fönstrets innehåll; programmet saknar troligen behörighet att spela in "
-                + "skärmen. Fönstret i sig prövas ändå");
+            if (screenReadable) ok("the screenshot shows the window's content");
+            else note("the screenshots do not show the window's content; the program probably lacks permission to record "
+                + "the screen. The window itself is still tested");
         }
     }
 
@@ -242,54 +242,54 @@ final class SelfTest {
             @Override
             public void focusLost(java.awt.event.FocusEvent e) { focusLost++; }
         });
-        check(await(() -> game.frames > 10, 15000), "fönstret öppnas och ritar");
+        check(await(() -> game.frames > 10, 15000), "the window opens and draws");
         java.awt.Dimension[] size = new java.awt.Dimension[1];
         SwingUtilities.invokeAndWait(() -> size[0] = canvas().getSize());
         check(size[0].width == GameWindow.WIDTH && size[0].height == GameWindow.HEIGHT,
-            "spelytan är " + GameWindow.WIDTH + " x " + GameWindow.HEIGHT + " bildpunkter (" + size[0].width + " x " + size[0].height + ")");
-        check(flow.mode() == Mode.TITLE, "titelskärmen visas");
-        shot("1-titel");
+            "the play area is " + GameWindow.WIDTH + " x " + GameWindow.HEIGHT + " pixels (" + size[0].width + " x " + size[0].height + ")");
+        check(flow.mode() == Mode.TITLE, "the title screen is shown");
+        shot("1-title");
 
         // spela
         tap(KeyEvent.VK_ENTER);
-        check(await(() -> flow.mode() == Mode.PLAY, 3000), "Enter startar ett nytt spel");
+        check(await(() -> flow.mode() == Mode.PLAY, 3000), "Enter starts a new game");
         double y0 = player().y;
         hold(KeyEvent.VK_UP, 45);
-        check(y0 - player().y > 0.5, String.format("piltangenten flyttar figuren (%.2f rutor)", y0 - player().y));
+        check(y0 - player().y > 0.5, String.format("the arrow key moves the figure (%.2f squares)", y0 - player().y));
         double x0 = player().x;
         hold(KeyEvent.VK_A, 20);
-        check(x0 - player().x > 0.3, String.format("WASD flyttar figuren (%.2f rutor)", x0 - player().x));
+        check(x0 - player().x > 0.3, String.format("WASD moves the figure (%.2f squares)", x0 - player().x));
         hold(KeyEvent.VK_D, 20);
         hold(KeyEvent.VK_W, 10);
-        shot("2-spel");
+        shot("2-game");
         tap(KeyEvent.VK_E);
-        check(flow.session().world.inventory.hasSword, "E plockar upp svärdet från stubben");
+        check(flow.session().world.inventory.hasSword, "E picks up the sword from the stump");
         tap(KeyEvent.VK_SPACE);
-        check(await(() -> !player().grounded || player().z > 0.01, 500) || player().z > 0, "mellanslag hoppar");
+        check(await(() -> !player().grounded || player().z > 0.01, 500) || player().z > 0, "space jumps");
         ticks(60);
         tap(KeyEvent.VK_J);
-        check(game.problems.count() == 0, "J hugger utan fel");
+        check(game.problems.count() == 0, "J strikes without errors");
         tap(KeyEvent.VK_I);
-        check(flow.mode() == Mode.INVENTORY, "I öppnar inventory");
+        check(flow.mode() == Mode.INVENTORY, "I opens the inventory");
         shot("3-inventory");
         tap(KeyEvent.VK_I);
-        check(flow.mode() == Mode.PLAY, "I stänger inventory");
+        check(flow.mode() == Mode.PLAY, "I closes the inventory");
         tap(KeyEvent.VK_ESCAPE);
-        check(flow.mode() == Mode.PAUSE, "Esc pausar");
-        shot("4-paus");
+        check(flow.mode() == Mode.PAUSE, "Esc pauses");
+        shot("4-pause");
         for (int i = 0; i < 5; i++) tap(KeyEvent.VK_DOWN);
         tap(KeyEvent.VK_ENTER);
-        check(await(() -> flow.mode() == Mode.TITLE, 2000), "pausmenyn går tillbaka till titeln");
+        check(await(() -> flow.mode() == Mode.TITLE, 2000), "the pause menu returns to the title");
 
         // editorn
         int edit = -1;
-        for (int i = 0; i < flow.menu().size(); i++) if ("Redigera".equals(flow.menu().get(i).label())) edit = i;
+        for (int i = 0; i < flow.menu().size(); i++) if ("Level editor".equals(flow.menu().get(i).label())) edit = i;
         for (int i = 0; i < edit; i++) tap(KeyEvent.VK_DOWN);
         tap(KeyEvent.VK_ENTER);
-        check(await(() -> flow.mode() == Mode.EDIT && game.editor.active(), 3000), "Redigera öppnar editorn");
+        check(await(() -> flow.mode() == Mode.EDIT && game.editor.active(), 3000), "Level editor opens the editor");
         AbstractButton[] tool = new AbstractButton[1];
-        await(() -> (tool[0] = findButton(game.window.frame().getContentPane(), "sätt ut sak")) != null, 3000);
-        check(tool[0] != null, "editorns panel visas bredvid spelytan");
+        await(() -> (tool[0] = findButton(game.window.frame().getContentPane(), "place thing")) != null, 3000);
+        check(tool[0] != null, "the editor panel is shown beside the play area");
         shot("5-editor");
         EditorState ed = game.editor.state();
         int before;
@@ -302,7 +302,7 @@ final class SelfTest {
         }
         if (tool[0] != null) {
             SwingUtilities.invokeAndWait(tool[0]::doClick);
-            check(ed.tool == EditorState.Tool.THING, "panelens knapp byter verktyg");
+            check(ed.tool == EditorState.Tool.THING, "the panel button changes tool");
             Camera cam = game.editor.view().camera;
             double scale = GameWindow.WIDTH / (double) Projection.VIEW_W * cam.zoom;
             double z = ed.space().floorZ;
@@ -314,31 +314,31 @@ final class SelfTest {
                 placed = ed.def.things.size() == before + 1 ? ed.def.things.get(ed.def.things.size() - 1) : null;
             }
             check(placed != null && Math.abs(placed.x - tx) < 0.3 && Math.abs(placed.y - ty) < 0.3,
-                "ett musklick sätter ut en sak där pekaren är" + (placed == null ? "" : String.format(" (%.2f, %.2f)", placed.x, placed.y)));
-            shot("6-editor-sak");
+                "a mouse click places a thing where the pointer is" + (placed == null ? "" : String.format(" (%.2f, %.2f)", placed.x, placed.y)));
+            shot("6-editor-thing");
             tap(KeyEvent.VK_F5);
-            check(await(() -> flow.mode() == Mode.PLAY, 3000), "F5 provspelar kartan");
+            check(await(() -> flow.mode() == Mode.PLAY, 3000), "F5 play-tests the level");
             check(flow.session() != null && flow.session().world.bodies.values().stream()
-                .anyMatch(b -> "crate".equals(b.kind) && Math.abs(b.x - tx) < 0.3), "provspelet innehåller den nya saken");
-            shot("7-provspel");
+                .anyMatch(b -> "crate".equals(b.kind) && Math.abs(b.x - tx) < 0.3), "the play-test contains the new thing");
+            shot("7-playtest");
             tap(KeyEvent.VK_F5);
-            check(await(() -> flow.mode() == Mode.EDIT && game.editor.active(), 3000), "F5 går tillbaka till editorn");
+            check(await(() -> flow.mode() == Mode.EDIT && game.editor.active(), 3000), "F5 returns to the editor");
             tap(KeyEvent.VK_Z, InputEvent.META_DOWN_MASK);
             synchronized (ed) {
-                check(ed.def.things.size() == before, "Cmd+Z ångrar");
+                check(ed.def.things.size() == before, "Cmd+Z undoes");
             }
         }
         tap(KeyEvent.VK_ESCAPE);
-        check(await(() -> flow.mode() == Mode.TITLE, 3000), "Esc lämnar editorn");
+        check(await(() -> flow.mode() == Mode.TITLE, 3000), "Esc leaves the editor");
         ticks(10);
-        check(findButton(game.window.frame().getContentPane(), "sätt ut sak") == null, "panelen försvinner med editorn");
+        check(findButton(game.window.frame().getContentPane(), "place thing") == null, "the panel goes away with the editor");
 
         // hela spelet i fönstret, åtta steg per bildruta
         ReplayIO.Replay r = ReplayIO.loadDemo();
-        check(r != null, "genomspelningen följer med programmet");
+        check(r != null, "the playthrough ships with the program");
         if (r == null) return;
         game.playReplay(ReplayIO.unpack(r), 8);
-        check(await(() -> flow.mode() == Mode.PLAY, 3000), "genomspelningen startar");
+        check(await(() -> flow.mode() == Mode.PLAY, 3000), "the playthrough starts");
         List<String> seen = new ArrayList<>();
         long end = System.currentTimeMillis() + 120_000;
         int n = 0;
@@ -352,10 +352,10 @@ final class SelfTest {
             }
             Thread.sleep(20);
         }
-        check(flow.mode() == Mode.WON, "genomspelningen slutar på segerskärmen");
-        check(seen.size() >= 18, "genomspelningen passerade " + seen.size() + " utrymmen: " + String.join(" ", seen));
-        shot("9-seger");
+        check(flow.mode() == Mode.WON, "the playthrough ends on the victory screen");
+        check(seen.size() >= 18, "the playthrough passed " + seen.size() + " spaces: " + String.join(" ", seen));
+        shot("9-victory");
         tap(KeyEvent.VK_ENTER);
-        check(await(() -> flow.mode() == Mode.TITLE, 3000), "segerskärmen går tillbaka till menyn");
+        check(await(() -> flow.mode() == Mode.TITLE, 3000), "the victory screen returns to the menu");
     }
 }

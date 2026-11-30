@@ -17,6 +17,9 @@ public final class World {
     /** Namnet på den varelse vars död ger seger, eller null. */
     public String winBody;
     public boolean won;
+    /** The clock and the weather. */
+    public DaySettings day = DaySettings.DEFAULT;
+    public WeatherSettings weather = WeatherSettings.CLEAR;
 
     private int nextId = 1;
     private List<Piece> statics;

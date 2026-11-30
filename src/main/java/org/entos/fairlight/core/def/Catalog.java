@@ -36,49 +36,54 @@ public final class Catalog {
 
     static {
         // föremål
-        thing("sword", "Svärd", 0.2, 0.2, 0.6, 2, Layer.ITEM, false, Item.Type.SWORD, 0);
-        thing("key", "Nyckel", 0.2, 0.2, 0.1, 0.2, Layer.ITEM, false, Item.Type.KEY, 0);
-        thing("scroll", "Rulle", 0.25, 0.25, 0.1, 0.1, Layer.ITEM, false, Item.Type.SCROLL, 0);
-        thing("bread", "Bröd", 0.3, 0.3, 0.15, 0.5, Layer.ITEM, false, Item.Type.FOOD, 5);
-        thing("flask", "Dryck", 0.2, 0.2, 0.3, 1, Layer.ITEM, false, Item.Type.FOOD, 8);
-        thing("weight", "Järnlod", 0.3, 0.3, 0.3, 8, Layer.ITEM, false, Item.Type.PLAIN, 0);
-        thing("ingot", "Järntacka", 0.4, 0.2, 0.2, 9, Layer.ITEM, false, Item.Type.PLAIN, 0);
+        thing("sword", "Sword", 0.2, 0.2, 0.6, 2, Layer.ITEM, false, Item.Type.SWORD, 0);
+        thing("key", "Key", 0.2, 0.2, 0.1, 0.2, Layer.ITEM, false, Item.Type.KEY, 0);
+        thing("scroll", "Scroll", 0.25, 0.25, 0.1, 0.1, Layer.ITEM, false, Item.Type.SCROLL, 0);
+        thing("bread", "Bread", 0.3, 0.3, 0.15, 0.5, Layer.ITEM, false, Item.Type.FOOD, 5);
+        thing("flask", "Flask", 0.2, 0.2, 0.3, 1, Layer.ITEM, false, Item.Type.FOOD, 8);
+        thing("weight", "Iron weight", 0.3, 0.3, 0.3, 8, Layer.ITEM, false, Item.Type.PLAIN, 0);
+        thing("ingot", "Iron ingot", 0.4, 0.2, 0.2, 9, Layer.ITEM, false, Item.Type.PLAIN, 0);
         // flyttbara möbler
-        thing("stool", "Pall", 0.5, 0.5, 0.45, 8, Layer.SOLID, false, Item.Type.PLAIN, 0);
-        furniture("table", "Köksbord", 1.5, 1.0, 0.5, 40);
-        furniture("crate", "Låda", 1.0, 1.0, 0.5, 40);
-        furniture("pew", "Bänk", 1.5, 0.5, 0.5, 45);
-        furniture("flourcrate", "Mjöllåda", 1.0, 1.0, 0.6, 50);
-        furniture("barrel", "Öltunna", 0.8, 0.8, 0.6, 60);
-        furniture("stoneblock", "Stenblock", 1.0, 1.0, 1.0, 90);
+        thing("stool", "Stool", 0.5, 0.5, 0.45, 8, Layer.SOLID, false, Item.Type.PLAIN, 0);
+        furniture("table", "Kitchen table", 1.5, 1.0, 0.5, 40);
+        furniture("crate", "Crate", 1.0, 1.0, 0.5, 40);
+        furniture("pew", "Pew", 1.5, 0.5, 0.5, 45);
+        furniture("flourcrate", "Flour crate", 1.0, 1.0, 0.6, 50);
+        furniture("barrel", "Ale barrel", 0.8, 0.8, 0.6, 60);
+        furniture("stoneblock", "Stone block", 1.0, 1.0, 1.0, 90);
         // orubbligt
-        fixture("longtable", "Långbord", 1.0, 3.0, 0.5);
-        fixture("winetun", "Vinfat", 0.9, 0.8, 0.9);
-        fixture("anvil", "Städ", 0.6, 0.4, 0.5);
-        fixture("altar", "Altare", 1.5, 0.8, 0.6);
-        fixture("cart", "Kärra", 2.0, 1.0, 0.7);
-        fixture("bell", "Klocka", 1.0, 1.0, 1.0);
-        fixture("menhir", "Rest sten", 1.0, 1.0, 2.0);
-        fixture("well", "Brunn", 1.2, 1.2, 0.5);
-        fixture("forge", "Ässja", 1.0, 1.0, 0.7);
-        fixture("hearth", "Spis", 1.5, 0.6, 0.8);
-        fixture("stump", "Stubbe", 0.6, 0.6, 0.4);
-        fixture("log", "Fallen stock", 4.0, 0.4, 0.5);
-        fixture("rack", "Vapenställ", 1.5, 0.4, 1.0);
-        fixture("trunk", "Bränd stam", 0.5, 0.5, 2.0);
-        fixture("tree", "Gran", 0.8, 0.8, 2.5);
-        fixture("spring", "Källa", 1.0, 1.0, 0.2);
-        fixture("basket", "Korg", 0.7, 0.7, 0.4);
+        fixture("longtable", "Long table", 1.0, 3.0, 0.5);
+        fixture("winetun", "Wine tun", 0.9, 0.8, 0.9);
+        fixture("anvil", "Anvil", 0.6, 0.4, 0.5);
+        fixture("altar", "Altar", 1.5, 0.8, 0.6);
+        fixture("cart", "Cart", 2.0, 1.0, 0.7);
+        fixture("bell", "Bell", 1.0, 1.0, 1.0);
+        fixture("menhir", "Standing stone", 1.0, 1.0, 2.0);
+        fixture("well", "Well", 1.2, 1.2, 0.5);
+        fixture("forge", "Forge", 1.0, 1.0, 0.7);
+        fixture("hearth", "Hearth", 1.5, 0.6, 0.8);
+        fixture("stump", "Stump", 0.6, 0.6, 0.4);
+        fixture("log", "Fallen log", 4.0, 0.4, 0.5);
+        fixture("rack", "Weapon rack", 1.5, 0.4, 1.0);
+        fixture("trunk", "Burnt trunk", 0.5, 0.5, 2.0);
+        fixture("tree", "Spruce", 0.8, 0.8, 2.5);
+        fixture("spring", "Spring", 1.0, 1.0, 0.2);
+        fixture("basket", "Basket", 0.7, 0.7, 0.4);
         // plattan ligger i golvet och ska inte stå i vägen för det som knuffas upp på den
-        thing("plate", "Tryckplatta", 1.0, 1.0, 0.05, 1000, Layer.ITEM, true, null, 0);
-        fixture("step", "Trappsteg", 0.5, 1.0, 0.25);
-        fixture("torch", "Fackla", 0.2, 0.2, 1.2);
-        fixture("niche", "Nisch", 0.5, 0.5, 1.6);
-        fixture("hook", "Krok", 0.2, 0.2, 0.6);
+        thing("plate", "Pressure plate", 1.0, 1.0, 0.05, 1000, Layer.ITEM, true, null, 0);
+        fixture("step", "Step", 0.5, 1.0, 0.25);
+        fixture("torch", "Torch", 0.2, 0.2, 1.2);
+        // light fixtures; a wall torch and a lantern hang high, so figures walk under them
+        fixture("walltorch", "Wall torch", 0.25, 0.25, 0.5);
+        fixture("brazier", "Brazier", 0.6, 0.6, 0.9);
+        fixture("candle", "Candle", 0.2, 0.2, 0.3);
+        fixture("lantern", "Lantern", 0.3, 0.3, 0.45);
+        fixture("niche", "Niche", 0.5, 0.5, 1.6);
+        fixture("hook", "Hook", 0.2, 0.2, 0.6);
 
-        enemy("hound", "Askhund", 0.5, 0.5, 0.5, 25, 4, 1, 3.4, 0.2, 0.7, 0.5, 6, 360, 6);
-        enemy("guard", "Askknekt", 0.5, 0.5, 1.1, 80, 8, 2, 2.0, 0.5, 1.2, 0.9, 5, 120, 1.5);
-        enemy("captain", "Askhövding", 0.6, 0.6, 1.25, 95, 16, 3, 2.2, 0.6, 1.0, 0.9, 5, 120, 1.5);
+        enemy("hound", "Ash hound", 0.5, 0.5, 0.5, 25, 4, 1, 3.4, 0.2, 0.7, 0.5, 6, 360, 6);
+        enemy("guard", "Ash soldier", 0.5, 0.5, 1.1, 80, 8, 2, 2.0, 0.5, 1.2, 0.9, 5, 120, 1.5);
+        enemy("captain", "Ash captain", 0.6, 0.6, 1.25, 95, 16, 3, 2.2, 0.6, 1.0, 0.9, 5, 120, 1.5);
         enemy("dragon", "Askvinge", 3.0, 3.0, 2.0, 2000, 60, 3, 7.0, 0, 0, 0, 3, 360, 3);
     }
 

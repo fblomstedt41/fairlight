@@ -69,7 +69,7 @@ public final class ReplayIO {
 
     public static Replay parse(String text) {
         Replay r = Json.read(text, Replay.class);
-        if (r == null || !"askvinge-replay".equals(r.format)) throw new IllegalArgumentException("filen är ingen inspelning");
+        if (r == null || !"askvinge-replay".equals(r.format)) throw new IllegalArgumentException("the file is not a recording");
         return r;
     }
 }

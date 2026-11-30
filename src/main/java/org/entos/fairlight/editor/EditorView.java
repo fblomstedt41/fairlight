@@ -10,7 +10,7 @@ import org.entos.fairlight.core.model.Body;
 import org.entos.fairlight.render.BitmapFont;
 import org.entos.fairlight.render.FrameComposer;
 import org.entos.fairlight.render.Iso;
-import org.entos.fairlight.render.ItemPainter;
+import org.entos.fairlight.art.PixelArt;
 import org.entos.fairlight.scene.Camera;
 import org.entos.fairlight.scene.DrawItem;
 import org.entos.fairlight.scene.Projection;
@@ -67,12 +67,18 @@ public final class EditorView {
         return null;
     }
 
-    public void draw(Graphics2D g, int w, int h, EditorState ed, ItemPainter painter) {
+    public void draw(Graphics2D g, int w, int h, EditorState ed, PixelArt painter) {
         g.setColor(new Color(0x101018));
         g.fillRect(0, 0, w, h);
         SpaceDef s = ed.space();
         if (ed.world != null && s != null) {
             Scene scene = SceneBuilder.build(ed.world, ed.spaceId, true);
+            // the editor shows the hour chosen in its panel; far out it shows plain light, to stay quick
+            org.entos.fairlight.scene.Environment env = org.entos.fairlight.scene.EnvironmentBuilder.build(
+                org.entos.fairlight.core.model.DaySettings.fixed(ed.previewHour), ed.world.weather, ed.world.tick);
+            env.ambientOnly = camera.zoom < 0.5;
+            org.entos.fairlight.scene.Atmosphere.decorate(scene, ed.world, env);
+            if (env.ambientOnly) scene.lights.clear();
             composer.draw(g, w, h, scene, camera, painter);
             AffineTransform old = g.getTransform();
             double scale = w / (double) Projection.VIEW_W * camera.zoom;
@@ -150,23 +156,23 @@ public final class EditorView {
     private void text(Graphics2D g, int w, int h, EditorState ed, SpaceDef s) {
         g.setColor(new Color(10, 10, 16, 210));
         g.fillRect(0, 0, w, 34);
-        String head = "REDIGERING   " + (s == null ? "" : s.id + " " + s.name) + "   verktyg: " + toolName(ed.tool);
+        String head = "EDITOR   " + (s == null ? "" : s.id + " " + s.name) + "   tool: " + toolName(ed.tool);
         BitmapFont.draw(g, head, 12, 10, 2, new Color(0xe8c050));
         int y = 44;
         if (ed.report != null) {
             List<String> errs = ed.report.errors(), warns = ed.report.warnings();
             for (int i = 0; i < Math.min(5, errs.size()); i++, y += 20) BitmapFont.draw(g, "FEL: " + clip(errs.get(i)), 12, y, 2, new Color(0xff7060));
             if (errs.size() > 5) {
-                BitmapFont.draw(g, "... och " + (errs.size() - 5) + " fel till", 12, y, 2, new Color(0xff7060));
+                BitmapFont.draw(g, "... and " + (errs.size() - 5) + " more errors", 12, y, 2, new Color(0xff7060));
                 y += 20;
             }
             for (int i = 0; i < Math.min(2, warns.size()); i++, y += 20) BitmapFont.draw(g, "OBS: " + clip(warns.get(i)), 12, y, 2, new Color(0xe0c060));
-            if (errs.isEmpty()) BitmapFont.draw(g, "Kartan är giltig och går att vinna", 12, y, 2, new Color(0x70d080));
+            if (errs.isEmpty()) BitmapFont.draw(g, "The level is valid and can be won", 12, y, 2, new Color(0x70d080));
         }
         g.setColor(new Color(10, 10, 16, 210));
         g.fillRect(0, h - 56, w, 56);
         BitmapFont.draw(g, clip(ed.status), 12, h - 48, 2, Color.WHITE);
-        BitmapFont.draw(g, "Klick: sätt ut eller markera   Dra: flytta, nytt utrymme, trappa   Delete: ta bort   F5: provspela   Ctrl+Z: ångra   Ctrl+S: spara   PgUp/PgDn: byt utrymme   Esc: meny",
+        BitmapFont.draw(g, "Click: place or select   Drag: move, new space, stairs   Delete: remove   F5: play-test   Ctrl+Z: undo   Ctrl+S: save   PgUp/PgDn: change space   Esc: menu",
             12, h - 24, 1, new Color(0xa39d8e));
     }
 
@@ -174,12 +180,12 @@ public final class EditorView {
 
     public static String toolName(EditorState.Tool t) {
         return switch (t) {
-            case SELECT -> "markera och flytta";
-            case SPACE -> "nytt utrymme";
-            case STAIRS -> "trappa uppåt";
-            case OPENING -> "öppning";
-            case THING -> "sätt ut sak";
-            case TRIGGER -> "mekanism";
+            case SELECT -> "select and move";
+            case SPACE -> "new space";
+            case STAIRS -> "stairs up";
+            case OPENING -> "opening";
+            case THING -> "place thing";
+            case TRIGGER -> "mechanism";
         };
     }
 }

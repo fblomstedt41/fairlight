@@ -52,7 +52,7 @@ public final class WorldBuilder {
 
     public Wall findWall(String id) {
         for (Wall w : world.walls) if (w.id.equals(id)) return w;
-        throw new IllegalArgumentException("ingen vägg heter " + id);
+        throw new IllegalArgumentException("no wall is called " + id);
     }
 
     public Opening opening(String wallId, Opening.Kind kind, double from, double to, double z0, double z1) {
@@ -109,7 +109,7 @@ public final class WorldBuilder {
     /** En sak av en känd arketyp, med katalogens mått och vikt. */
     public Body thing(String kind, double x, double y, double z) {
         Catalog.Archetype a = Catalog.thing(kind);
-        if (a == null) throw new IllegalArgumentException("okänd arketyp " + kind);
+        if (a == null) throw new IllegalArgumentException("unknown archetype " + kind);
         Body b = body(kind, x, y, z, a.sx(), a.sy(), a.sz(), a.kg(), a.layer(), a.fixed());
         if (a.item() != null) {
             b.item = new Item(a.item(), a.label());
@@ -144,7 +144,7 @@ public final class WorldBuilder {
 
     public Body enemy(String kind, double x, double y, double z) {
         Catalog.Enemy e = Catalog.enemy(kind);
-        if (e == null) throw new IllegalArgumentException("okänd fiende " + kind);
+        if (e == null) throw new IllegalArgumentException("unknown enemy " + kind);
         Body b = body(kind, x, y, z, e.sx(), e.sy(), e.sz(), e.kg(), Layer.ACTOR, false);
         b.actor = new Actor(e.health(), false);
         b.brain = new Brain(x, y);

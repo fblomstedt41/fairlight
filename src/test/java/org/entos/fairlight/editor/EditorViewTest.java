@@ -1,6 +1,6 @@
 package org.entos.fairlight.editor;
 
-import org.entos.fairlight.art.ArtPainter;
+import org.entos.fairlight.art.PixelArt;
 import org.entos.fairlight.core.level.LevelDef.ThingDef;
 import org.entos.fairlight.scene.Projection;
 import org.entos.fairlight.testkit.Golden;
@@ -46,12 +46,12 @@ class EditorViewTest {
         EditorState ed = EditorStateTest.buildMini();
         ed.spaceId = ed.def.spaces.get(0).id;
         ed.selected = ed.def.things.stream().filter(t -> "barrel".equals(t.kind)).findFirst().orElseThrow();
-        ed.status = "Öltunna utsatt";
+        ed.status = "Ale barrel placed";
         EditorView v = new EditorView();
         v.frame(ed);
         BufferedImage img = new BufferedImage(W, H, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = img.createGraphics();
-        v.draw(g, W, H, ed, new ArtPainter());
+        v.draw(g, W, H, ed, new PixelArt());
         g.dispose();
         Golden.assertMatches("editor_view", img);
     }

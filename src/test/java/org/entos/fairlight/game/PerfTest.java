@@ -1,6 +1,6 @@
 package org.entos.fairlight.game;
 
-import org.entos.fairlight.art.ArtPainter;
+import org.entos.fairlight.art.PixelArt;
 import org.entos.fairlight.core.level.BaseLevel;
 import org.entos.fairlight.core.level.WorldFactory;
 import org.entos.fairlight.core.model.Space;
@@ -34,7 +34,7 @@ class PerfTest {
         BufferedImage img = new BufferedImage(1280, 720, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = img.createGraphics();
         FrameComposer composer = new FrameComposer();
-        ArtPainter painter = new ArtPainter();
+        PixelArt painter = new PixelArt();
         double worst = 0;
         String worstSpace = "";
         for (String id : w.spaces.keySet()) {

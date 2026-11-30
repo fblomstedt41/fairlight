@@ -1,8 +1,8 @@
 # Testning
 
 ```
-mvn test              # 101 snabba tester
-mvn verify -Pfull     # 103 tester: även långa slumpkörningar och fartmätning
+mvn test              # 113 snabba tester
+mvn verify -Pfull     # 116 tester: även långa slumpkörningar och fartmätning
 ```
 
 Testerna ligger under `src/test/java/org/entos/fairlight/`. De kör spelet utan fönster.
@@ -19,12 +19,14 @@ Testerna ligger under `src/test/java/org/entos/fairlight/`. De kör spelet utan 
 | Sparning | `io/LevelIOTest` | Spara mitt i spelet, ladda och fortsätt: slutläget är detsamma som utan avbrott |
 | Lägen | `game/FlowTest`, `CrossingTest` | Meny, paus, inventory, läsning, förlust, sparning. Byte av utrymme och kamerans glidning |
 | Bildens uppbyggnad | `render/StructureTest`, `scene/SceneTest` | Varje sak ritas i en egen färg. Figuren täcks aldrig av en främre vägg, glimtar håller sig inom sina hål, djupordningen har inga ringar |
-| Referensbilder | `render/ShotsTest`, `ScreensTest`, `editor/EditorViewTest` | Fasta scener och varje skärmläge jämförs bildpunkt för bildpunkt med sparade bilder |
+| Referensbilder | `render/ShotsTest`, `ScreensTest`, `editor/EditorViewTest` | Fasta scener och varje skärmläge jämförs bildpunkt för bildpunkt med sparade bilder. Gården klockan 12 och i regn, köket klockan 19 och fältet klockan 01 |
+| Pixelramen | `render/TexelFrameTest`, `UpscalerTest` | Att flytta kameran eller glida i zoom ändrar inte en enda pixel i världen. Bilden blir densamma med och utan förrådet av färdiga bilder. Förstoringen ger jämna pixlar |
+| Ljus och skugga | `render/LightingTest` | Figuren syns i varje utrymme mitt i natten under moln: tillräckligt ljus, och minst hälften av pixlarna i hennes kant skiljer sig tydligt från omgivningen. En fackla gör golvet en ruta bort minst dubbelt så ljust, och ljuset avtar. Ljus läcker inte till glimtar. En skugga på ett bord stannar på bordet. Skyddet mot drakelden täcker minst 95 % av den zon reglerna räknar som skyddad. Sparning i skymningen och antal trådar ändrar inte bilden |
 | Ljud | `audio/AudioTest` | Varje händelse har ett ljud eller ett uttalat inget. Varje ljud är hörbart, klipper inte och blir lika varje gång |
 | Editor | `editor/EditorStateTest`, `EditorPanelTest` | En bana byggd steg för steg i editorn är giltig och går att vinna. Ett torn med trappa går att gå upp i. Ångra och gör om. Varje knapp, lista och fält i panelen |
 | Effekter | `game/EffectsTest` | Gnistor, damm och aska följer händelserna och försvinner av sig själva. Bilden skakar när draken slår i en sten |
 | Lager | `arch/LayerRuleTest` | Regler, scen och lägen använder inga fönsterbibliotek |
-| Fart | `game/PerfTest` | Ett simuleringssteg under 0,5 ms, en bildruta under 8 ms. Senast uppmätt: 0,1 ms och 4,6 ms |
+| Fart | `game/PerfTest`, `render/LightCostProbeTest` | Ett simuleringssteg under 0,5 ms, en bildruta under 8 ms (median i det långsammaste utrymmet). Senast uppmätt: 0,13 ms och 5,3 ms på askfältet. Ljuset i värsta fall: 4,4 ms på en tråd |
 
 ## Självtest i det riktiga fönstret
 
@@ -36,11 +38,11 @@ java -jar target/askvinge.jar --selftest
 
 Självtestet öppnar fönstret och skickar tangenter och musklick genom samma lyssnare som en människa använder. Det startar ett spel, går, plockar upp svärdet, hoppar, hugger, öppnar inventory och paus, går in i editorn, klickar på panelens knappar, sätter ut en sak med musen, provspelar med F5, ångrar, och spelar sedan hela genomspelningen i fönstret med åtta steg per bildruta.
 
-Rapporten och skärmbilderna hamnar i `askvinge-selftest/`. Programmet avslutas med felkod 0 om allt gick igenom och 1 annars. Sparade spel under testet skrivs till en tillfällig mapp som tas bort efteråt.
+Rapporten (`report.txt`) och skärmbilderna hamnar i `askvinge-selftest/`. Programmet avslutas med felkod 0 om allt gick igenom och 1 annars. Sparade spel under testet skrivs till en tillfällig mapp som tas bort efteråt.
 
 Skärmbilderna kräver att terminalen får spela in skärmen (Systeminställningar, Integritet och säkerhet, Skärminspelning). Utan det säger rapporten det, och resten av testet körs ändå.
 
-Fel som uppstår medan spelet körs skrivs till `~/.askvinge/fel.log`, och spelet fortsätter.
+Fel som uppstår medan spelet körs skrivs till `~/.askvinge/errors.log`, och spelet fortsätter.
 
 ## Testspelaren
 
@@ -61,15 +63,16 @@ mvn test -Dgolden.update=true -Dgolden.only=font    # bara en
 
 Titta på de ändrade bilderna i git innan de checkas in. Samma flagga skriver om kartfilen och den medföljande inspelningen när `BaseLevel` har ändrats. Kör testerna en gång till efteråt, utan flaggan.
 
-Bilderna blir lika på alla maskiner eftersom texten ritas med spelets egen punktfont och animationen följer stegnumret, inte klockan.
+Bilderna blir lika på alla maskiner eftersom texten ritas med spelets egen punktfont, och animation, fladder, moln och partiklar följer stegnumret, inte klockan. Allt som avgör en pixels färg räknas med heltal, fasta tabeller eller `StrictMath`.
 
 ## Galleri
 
 Varje testkörning skriver bilder till `target/gallery/`:
 
-- `space_*.png`: varje utrymme i grundkartan
-- `saker.png`: alla saker och figurer med namn och vikt
-- `skarm_*.png`: titel, spel, inventory och paus
+- `space_<utrymme>_12.png`, `_19.png`, `_01.png`: varje utrymme i grundkartan mitt på dagen, i skymningen och på natten
+- `weather_C.png`, `weather_F2.png`: regn på borggården och morgondimma på granstigen
+- `things.png`: alla saker och figurer med namn och vikt
+- `screen_*.png`: titel, spel och inventory
 
 ## Se spelet spelas
 

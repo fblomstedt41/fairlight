@@ -1,6 +1,7 @@
 package org.entos.fairlight.app;
 
-import org.entos.fairlight.art.ArtPainter;
+import org.entos.fairlight.art.Icons;
+import org.entos.fairlight.art.PixelArt;
 import org.entos.fairlight.audio.AudioDirector;
 import org.entos.fairlight.audio.AudioSink;
 import org.entos.fairlight.audio.JavaSoundSink;
@@ -15,7 +16,6 @@ import org.entos.fairlight.core.sim.InputFrame;
 import org.entos.fairlight.game.GameFlow;
 import org.entos.fairlight.io.SaveIO;
 import org.entos.fairlight.render.FrameComposer;
-import org.entos.fairlight.render.ItemPainter;
 import org.entos.fairlight.render.ui.Ui;
 
 import java.awt.Color;
@@ -36,7 +36,8 @@ final class Game {
     final GameLoop loop;
     private final LevelDef[] level = new LevelDef[1];
     private final FrameComposer composer = new FrameComposer();
-    private final ItemPainter painter = new ArtPainter();
+    private final PixelArt art = new PixelArt();
+    private final Icons icons = new Icons();
     private final List<InputFrame> replay = new ArrayList<>();
     private int replayAt;
     private int replaySpeed = 1;
@@ -58,7 +59,7 @@ final class Game {
         try {
             s = new JavaSoundSink(new SoundBank());
         } catch (Exception | LinkageError e) {
-            System.err.println("Inget ljud: " + e.getMessage());
+            System.err.println("No sound: " + e.getMessage());
             s = new NullSink();
         }
         sink = s;
@@ -88,7 +89,7 @@ final class Game {
                 try {
                     saves.save(slot, snapshot);
                 } catch (IOException e) {
-                    System.err.println("Kunde inte spara: " + e.getMessage());
+                    System.err.println("Could not save: " + e.getMessage());
                 }
             }
 
@@ -185,15 +186,15 @@ final class Game {
     private void paint(java.awt.Graphics2D g) {
         GameFlow.Mode mode = flow.mode();
         if (mode == GameFlow.Mode.EDIT && editor.active()) {
-            editor.render(g, painter);
+            editor.render(g, art);
         } else if (flow.session() != null && mode != GameFlow.Mode.TITLE && mode != GameFlow.Mode.EDIT) {
             composer.draw(g, GameWindow.WIDTH, GameWindow.HEIGHT, flow.session().scene(), flow.session().director.camera,
-                painter);
+                art);
         } else {
             g.setColor(Color.BLACK);
             g.fillRect(0, 0, GameWindow.WIDTH, GameWindow.HEIGHT);
         }
-        Ui.draw(g, GameWindow.WIDTH, GameWindow.HEIGHT, flow, painter);
+        Ui.draw(g, GameWindow.WIDTH, GameWindow.HEIGHT, flow, icons);
     }
 
     /** Spelar stegets ljud och väljer bakgrundsljud efter läge och utrymme. */

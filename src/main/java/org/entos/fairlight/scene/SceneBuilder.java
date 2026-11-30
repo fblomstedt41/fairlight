@@ -37,6 +37,10 @@ public final class SceneBuilder {
         if (s == null) return scene;
         scene.spaceId = s.id;
         scene.outdoors = s.kind.outdoors;
+        scene.kind = s.kind.name();
+        scene.ambience = s.ambience;
+        scene.bounds = new double[] { s.minX, s.minY, s.maxX, s.maxY, s.floorZ };
+        scene.tick = world.tick;
         Set<Integer> drawn = new TreeSet<>();
         List<DrawItem> items = new ArrayList<>();
         collect(world, s, true, editor, scene.floors, items, drawn);
@@ -101,7 +105,9 @@ public final class SceneBuilder {
             }
             if (!mine) continue;
             drawn.add(b.id);
-            items.add(new DrawItem(DrawItem.Kind.BODY, b.bounds(), b.kind, b.id, b.facing, stateOf(b), world.tick));
+            int flags = (b.fixed && b.brain == null && !"dragonhead".equals(b.kind) ? DrawItem.STILL : 0)
+                | (b.actor != null && b.actor.player ? DrawItem.PLAYER : 0);
+            items.add(new DrawItem(DrawItem.Kind.BODY, b.bounds(), b.kind, b.id, b.facing, stateOf(b), world.tick, flags));
             if (b.brain != null && b.brain.headId >= 0 && b.brain.state == org.entos.fairlight.core.model.Brain.State.FIRE) {
                 Body head = world.bodies.get(b.brain.headId);
                 double ax = b.brain.aimX - head.x, ay = b.brain.aimY - head.y, al = Math.max(1e-6, Math.sqrt(ax * ax + ay * ay));
@@ -118,7 +124,7 @@ public final class SceneBuilder {
     private static DrawItem doorItem(Body b, Space s, boolean withNear) {
         if (b.door.open) return null;
         if (b.door.hatch) {
-            return new DrawItem(DrawItem.Kind.HATCH, b.bounds(), b.kind, b.id, Dir8.S, "closed", 0);
+            return new DrawItem(DrawItem.Kind.HATCH, b.bounds(), b.kind, b.id, Dir8.S, "closed", 0, DrawItem.STILL);
         }
         boolean alongX = b.sx > b.sy;
         boolean near = alongX ? Math.abs(b.y - s.maxY) < 0.01 : Math.abs(b.x - s.maxX) < 0.01;
@@ -127,10 +133,10 @@ public final class SceneBuilder {
             if (!withNear) return null;
             Bounds3D bb = b.bounds();
             Bounds3D low = new Bounds3D(bb.minX(), bb.minY(), bb.minZ(), bb.maxX(), bb.maxY(), bb.minZ() + LOW_DOOR);
-            return new DrawItem(DrawItem.Kind.DOOR, low, b.kind, b.id, Dir8.S, "low|" + doorTag(b), 0);
+            return new DrawItem(DrawItem.Kind.DOOR, low, b.kind, b.id, Dir8.S, "low|" + doorTag(b), 0, DrawItem.STILL);
         }
         if (!far) return null;
-        return new DrawItem(DrawItem.Kind.DOOR, b.bounds(), b.kind, b.id, Dir8.S, "closed|" + doorTag(b), 0);
+        return new DrawItem(DrawItem.Kind.DOOR, b.bounds(), b.kind, b.id, Dir8.S, "closed|" + doorTag(b), 0, DrawItem.STILL);
     }
 
     private static String doorTag(Body b) {
@@ -188,15 +194,30 @@ public final class SceneBuilder {
             for (Opening o : w.openings) {
                 double a = Math.max(lo, o.from), b = Math.min(hi, o.to);
                 double z0 = Math.max(o.z0, s.floorZ), z1 = Math.min(Math.min(o.z1, w.topZ()), top);
+                // an open side has no lintel: the view goes up to the sky
+                if (o.kind == Opening.Kind.OPEN_SIDE) z1 = z0 + 30;
                 if (b - a < EPS || z1 - z0 < EPS || !seeThrough(world, w, o)) continue;
                 Space n = spaceBeyond(world, w, (a + b) / 2, z0 + 0.05);
                 if (n == null || n == s) continue;
                 Scene.Glimpse g = new Scene.Glimpse();
                 g.spaceId = n.id;
+                g.bounds = new double[] { n.minX, n.minY, n.maxX, n.maxY, n.floorZ };
+                g.outdoors = n.kind.outdoors;
+                g.kind = n.kind.name();
+                g.ambience = n.ambience;
                 g.front = quad(w, a, b, z0, z1, w.at + Wall.T / 2);
                 g.back = quad(w, a, b, z0, z1, w.at - Wall.T / 2);
                 List<DrawItem> items = new ArrayList<>();
                 collect(world, n, false, false, g.floors, items, new TreeSet<>(drawn));
+                if (o.kind == Opening.Kind.OPEN_SIDE) {
+                    // through an open side the ground runs on away from the edge: show that strip and what stands on it
+                    double far = (w.alongX ? n.minY : n.minX) - 0.5, roof = Math.max(z0 + 2.5, n.floorZ + n.height);
+                    g.view = box(w, a, b, far, w.at, z0, roof);
+                    g.ground = box(w, a, b, far, w.at, n.floorZ, n.floorZ);
+                    double lo2 = a, hi2 = b;
+                    items.removeIf(it -> (w.alongX ? it.box().maxX() : it.box().maxY()) <= lo2
+                        || (w.alongX ? it.box().minX() : it.box().minY()) >= hi2);
+                }
                 g.items.addAll(DepthSorter.sort(items).order());
                 scene.glimpses.add(g);
             }
@@ -224,6 +245,20 @@ public final class SceneBuilder {
     public static Space spaceBeyond(World world, Wall w, double along, double z) {
         double across = w.at - 0.5;
         return w.alongX ? world.spaceAt(along, across, z) : world.spaceAt(across, along, z);
+    }
+
+    /** The eight corners of a box spanning a..b along the wall, c0..c1 across it and z0..z1 in height. */
+    private static double[][] box(Wall w, double a, double b, double c0, double c1, double z0, double z1) {
+        double[][] out = new double[8][];
+        int i = 0;
+        for (double along : new double[] { a, b }) {
+            for (double across : new double[] { c0, c1 }) {
+                for (double z : new double[] { z0, z1 }) {
+                    out[i++] = w.alongX ? new double[] { along, across, z } : new double[] { across, along, z };
+                }
+            }
+        }
+        return out;
     }
 
     private static double[][] quad(Wall w, double a, double b, double z0, double z1, double across) {

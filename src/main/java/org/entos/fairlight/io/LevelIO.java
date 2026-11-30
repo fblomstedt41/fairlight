@@ -16,9 +16,9 @@ public final class LevelIO {
 
     public static LevelDef parse(String text) {
         LevelDef def = Json.read(text, LevelDef.class);
-        if (def == null || !"askvinge-level".equals(def.format)) throw new IllegalArgumentException("filen är ingen karta");
+        if (def == null || !"askvinge-level".equals(def.format)) throw new IllegalArgumentException("the file is not a level");
         if (def.version > LevelDef.VERSION) {
-            throw new IllegalArgumentException("kartan är gjord för en nyare version av spelet: " + def.version);
+            throw new IllegalArgumentException("the level is made for a newer version of the game: " + def.version);
         }
         return Migrations.upgrade(def);
     }
@@ -38,7 +38,7 @@ public final class LevelIO {
 
     public static LevelDef loadResource(String name) {
         try (InputStream in = LevelIO.class.getResourceAsStream(name)) {
-            if (in == null) throw new IllegalStateException("kartan " + name + " saknas i spelet");
+            if (in == null) throw new IllegalStateException("the level " + name + " is missing from the game");
             return parse(new String(in.readAllBytes(), StandardCharsets.UTF_8));
         } catch (IOException e) {
             throw new IllegalStateException(e);

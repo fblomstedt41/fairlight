@@ -100,7 +100,7 @@ final class Actions {
     private boolean pickUp(Body p, Body it) {
         Inventory inv = world.inventory;
         if (!canCarry(it)) {
-            events.add(new GameEvent.PickupRefused(p.id, "för tungt"));
+            events.add(new GameEvent.PickupRefused(p.id, "too heavy"));
             return true;
         }
         if (it.item != null && it.item.type == Item.Type.SCROLL) {
@@ -117,12 +117,12 @@ final class Actions {
             return true;
         }
         if (inv.carriedKg(world) + it.massKg > rules.carryMaxKg + 1e-9) {
-            events.add(new GameEvent.PickupRefused(p.id, "för tungt att bära mer"));
+            events.add(new GameEvent.PickupRefused(p.id, "too heavy to carry more"));
             return true;
         }
         int slot = inv.firstFree();
         if (slot < 0) {
-            events.add(new GameEvent.PickupRefused(p.id, "inga lediga platser"));
+            events.add(new GameEvent.PickupRefused(p.id, "no free slots"));
             return true;
         }
         // det som står på saken faller ned av sig självt i nästa steg

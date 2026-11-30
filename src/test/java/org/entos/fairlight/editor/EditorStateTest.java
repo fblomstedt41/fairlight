@@ -52,7 +52,7 @@ class EditorStateTest {
         ed.editThing(guard, "guard1", null, null, null, null, false);
         ed.thingKind = "key";
         ThingDef key = ed.placeThing(8.5, -3);
-        ed.editThing(key, "key.chamber", "Kammarnyckeln", null, "chamber", null, false);
+        ed.editThing(key, "key.chamber", "Chamber key", null, "chamber", null, false);
         ed.thingKind = "well";
         ed.placeThing(2, -2);
 
@@ -98,7 +98,7 @@ class EditorStateTest {
         ed.spaceKind = "FOREST";
         assertNotNull(ed.addSpace(15, -4, 20, 1, 0));
         assertEquals(doors, ed.doorNames().size(), "ett nytt utrymme ska inte ta bort dörrar");
-        assertEquals(List.of(), ed.report.errors().stream().filter(e -> !e.contains("går inte att nå")).toList());
+        assertEquals(List.of(), ed.report.errors().stream().filter(e -> !e.contains("cannot be reached")).toList());
         assertNull(ed.addSpace(1, 1, 4, 4, 0), "överlappande utrymme ska nekas");
         assertNull(ed.addSpace(30, 30, 31, 31, 0), "för litet utrymme ska nekas");
     }

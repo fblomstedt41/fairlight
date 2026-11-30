@@ -75,7 +75,7 @@ class EditorPanelTest {
         assertEquals("FOREST", ed.spaceKind);
         combo(p, "stoneblock").setSelectedItem("stoneblock");
         assertEquals("stoneblock", ed.thingKind);
-        combo(p, "Gallerfönster").setSelectedItem("Gallerfönster");
+        combo(p, "Barred window").setSelectedItem("Barred window");
         assertEquals("WINDOW", ed.openingKind);
         combo(p, "BASKET").setSelectedItem("BASKET");
         assertEquals("BASKET", ed.triggerType);
@@ -86,12 +86,12 @@ class EditorPanelTest {
         assertEquals(second, ed.spaceId);
 
         int depth = ed.undoDepth();
-        button(p, "Ångra").doClick();
+        button(p, "Undo").doClick();
         assertEquals(depth - 1, ed.undoDepth());
-        button(p, "Gör om").doClick();
+        button(p, "Redo").doClick();
         assertEquals(depth, ed.undoDepth());
-        button(p, "Provspela (F5)").doClick();
-        button(p, "Spara").doClick();
+        button(p, "Play-test (F5)").doClick();
+        button(p, "Save").doClick();
         assertEquals(1, played);
         assertEquals(1, saved);
         assertTrue(changed > 5, "panelen ska meddela varje ändring");
@@ -105,21 +105,21 @@ class EditorPanelTest {
         ThingDef scroll = ed.def.thing("s1");
         select(ed, p, scroll);
         field(p, scroll.text).setText("Ny text på rullen.");
-        button(p, "Verkställ").doClick();
+        button(p, "Apply").doClick();
         assertEquals("Ny text på rullen.", scroll.text);
 
         ThingDef guard = ed.def.thing("guard1");
         select(ed, p, guard);
-        button(p, "Gör till mål").doClick();
+        button(p, "Make goal").doClick();
         assertEquals("guard1", ed.def.winBody);
-        button(p, "Ångra").doClick();
+        button(p, "Undo").doClick();
         assertEquals("goal", ed.def.winBody);
 
         OpeningDef gate = null;
         for (LevelDef.WallDef w : ed.def.walls) for (OpeningDef o : w.openings) if (o.door != null && "gate".equals(o.door.name)) gate = o;
         select(ed, p, gate);
         field(p, "gate").setText("port");
-        button(p, "Verkställ").doClick();
+        button(p, "Apply").doClick();
         assertEquals("port", gate.door.name);
         assertEquals("port", ed.def.triggers.get(0).door, "mekanismen följer med när dörren byter namn");
         assertTrue(ed.report.ok(), "kartan ska vara hel efter namnbytet: " + ed.report.errors());
@@ -129,26 +129,26 @@ class EditorPanelTest {
         select(ed, p, chamber);
         JCheckBox locked = all(p, JCheckBox.class).stream().filter(JCheckBox::isSelected).findFirst().orElseThrow();
         locked.setSelected(false);
-        button(p, "Verkställ").doClick();
+        button(p, "Apply").doClick();
         assertFalse(chamber.door.locked);
 
         LevelDef.TriggerDef plate = ed.def.triggers.get(0);
         select(ed, p, plate);
         field(p, String.valueOf(plate.needKg)).setText("55,5");
-        button(p, "Verkställ").doClick();
+        button(p, "Apply").doClick();
         assertEquals(55.5, plate.needKg, 1e-9, "decimalkomma ska fungera");
 
         SpaceDef space = ed.def.spaces.get(0);
         select(ed, p, space);
         field(p, space.name).setText("Vakten");
         combo(p, "plank").setSelectedItem("cobble");
-        button(p, "Verkställ").doClick();
+        button(p, "Apply").doClick();
         assertEquals("Vakten", space.name);
         assertEquals("cobble", space.floor);
 
-        button(p, "Ta bort").doClick();
+        button(p, "Delete").doClick();
         assertNull(ed.def.space(space.id), "Ta bort tar bort det markerade utrymmet");
-        button(p, "Ångra").doClick();
+        button(p, "Undo").doClick();
         assertNotNull(ed.def.space(space.id));
     }
 }

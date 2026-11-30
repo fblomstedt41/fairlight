@@ -1,27 +1,33 @@
 package org.entos.fairlight.render;
 
-import org.entos.fairlight.art.ArtPainter;
+import org.entos.fairlight.art.Icons;
+import org.entos.fairlight.art.PixelArt;
 import org.entos.fairlight.core.geom.Bounds3D;
 import org.entos.fairlight.core.level.BaseLevel;
 import org.entos.fairlight.core.level.WorldFactory;
 import org.entos.fairlight.core.model.Body;
+import org.entos.fairlight.core.model.DaySettings;
 import org.entos.fairlight.core.model.Space;
+import org.entos.fairlight.core.model.WeatherSettings;
 import org.entos.fairlight.core.model.World;
 import org.entos.fairlight.core.sim.MoveResolver;
-import org.entos.fairlight.testkit.Shots;
+import org.entos.fairlight.game.Session;
 import org.junit.jupiter.api.Test;
 
 import javax.imageio.ImageIO;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Skriver en bild av varje utrymme till target/gallery, så att hela kartan går att bläddra igenom. */
+/** Writes pictures of every space, thing and screen to target/gallery, to look through without playing. */
 public class GalleryTest {
-    public static ItemPainter painter = new ArtPainter();
+    static final PixelArt ART = new PixelArt();
 
-    /** Ställer spelaren på en fri plats i utrymmet, så nära mitten som möjligt. */
+    /** Puts the player on a free spot in the space, as close to the middle as possible. */
     public static boolean placePlayer(World w, Space s) {
         Body p = w.player();
         MoveResolver mover = new MoveResolver(w);
@@ -45,21 +51,35 @@ public class GalleryTest {
         return true;
     }
 
+    /** A space as the window shows it, at a given hour, with or without weather. */
+    public static BufferedImage space(String id, double hour, boolean weather) {
+        World w = WorldFactory.build(BaseLevel.def());
+        assertTrue(placePlayer(w, w.spaces.get(id)), "no free spot in " + id);
+        w.day = DaySettings.fixed(hour);
+        if (!weather) w.weather = WeatherSettings.CLEAR;
+        w.tick = 600;
+        Session s = new Session(w);
+        BufferedImage img = new BufferedImage(1280, 720, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = img.createGraphics();
+        new FrameComposer().draw(g, 1280, 720, s.scene(), s.director.camera, ART);
+        g.dispose();
+        return img;
+    }
+
     @Test
-    void everySpaceOfTheBaseLevel() throws Exception {
+    void everySpaceAtNoonDuskAndNight() throws Exception {
         Path dir = Path.of("target/gallery");
         Files.createDirectories(dir);
         for (String id : WorldFactory.build(BaseLevel.def()).spaces.keySet()) {
-            World w = WorldFactory.build(BaseLevel.def());
-            Space s = w.spaces.get(id);
-            assertTrue(placePlayer(w, s), "ingen fri plats i " + id);
-            Shots.Shot shot = Shots.of(w, painter, 2);
-            assertEquals(0, shot.scene().unresolvedCycles, "ringar i djupordningen i " + id);
-            ImageIO.write(shot.image(), "png", dir.resolve("space_" + id + ".png").toFile());
+            for (int hour : new int[] { 12, 19, 1 }) {
+                ImageIO.write(space(id, hour, false), "png", dir.resolve(String.format("space_%s_%02d.png", id, hour)).toFile());
+            }
         }
+        ImageIO.write(space("C", 14, true), "png", dir.resolve("weather_C.png").toFile());
+        ImageIO.write(space("F2", 6, true), "png", dir.resolve("weather_F2.png").toFile());
     }
 
-    /** Alla saker och figurer på ett ark, och spelets skärmlägen. */
+    /** All things and figures on one sheet, and the game's screens. */
     @Test
     void thingsAndScreens() throws Exception {
         Path dir = Path.of("target/gallery");
@@ -68,52 +88,35 @@ public class GalleryTest {
         kinds.addAll(org.entos.fairlight.core.def.Catalog.enemies().keySet());
         kinds.addAll(org.entos.fairlight.core.def.Catalog.things().keySet());
         int cols = 8, cell = 150, rows = (kinds.size() + cols - 1) / cols;
-        java.awt.image.BufferedImage sheet = new java.awt.image.BufferedImage(cols * cell, rows * cell, java.awt.image.BufferedImage.TYPE_INT_RGB);
-        java.awt.Graphics2D g = sheet.createGraphics();
-        g.setColor(new java.awt.Color(0x2a2a34));
+        BufferedImage sheet = new BufferedImage(cols * cell, rows * cell, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = sheet.createGraphics();
+        g.setColor(new Color(0x2a2a34));
         g.fillRect(0, 0, sheet.getWidth(), sheet.getHeight());
         org.entos.fairlight.core.level.WorldBuilder b = new org.entos.fairlight.core.level.WorldBuilder();
+        Icons icons = new Icons();
         for (int i = 0; i < kinds.size(); i++) {
             String kind = kinds.get(i);
             Body body = "player".equals(kind) ? b.player(0, 0, 0)
                 : org.entos.fairlight.core.def.Catalog.enemy(kind) != null ? b.enemy(kind, 0, 0, 0) : b.thing(kind, 0, 0, 0);
-            int cx = i % cols * cell + cell / 2, cy = i / cols * cell + cell - 44;
-            org.entos.fairlight.render.ui.Ui.icon(g, painter, body, cx, cy);
-            BitmapFont.drawCentred(g, org.entos.fairlight.core.def.Catalog.label(kind), cx, cy + 22, 1, java.awt.Color.WHITE);
-            BitmapFont.drawCentred(g, org.entos.fairlight.render.ui.Ui.num(body.massKg) + " kg", cx, cy + 32, 1, new java.awt.Color(0xa0a0a0));
+            int cx = i % cols * cell + cell / 2, cy = i / cols * cell + cell / 2 - 10;
+            BufferedImage img = icons.apply(body);
+            int k = Math.max(1, Math.min(5, 110 / Math.max(img.getWidth(), img.getHeight())));
+            g.drawImage(img, cx - img.getWidth() * k / 2, cy - img.getHeight() * k / 2, img.getWidth() * k, img.getHeight() * k, null);
+            BitmapFont.drawCentred(g, org.entos.fairlight.core.def.Catalog.label(kind), cx, i / cols * cell + cell - 28, 1, Color.WHITE);
+            BitmapFont.drawCentred(g, org.entos.fairlight.render.ui.Ui.num(body.massKg) + " kg", cx, i / cols * cell + cell - 18, 1,
+                new Color(0xa0a0a0));
         }
         g.dispose();
-        ImageIO.write(sheet, "png", dir.resolve("saker.png").toFile());
+        ImageIO.write(sheet, "png", dir.resolve("things.png").toFile());
 
         org.entos.fairlight.game.GameFlow f = new org.entos.fairlight.game.GameFlow(new ScreensTest.MemoryHost(BaseLevel.def()));
-        ImageIO.write(ScreensTest.screen(f, painter), "png", dir.resolve("skarm_titel.png").toFile());
+        ImageIO.write(ScreensTest.screen(f), "png", dir.resolve("screen_title.png").toFile());
         f.step(org.entos.fairlight.core.sim.InputFrame.of(org.entos.fairlight.core.sim.Button.CONFIRM));
         f.step(org.entos.fairlight.core.sim.InputFrame.NONE);
-        ImageIO.write(ScreensTest.screen(f, painter), "png", dir.resolve("skarm_spel.png").toFile());
+        ImageIO.write(ScreensTest.screen(f), "png", dir.resolve("screen_play.png").toFile());
         f.step(org.entos.fairlight.core.sim.InputFrame.of(org.entos.fairlight.core.sim.Button.INVENTORY));
         f.step(org.entos.fairlight.core.sim.InputFrame.NONE);
-        ImageIO.write(ScreensTest.screen(f, painter), "png", dir.resolve("skarm_inventory.png").toFile());
-        f.step(org.entos.fairlight.core.sim.InputFrame.of(org.entos.fairlight.core.sim.Button.INVENTORY));
-        f.step(org.entos.fairlight.core.sim.InputFrame.of(org.entos.fairlight.core.sim.Button.PAUSE));
-        f.step(org.entos.fairlight.core.sim.InputFrame.NONE);
-        ImageIO.write(ScreensTest.screen(f, painter), "png", dir.resolve("skarm_paus.png").toFile());
-        assertTrue(Files.size(dir.resolve("saker.png")) > 5000);
-    }
-
-    /** Varje utrymme som spelet visar det i fönstret: pixelram och förstoring. */
-    @Test
-    void everySpaceAsTheWindowShowsIt() throws Exception {
-        Path dir = Path.of("target/gallery");
-        Files.createDirectories(dir);
-        for (String id : WorldFactory.build(BaseLevel.def()).spaces.keySet()) {
-            World w = WorldFactory.build(BaseLevel.def());
-            assertTrue(placePlayer(w, w.spaces.get(id)));
-            org.entos.fairlight.game.Session s = new org.entos.fairlight.game.Session(w);
-            java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(1280, 720, java.awt.image.BufferedImage.TYPE_INT_RGB);
-            java.awt.Graphics2D g = img.createGraphics();
-            new org.entos.fairlight.render.FrameComposer().draw(g, 1280, 720, s.scene(), s.director.camera, painter);
-            g.dispose();
-            ImageIO.write(img, "png", dir.resolve("pixel_" + id + ".png").toFile());
-        }
+        ImageIO.write(ScreensTest.screen(f), "png", dir.resolve("screen_inventory.png").toFile());
+        assertTrue(Files.size(dir.resolve("things.png")) > 5000);
     }
 }

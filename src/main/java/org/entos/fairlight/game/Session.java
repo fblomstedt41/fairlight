@@ -88,6 +88,6 @@ public final class Session {
             scene.items.add(new DrawItem(DrawItem.Kind.EFFECT, Bounds3D.ofCentre(fx.x(), fx.y(), fx.z(), 0.1, 0.1, 0.1),
                 fx.kind(), -1, Dir8.S, String.valueOf(fx.ticks()), world.tick - fx.start()));
         }
-        return scene;
+        return org.entos.fairlight.scene.Atmosphere.decorate(scene, world);
     }
 }

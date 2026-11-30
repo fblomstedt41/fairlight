@@ -8,7 +8,7 @@ import java.util.List;
  * WorldFactory bygger en spelbar värld av den.
  */
 public final class LevelDef {
-    public static final int VERSION = 1;
+    public static final int VERSION = 2;
 
     public String format = "askvinge-level";
     public int version = VERSION;
@@ -16,14 +16,33 @@ public final class LevelDef {
     public String title = "";
     /** Namnet på varelsen vars död ger seger. */
     public String winBody;
+    /** The clock (since version 2). */
+    public DayDef day = new DayDef();
+    /** The weather outdoors (since version 2). */
+    public WeatherDef weather = new WeatherDef();
     public List<SpaceDef> spaces = new ArrayList<>();
     public List<WallDef> walls = new ArrayList<>();
     public List<HatchDef> hatches = new ArrayList<>();
     public List<ThingDef> things = new ArrayList<>();
     public List<TriggerDef> triggers = new ArrayList<>();
 
+    public static final class DayDef {
+        public double startHour = 15;
+        public double realMinutesPerDay = 72;
+        /** A fixed hour, or null for a running clock. */
+        public Double fixedHour;
+    }
+
+    public static final class WeatherDef {
+        public long seed = 7;
+        public double rain = 0.3;
+        public double cloud = 0.4;
+    }
+
     public static final class SpaceDef {
         public String id, name, kind;
+        /** "mist", "ash", "embers", "dust" or null (since version 2). */
+        public String ambience;
         public double minX, minY, maxX, maxY, floorZ, height;
         public String floor;
         /** Hål i golvet för trappor: {minX, minY, maxX, maxY}. */

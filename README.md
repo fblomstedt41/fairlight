@@ -2,7 +2,9 @@
 
 Ett isometriskt äventyrsspel i Java. Tyra, en kolares dotter, tar sig genom borgen Korpnäs för att möta draken Askvinge på fältet norr om borgen. Kartan har 20 utrymmen: skog, porthus, borggård, sal, kök, källare, smedja, kapell, två torn med en murgång emellan, och askfältet.
 
-Spelet är ett eget verk. Karta, berättelse, figurer, bilder och ljud är gjorda för det här projektet, och alla bilder och ljud räknas fram av koden.
+Spelet är ett eget verk. Karta, berättelse, figurer, bilder och ljud är gjorda för det här projektet, och alla bilder och ljud räknas fram av koden. Texterna i spelet är på engelska.
+
+Bilden är pixelkonst med ljus per pixel: facklor, eldkorgar och drakeld lyser och fladdrar, saker kastar skuggor, och tiden går från eftermiddag genom skymning till natt med måne och stjärnor. Utomhus regnar det ibland, dimma ligger i skogen och aska driver över fältet. Allt ritas i datorns minne utan grafikkort.
 
 ## Köra
 
@@ -55,7 +57,7 @@ Hela innehållet, med karta, lås, föremål och tal, står i [docs/SPELINNEHALL
 
 ## Redigeringsläget
 
-Välj Redigera i menyn. Där bygger du utrymmen, öppningar, saker, fiender och mekanismer med musen, och provspelar med F5. Se [docs/EDITOR.md](docs/EDITOR.md).
+Välj Level editor i menyn. Där bygger du utrymmen, öppningar, saker, fiender och mekanismer med musen, och provspelar med F5. Ett reglage visar rummet vid valfri tid på dygnet. Se [docs/EDITOR.md](docs/EDITOR.md).
 
 ## Testa
 
@@ -66,16 +68,17 @@ mvn verify -Pfull     # allt, även långa slumpkörningar och fartmätning
 
 Testerna kör samma spel som fönstret, utan fönster. Bland dem finns en testspelare som vinner hela spelet med knapptryck, och referensbilder av varje skärmläge. Se [docs/TESTNING.md](docs/TESTNING.md).
 
-Efter en testkörning finns bilder av alla utrymmen, saker och skärmar i `target/gallery/`.
+Efter en testkörning finns bilder av alla utrymmen klockan 12, 19 och 01, av regn och dimma, av alla saker och av skärmarna i `target/gallery/`.
 
 ## Vad som är prövat och inte
 
-Prövat genom automatiska tester (101 snabba, 103 med de långa; alla gröna vid senaste körning):
+Prövat genom automatiska tester (113 snabba, 116 med de långa; alla gröna vid senaste körning):
 
 - reglerna för rörelse, vikt, dörrar, mekanismer, strid och drake,
 - att hela spelet går att vinna från start till slut,
 - att sparning och omspelning ger exakt samma spel,
 - att varje utrymme ritas utan fel i djupordningen och att figuren aldrig skyms av en främre vägg,
+- att figuren syns i varje utrymme mitt i natten, att ljus inte läcker mellan utrymmen, att skyddet mot drakelden syns där reglerna säger, och att kameran aldrig får pixlarna att glida,
 - att varje händelse har ett ljud och att varje ljud är hörbart och fritt från klipp,
 - varje knapp, lista och fält i editorns panel, och att ett torn byggt i editorn går att gå upp i.
 

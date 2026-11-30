@@ -42,8 +42,8 @@ public final class SaveIO {
 
     public WorldSnapshot load(String slot) throws IOException {
         WorldSnapshot s = Json.read(Files.readString(file(slot), StandardCharsets.UTF_8), WorldSnapshot.class);
-        if (s == null || !"askvinge-save".equals(s.format)) throw new IOException("filen är inget sparat spel");
-        if (s.version > WorldSnapshot.VERSION) throw new IOException("det sparade spelet är från en nyare version");
+        if (s == null || !"askvinge-save".equals(s.format)) throw new IOException("the file is not a saved game");
+        if (s.version > WorldSnapshot.VERSION) throw new IOException("the saved game is from a newer version");
         return s;
     }
 }

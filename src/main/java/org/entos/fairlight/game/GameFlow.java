@@ -85,15 +85,15 @@ public final class GameFlow {
     private void titleMenu() {
         mode = Mode.TITLE;
         List<MenuItem> items = new ArrayList<>();
-        items.add(new MenuItem("Nytt spel", this::newGame));
-        if (!host.saves().isEmpty()) items.add(new MenuItem("Fortsätt", this::continueMenu));
+        items.add(new MenuItem("New game", this::newGame));
+        if (!host.saves().isEmpty()) items.add(new MenuItem("Continue", this::continueMenu));
         items.add(new MenuItem(soundLabel(), this::toggleSound));
-        items.add(new MenuItem("Redigera", () -> mode = Mode.EDIT));
-        items.add(new MenuItem("Avsluta", host::quit));
+        items.add(new MenuItem("Level editor", () -> mode = Mode.EDIT));
+        items.add(new MenuItem("Quit", host::quit));
         setMenu("ASKVINGE", items);
     }
 
-    private String soundLabel() { return host.sound() ? "Ljud: på" : "Ljud: av"; }
+    private String soundLabel() { return host.sound() ? "Sound: on" : "Sound: off"; }
 
     private void toggleSound() {
         host.setSound(!host.sound());
@@ -103,45 +103,45 @@ public final class GameFlow {
     }
 
     private static String slotLabel(String slot) {
-        return AUTO.equals(slot) ? "Senaste automatiska" : "Plats " + slot;
+        return AUTO.equals(slot) ? "Latest autosave" : "Slot " + slot;
     }
 
     private void continueMenu() {
         List<MenuItem> items = new ArrayList<>();
         for (String slot : host.saves()) items.add(new MenuItem(slotLabel(slot), () -> loadGame(slot)));
-        items.add(new MenuItem("Tillbaka", this::titleMenu));
-        setMenu("Fortsätt", items);
+        items.add(new MenuItem("Back", this::titleMenu));
+        setMenu("Continue", items);
     }
 
     private void pauseMenu() {
         mode = Mode.PAUSE;
         List<MenuItem> items = new ArrayList<>();
-        items.add(new MenuItem("Fortsätt", this::resume));
+        items.add(new MenuItem("Resume", this::resume));
         for (String slot : List.of("1", "2", "3")) {
-            items.add(new MenuItem("Spara på plats " + slot, () -> {
+            items.add(new MenuItem("Save to slot " + slot, () -> {
                 saveTo(slot);
                 resume();
-                say("Sparat på plats " + slot);
+                say("Saved to slot " + slot);
             }));
         }
         items.add(new MenuItem(soundLabel(), this::toggleSound));
-        items.add(new MenuItem("Till menyn", this::titleMenu));
-        setMenu("Paus", items);
+        items.add(new MenuItem("Main menu", this::titleMenu));
+        setMenu("Paused", items);
     }
 
     private void gameOverMenu() {
         mode = Mode.GAME_OVER;
         List<MenuItem> items = new ArrayList<>();
-        items.add(new MenuItem("Försök igen", () -> {
+        items.add(new MenuItem("Try again", () -> {
             if (host.saves().contains(AUTO)) loadGame(AUTO); else newGame();
         }));
-        items.add(new MenuItem("Till menyn", this::titleMenu));
-        setMenu("Askan tog dig", items);
+        items.add(new MenuItem("Main menu", this::titleMenu));
+        setMenu("The ash took you", items);
     }
 
     private void wonMenu() {
         mode = Mode.WON;
-        setMenu("Askvinge är fallen", List.of(new MenuItem("Till menyn", this::titleMenu)));
+        setMenu("Askvinge has fallen", List.of(new MenuItem("Main menu", this::titleMenu)));
     }
 
     // ---- spel -------------------------------------------------------------
@@ -173,7 +173,7 @@ public final class GameFlow {
             session.sim.setPreviousInput(current);
         } catch (RuntimeException e) {
             titleMenu();
-            say("Det sparade spelet gick inte att läsa");
+            say("The saved game could not be read");
         }
     }
 
@@ -274,13 +274,13 @@ public final class GameFlow {
             } else if (e instanceof GameEvent.PickupRefused r) {
                 say(capital(r.reason()));
             } else if (e instanceof GameEvent.DropRefused) {
-                say("Här går den inte att ställa");
+                say("It cannot be put down here");
             } else if (e instanceof GameEvent.DoorLocked) {
-                say("Den går inte att öppna");
+                say("It will not open");
             } else if (e instanceof GameEvent.DoorOpened d && "key".equals(d.how())) {
-                say("Nyckeln passar. Dörren är öppen");
+                say("The key fits. The door is open");
             } else if (e instanceof GameEvent.WellUsed w) {
-                say(w.healed() > 0 ? "Vattnet ger kraften åter" : "Brunnen ger inte mer än så");
+                say(w.healed() > 0 ? "The water restores your strength" : "The well gives no more than that");
             } else if (e instanceof GameEvent.PlayerDied) {
                 deathTimer = DEATH_DELAY;
             } else if (e instanceof GameEvent.Won) {

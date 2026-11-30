@@ -1,6 +1,12 @@
 package org.entos.fairlight.render;
 
+import org.entos.fairlight.art.PixelArt;
+import org.entos.fairlight.core.geom.Bounds3D;
 import org.entos.fairlight.scene.Camera;
+import org.entos.fairlight.scene.DrawItem;
+import org.entos.fairlight.scene.Environment;
+import org.entos.fairlight.scene.EnvironmentBuilder;
+import org.entos.fairlight.scene.Noise;
 import org.entos.fairlight.scene.Projection;
 import org.entos.fairlight.scene.Scene;
 
@@ -9,33 +15,29 @@ import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferInt;
 
 /**
- * Ritar världen i fönstret som pixelkonst. Världen ritas först i en pixelram, där en pixel är
- * 2 x 2 bildpunkter i grundskala och rutnätet sitter fast i världen. Sedan förstoras pixelramen
- * till fönstret. Innehållet beror därför inte på zoom eller kamerans läge, och pixlarna glider aldrig.
+ * Draws the world in the window as pixel art. The world is first drawn in a pixel frame, where one pixel is
+ * 2 x 2 art pixels and the grid is fixed to the world. That frame gets shadows, light, weather and glow, and
+ * is then scaled up to the window. Content never depends on zoom or camera position, so pixels never crawl.
  */
 public final class FrameComposer {
-    /** Bildpunkter i grundskala per pixel. */
+    /** Art pixels per pixel. */
     public static final int TEXEL = 2;
-    /**
-     * Pixlar som ritas utanför det som syns. Linjer som skärs av pixelramens kant rastreras olika
-     * beroende på var kanten ligger, upp till ett tiotal pixlar in längs linjer med lutningen 2:1.
-     * Marginalen håller den skillnaden utanför fönstret.
-     */
-    public static final int MARGIN = 16;
-    /**
-     * Pixelramens hörn låses till ett rutnät med denna steglängd. Så länge kameran rör sig inom
-     * samma ruta ritas exakt samma pixlar.
-     */
-    public static final int GRID = 32;
+    /** Pixels drawn outside what is shown. */
+    public static final int MARGIN = 4;
+    /** The frame's corner is locked to a grid with this step. */
+    public static final int GRID = 16;
 
-    private BufferedImage texels, device;
+    private int[] color = new int[0], aux = new int[0];
+    private BufferedImage device;
     private final Upscaler upscaler = new Upscaler();
 
-    /** Senaste bildrutans pixelram: läge i rutnätet och storlek. Läses av tester och mätningar. */
+    /** The last frame: its place in the world grid and size, and how long each stage took. */
     public int originX, originY, texelW, texelH;
-    public long worldNanos, upscaleNanos;
+    public long worldNanos, lightNanos, upscaleNanos;
+    /** Particles and glow after the light. Tests that check the light alone turn this off. */
+    public boolean post = true;
 
-    public void draw(Graphics2D g, int winW, int winH, Scene scene, Camera cam, ItemPainter painter) {
+    public void draw(Graphics2D g, int winW, int winH, Scene scene, Camera cam, PixelArt art) {
         double p = winW / (double) Projection.VIEW_W * cam.zoom;
         double s = TEXEL * p;
         double cx = cam.cx + cam.ox, cy = cam.cy + cam.oy;
@@ -43,35 +45,241 @@ public final class FrameComposer {
         int ty0 = Math.floorDiv((int) Math.floor((cy - winH / (2 * p)) / TEXEL) - MARGIN, GRID) * GRID;
         int tx1 = (int) Math.ceil((cx + winW / (2 * p)) / TEXEL) + MARGIN, ty1 = (int) Math.ceil((cy + winH / (2 * p)) / TEXEL) + MARGIN;
         int tw = Math.floorDiv(tx1 - tx0 + GRID - 1, GRID) * GRID, th = Math.floorDiv(ty1 - ty0 + GRID - 1, GRID) * GRID;
-        long t0 = System.nanoTime();
-        renderTexels(scene, tx0, ty0, tw, th, painter);
-        long t1 = System.nanoTime();
+        double visTop = (cy - winH / (2 * p)) / TEXEL, visBottom = (cy + winH / (2 * p)) / TEXEL;
+        double visLeft = (cx - winW / (2 * p)) / TEXEL;
+        render(scene, tx0, ty0, tw, th, art, visTop, visBottom, visLeft);
+        long t2 = System.nanoTime();
         if (device == null || device.getWidth() != winW || device.getHeight() != winH) {
             device = new BufferedImage(winW, winH, BufferedImage.TYPE_INT_RGB);
         }
-        int[] src = ((DataBufferInt) texels.getRaster().getDataBuffer()).getData();
         int[] dst = ((DataBufferInt) device.getRaster().getDataBuffer()).getData();
         double offX = (TEXEL * (double) tx0 - cx) * p + winW / 2.0, offY = (TEXEL * (double) ty0 - cy) * p + winH / 2.0;
-        upscaler.scale(src, texels.getWidth(), tw, th, dst, winW, winH, offX, offY, s);
+        upscaler.scale(color, tw, tw, th, dst, winW, winH, offX, offY, s);
         g.drawImage(device, 0, 0, null);
-        worldNanos = t1 - t0;
-        upscaleNanos = System.nanoTime() - t1;
+        upscaleNanos = System.nanoTime() - t2;
     }
 
-    /** Ritar pixelramen med övre vänstra pixeln (tx0, ty0) i världens rutnät. */
-    public BufferedImage renderTexels(Scene scene, int tx0, int ty0, int tw, int th, ItemPainter painter) {
-        if (texels == null || texels.getWidth() < tw || texels.getHeight() < th) {
-            int cw = Math.max(tw, texels == null ? 0 : texels.getWidth()), ch = Math.max(th, texels == null ? 0 : texels.getHeight());
-            texels = new BufferedImage(cw, ch, BufferedImage.TYPE_INT_RGB);
+    /** The colours of the last frame, row by row with texelW pixels per row. */
+    public int[] colors() { return color; }
+
+    /** The aux words of the last frame. */
+    public int[] aux() { return aux; }
+
+    /** Draws the pixel frame with its top-left pixel at (tx0, ty0) in the world grid. */
+    public void render(Scene scene, int tx0, int ty0, int tw, int th, PixelArt art, double visTop, double visBottom, double visLeft) {
+        long t0 = System.nanoTime();
+        int n = tw * th;
+        if (color.length < n) {
+            color = new int[n];
+            aux = new int[n];
         }
-        Graphics2D gt = texels.createGraphics();
-        gt.setClip(0, 0, tw, th);
-        Renderer.drawAt(gt, scene, TEXEL * (double) tx0, TEXEL * (double) ty0, 1.0 / TEXEL, tw, th, painter);
-        gt.dispose();
         originX = tx0;
         originY = ty0;
         texelW = tw;
         texelH = th;
-        return texels;
+        if (scene.env == null) scene.env = EnvironmentBuilder.daylight(scene.tick);
+        sky(scene, tx0, ty0, tw, th, visTop, visBottom, visLeft);
+        TexelRaster r = new TexelRaster(color, aux, tw, tw, th, tx0, ty0);
+        for (int k = 0; k < scene.glimpses.size() && k < 6; k++) {
+            Scene.Glimpse gl = scene.glimpses.get(k);
+            byte[] hole = gl.view != null ? mask(hull(project(gl.view)), null, tx0, ty0, tw, th)
+                : mask(project(gl.front), project(gl.back), tx0, ty0, tw, th);
+            if (hole == null) continue;
+            r.slot = k + 1;
+            r.mask = gl.ground != null ? mask(hull(project(gl.ground)), null, tx0, ty0, tw, th) : hole;
+            if (r.mask != null) for (DrawItem it : gl.floors) item(r, it, gl.bounds, art);
+            r.mask = hole;
+            for (DrawItem it : gl.items) item(r, it, gl.bounds, art);
+        }
+        r.mask = null;
+        r.slot = 0;
+        for (DrawItem it : scene.floors) item(r, it, scene.bounds, art);
+        for (DrawItem it : scene.items) item(r, it, scene.bounds, art);
+        ShadowPass.apply(aux, tw, th, tx0, ty0, scene);
+        long t1 = System.nanoTime();
+        LightPass.apply(color, aux, tw, th, tx0, ty0, scene);
+        if (post) {
+            Particles.apply(color, aux, tw, th, tx0, ty0, scene, visTop, visBottom);
+            Bloom.apply(color, aux, tw, th);
+        }
+        worldNanos = t1 - t0;
+        lightNanos = System.nanoTime() - t1;
+    }
+
+    // ---- items -------------------------------------------------------------
+
+    private void item(TexelRaster r, DrawItem it, double[] bounds, PixelArt art) {
+        if (it.still()) {
+            String key = key(it, bounds);
+            Sprite sp = SpriteCache.get(key);
+            if (sp == null) {
+                sp = bake(it, bounds, art);
+                SpriteCache.put(key, sp);
+            }
+            r.blit(sp);
+            return;
+        }
+        r.extra = (it.flags() & DrawItem.PLAYER) != 0 ? TexelRaster.PLAYER : 0;
+        if (it.kind() == DrawItem.Kind.BODY) {
+            // moving figures stand on whole pixels: their foot lands on a pixel corner
+            Bounds3D b = it.box();
+            double sx = Projection.sx(b.centreX(), b.centreY()), sy = Projection.sy(b.centreX(), b.centreY(), b.minZ());
+            double dsx = Math.round(sx / TEXEL) * TEXEL - sx, dsy = Math.round(sy / TEXEL) * TEXEL - sy;
+            r.offX = (dsx / Projection.HALF_W + dsy / Projection.HALF_H) / 2;
+            r.offY = (dsy / Projection.HALF_H - dsx / Projection.HALF_W) / 2;
+        }
+        art.paint(r, it, bounds);
+        r.offX = 0;
+        r.offY = 0;
+        r.extra = 0;
+    }
+
+    static String key(DrawItem it, double[] bounds) {
+        Bounds3D b = it.box();
+        StringBuilder k = new StringBuilder(96).append(it.kind()).append('|').append(it.sprite()).append('|').append(it.state())
+            .append('|').append(PixelArt.frame(it)).append('|').append(it.facing()).append('|')
+            .append(Math.round(b.minX() * 64)).append(',').append(Math.round(b.minY() * 64)).append(',').append(Math.round(b.minZ() * 64))
+            .append(',').append(Math.round(b.maxX() * 64)).append(',').append(Math.round(b.maxY() * 64)).append(',')
+            .append(Math.round(b.maxZ() * 64));
+        if (it.kind() == DrawItem.Kind.FLOOR && bounds != null) {
+            for (double v : bounds) k.append('|').append(Math.round(v * 64));
+        }
+        return k.toString();
+    }
+
+    /** Draws a still item once into its own small picture. */
+    private static Sprite bake(DrawItem it, double[] bounds, PixelArt art) {
+        Bounds3D b = it.box();
+        int pad = 6, up = it.kind() == DrawItem.Kind.BODY ? 34 : 14;
+        int x0 = (int) Math.floor(Projection.sx(b.minX(), b.maxY()) / TEXEL) - pad;
+        int x1 = (int) Math.ceil(Projection.sx(b.maxX(), b.minY()) / TEXEL) + pad;
+        int y0 = (int) Math.floor(Projection.sy(b.minX(), b.minY(), b.maxZ()) / TEXEL) - up;
+        int y1 = (int) Math.ceil(Projection.sy(b.maxX(), b.maxY(), b.minZ()) / TEXEL) + pad;
+        int w = x1 - x0, h = y1 - y0;
+        int[] c = new int[w * h], a = new int[w * h];
+        TexelRaster r = new TexelRaster(c, a, w, w, h, x0, y0);
+        art.paint(r, it, bounds);
+        return new Sprite(x0, y0, w, h, c, a);
+    }
+
+    /** Pixels of the frame inside polygon f, and inside b too when given (a glimpse's opening). Null if none. */
+    private static byte[] mask(double[][] f, double[][] b, int ox, int oy, int w, int h) {
+        double minx = 1e9, miny = 1e9, maxx = -1e9, maxy = -1e9;
+        for (double[] p : f) {
+            minx = Math.min(minx, p[0]); maxx = Math.max(maxx, p[0]);
+            miny = Math.min(miny, p[1]); maxy = Math.max(maxy, p[1]);
+        }
+        int tx0 = Math.max(0, (int) Math.floor(minx / TEXEL) - ox), tx1 = Math.min(w - 1, (int) Math.ceil(maxx / TEXEL) - ox);
+        int ty0 = Math.max(0, (int) Math.floor(miny / TEXEL) - oy), ty1 = Math.min(h - 1, (int) Math.ceil(maxy / TEXEL) - oy);
+        if (tx0 > tx1 || ty0 > ty1) return null;
+        byte[] m = new byte[w * h];
+        boolean any = false;
+        for (int ty = ty0; ty <= ty1; ty++) {
+            double ay = TEXEL * (oy + ty) + 1;
+            for (int tx = tx0; tx <= tx1; tx++) {
+                double ax = TEXEL * (ox + tx) + 1;
+                if (inQuad(f, ax, ay) && (b == null || inQuad(b, ax, ay))) {
+                    m[ty * w + tx] = 1;
+                    any = true;
+                }
+            }
+        }
+        return any ? m : null;
+    }
+
+    private static double[][] project(double[][] q) {
+        double[][] out = new double[q.length][];
+        for (int i = 0; i < q.length; i++) out[i] = new double[] { Projection.sx(q[i][0], q[i][1]), Projection.sy(q[i][0], q[i][1], q[i][2]) };
+        return out;
+    }
+
+    /** Convex hull of screen points, in order around the edge. */
+    private static double[][] hull(double[][] pts) {
+        double[][] p = pts.clone();
+        java.util.Arrays.sort(p, (u, v) -> u[0] != v[0] ? Double.compare(u[0], v[0]) : Double.compare(u[1], v[1]));
+        double[][] h = new double[2 * p.length][];
+        int k = 0;
+        for (int pass = 0; pass < 2; pass++) {
+            int start = k;
+            for (int i = 0; i < p.length; i++) {
+                double[] q = p[pass == 0 ? i : p.length - 1 - i];
+                while (k >= start + 2 && cross(h[k - 2], h[k - 1], q) <= 0) k--;
+                h[k++] = q;
+            }
+            k--;
+        }
+        return java.util.Arrays.copyOf(h, Math.max(k, 0));
+    }
+
+    private static double cross(double[] o, double[] a, double[] b) {
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    }
+
+    private static boolean inQuad(double[][] q, double x, double y) {
+        boolean in = false;
+        for (int i = 0, j = q.length - 1; i < q.length; j = i++) {
+            if ((q[i][1] > y) != (q[j][1] > y) && x < (q[j][0] - q[i][0]) * (y - q[i][1]) / (q[j][1] - q[i][1]) + q[i][0]) in = !in;
+        }
+        return in;
+    }
+
+    // ---- sky ---------------------------------------------------------------
+
+    private static final double[] BAYER4 = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
+
+    /** Fills the frame with the sky outdoors, or darkness indoors. The sky follows the window, not the world. */
+    private void sky(Scene scene, int ox, int oy, int w, int h, double visTop, double visBottom, double visLeft) {
+        Environment env = scene.env;
+        int skyAux = TexelRaster.SKY_SLOT << TexelRaster.SLOT_SHIFT | TexelRaster.FLAT << TexelRaster.FACE_SHIFT | 1;
+        boolean out = scene.outdoors;
+        double span = Math.max(1, visBottom - visTop);
+        int camX = (int) Math.floor(visLeft), camY = (int) Math.floor(visTop);
+        long t = scene.tick;
+        // clouds are lit by the sky; in rain they turn darker than the sky behind them
+        float lit = (float) (1.5 - 0.7 * env.rain);
+        int cloudCol = LightPass.scale(env.rain > 0.3 ? 0x8a8e98 : 0xd0d4dc, env.skyLight[0] * lit + 0.15f, env.skyLight[1] * lit + 0.15f,
+            env.skyLight[2] * lit + 0.18f);
+        int[] band = new int[4];
+        for (int ty = 0; ty < h; ty++) {
+            int row = ty * w;
+            int sy = oy + ty - camY;
+            if (!out) {
+                java.util.Arrays.fill(color, row, row + w, 0x0b0a10);
+                java.util.Arrays.fill(aux, row, row + w, skyAux);
+                continue;
+            }
+            double v = Math.max(0, Math.min(1, (oy + ty - visTop) / span));
+            for (int k = 0; k < 4; k++) {
+                double d = (BAYER4[k | (sy & 3) << 2] + 0.5) / 16 - 0.5;
+                double vv = Math.max(0, Math.min(1, v + d * 0.06));
+                band[k] = EnvironmentBuilder.mixRgb(env.skyTop, env.skyBottom, Math.round(vv * 12) / 12.0);
+            }
+            boolean clouds = env.cloud > 0.04;
+            boolean stars = env.stars && v < 0.75;
+            for (int tx = 0; tx < w; tx++) {
+                int sx = ox + tx - camX;
+                int c = band[sx & 3];
+                if (stars) {
+                    long bx = Math.floorDiv(sx, 6), by = Math.floorDiv(sy, 6);
+                    if (Math.floorMod(sx, 6) == (int) (Noise.unit(bx, by, 602) * 6) && Math.floorMod(sy, 6) == (int) (Noise.unit(bx, by, 603) * 6)
+                        && Noise.unit(bx, by, 601) < 0.10) {
+                        c = Noise.unit(bx, by, t / 20) < 0.15 ? 0x8890b0 : 0xd8dcf0;
+                    }
+                }
+                if (clouds) {
+                    double cv = 0.65 * Noise.smooth2((sx + t * 0.03 * Math.abs(env.windX + 0.3)) / 22.0, sy / 8.0, 611)
+                        + 0.35 * Noise.smooth2(sx / 9.0, sy / 4.0, 612);
+                    double thr = 1 - env.cloud * 0.7;
+                    double d = (BAYER4[(sx & 3) | (sy & 3) << 2] + 0.5) / 16 - 0.5;
+                    if (cv > thr + d * 0.06) {
+                        // fair-weather clouds are lighter than the sky; rain clouds are darker
+                        int cc = env.rain > 0.3 ? EnvironmentBuilder.mixRgb(c, 0x1a1c24, 0.35) : EnvironmentBuilder.mixRgb(c, cloudCol, 0.8);
+                        c = EnvironmentBuilder.mixRgb(c, cc, Math.min(1, (cv - thr) * 5 + 0.35));
+                    }
+                }
+                color[row + tx] = c;
+                aux[row + tx] = skyAux;
+            }
+        }
     }
 }

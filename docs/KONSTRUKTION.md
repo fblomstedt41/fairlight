@@ -11,11 +11,11 @@ Beroenden går bara nedåt i tabellen. Ett test (`LayerRuleTest`) läser källfi
 | `app` | `Main`, `Game` (det körande programmet), `SelfTest` (provkörning i riktigt fönster), `GameWindow`, `GameLoop`, `KeyboardInput`, `EditorController`, `Problems` (fellogg) |
 | `editor` | `EditorState` (alla ändringar, utan fönster), `EditorView`, `EditorPanel` |
 | `audio` | `Synth`, `SoundBank`, `AudioDirector`, `JavaSoundSink`, `NullSink` |
-| `art` | `ArtPainter` (spelets bilder), `BoxPainter` (enkla lådor), `Palette` |
-| `render` | `Renderer`, `FrameComposer`, `IdPainter`, `BitmapFont`, `ui.Ui` |
+| `art` | `PixelArt` (all konst i spelet), `Materials` (färgskalor och ytor), `Icons` (bilder i inventory), `BoxPainter` och `Palette` (enkla lådor för testernas kontrollbilder) |
+| `render` | `FrameComposer` (bildrutan), `TexelRaster`, `SpriteCache`, `LightPass`, `ShadowPass`, `Particles`, `Bloom`, `Upscaler`, `Bands`, `BitmapFont`, `ui.Ui`. `Renderer` och `IdPainter` ritar testernas kontrollbilder |
 | `game` | `Session` (värld, regler, kamera), `GameFlow` (lägen och menyer) |
 | `io` | `LevelIO`, `SaveIO`, `ReplayIO`, `Json` |
-| `scene` | `Projection`, `SceneBuilder`, `DepthSorter`, `WallPresentation`, `CameraDirector` |
+| `scene` | `Projection`, `SceneBuilder`, `DepthSorter`, `WallPresentation`, `CameraDirector`, `Atmosphere` (ljus, skuggor och väder läggs till scenen), `LightBuilder`, `EnvironmentBuilder`, `Noise` |
 | `core.sim` | `Simulation`, `MoveResolver`, `Actions`, `Combat`, `Ai`, `Mechanisms`, `Membership`, `Los`, `Invariants` |
 | `core.level` | `LevelDef`, `LevelBuilder`, `WorldFactory`, `LevelValidator`, `BaseLevel`, `MiniLevel` |
 | `core.model`, `core.def`, `core.event`, `core.save`, `core.geom` | Världens delar, spelets tal, händelser, sparat läge, geometri |
@@ -54,14 +54,41 @@ Steget lämnar ut en lista händelser. Ljud, gränssnitt och tester läser samma
 - **Väggregeln:** kanterna med lägst X och Y ritas hela. Kanterna med högst X och Y ritas som sockel med dörrkarmar. Väggar längs X dras ut över hörnen och väggar längs Y kortas in, så att två väggar aldrig tränger in i varandra.
 - **Glimtar:** genom dörrar och fönster i bakre väggar ritas grannutrymmet, klippt till hålet och i mörkare färger.
 - **Kameran:** `CameraDirector` väljer zoom efter utrymmets typ och sänker den tills stora varelser ryms. Läge och zoom glider mot målet. Rumsbytet har ingen egen kod: när figuren byter utrymme flyttas bara målet.
-- **Pixelramen:** världen ritas först i en bild med låg upplösning där en pixel är 2 × 2 bildpunkter i grundskala, och rutnätet sitter fast i världen (`render/FrameComposer`). Sedan förstoras den till fönstret (`render/Upscaler`): varje bildpunkt får färgen av de pixlar den täcker, vägd efter andel, så pixlarna blir jämna även vid zoom som inte är ett heltal. Arbetet delas på flera trådar (`render/Bands`).
-- **Ramens kant:** ramen ritas 16 pixlar större än det som syns, och dess hörn låses till ett rutnät om 32 pixlar. Javas linjeritning ger något olika pixlar nära en kant beroende på var kanten ligger; inom samma ruta blir bilden därför exakt densamma, och över en rutgräns ändras bara ett fåtal pixlar. Den nya rastreringen i grafiklyftets fas 2 tar bort skillnaden helt.
+- **Pixelramen:** världen ritas först i en bild med låg upplösning där en pixel är 2 × 2 bildpunkter i grundskala, och rutnätet sitter fast i världen (`render/FrameComposer`). Sedan förstoras den till fönstret (`render/Upscaler`): varje bildpunkt får färgen av de pixlar den täcker, vägd efter andel, så pixlarna blir jämna även vid zoom som inte är ett heltal.
+- **Rastrering:** `render/TexelRaster` räknar ut exakt vilka pixlar varje lådsida täcker, med halvöppna gränser, utan Javas linjeritning. Samma läge ger därför samma pixlar var kameran än står, och ett test kräver att en förflyttning av kameran inte ändrar en enda pixel.
+- **Hjälpbufferten:** varje pixel bär, utöver färgen, ett tal med höjd, åt vilket håll ytan vetter, vilket utrymme den hör till (det egna, en glimt eller himlen), om den lyser själv, om den är figuren, materialklass, skuggans styrka och om den ligger i skydd mot drakelden. Ljus, skuggor och partiklar läser bara den bufferten.
+- **Material:** `art/Materials` ger varje yta en färgskala som drar mot blått i mörker och mot varmt i ljus, och färgen räknas ur pixelns läge i världen. Kvadersten, hällar, kullersten, plank, gräs, jord, bränd mark och aska upprepar sig därför aldrig. Figurer och saker målas i `art/PixelArt` med material i sina egna koordinater.
+- **Färdiga bilder:** stilla saker ritas en gång och sparas i `render/SpriteCache`, per slag, läge och bildruta i animationen. Figurer och rörliga saker ritas varje bildruta, i hela pixlar. Ett test kräver att bilden blir densamma med och utan förrådet.
 - **Fönstret:** varje bildruta ritas i en bild i minnet, och fönstret visar den senast färdiga. Spelslingan väntar alltså aldrig på skärmen. Ett tidigare sätt, att rita direkt i fönstrets skärmbuffert, gav på macOS frysningar på en hel sekund då och då.
 - **Effekter:** `Session` gör gnistor, damm och aska av stegets händelser och lägger dem sist i scenen. De påverkar inte spelet. Kameran skakar när draken slår i en sten.
 
+## Ljus, dygn och väder
+
+En bildruta byggs i den här ordningen:
+
+| Steg | Var | Innehåll |
+|---|---|---|
+| 1 | `scene/Atmosphere` | Scenen får tid på dygnet, väder, ljuskällor och skuggor, som ren data utan fönster |
+| 2 | `FrameComposer.sky` | Himmel med övertoning, stjärnor och moln, eller mörker inomhus |
+| 3 | `TexelRaster`, `PixelArt` | Glimtar, golv, väggar, saker och figurer, i djupordning |
+| 4 | `ShadowPass` | Skuggor under saker, från sol och måne, och skyddet bakom sten mot drakelden |
+| 5 | `LightPass` | Ljus per pixel: grundljus för utrymmet och ytans riktning, ljuskällor, markdimma och grässvaj |
+| 6 | `Particles` | Regn och stänk, aska, glöd, damm, gnistor och fåglar |
+| 7 | `Bloom` | Glöd kring eld, i kvarts upplösning |
+| 8 | `Upscaler` | Förstoring till fönstret |
+
+- **Klockan** räknas ur stegnumret och kartans `day` (`core/model/DaySettings`). Sparade spel och inspelningar får därför rätt tid utan egna fält. Grundkartan börjar klockan 15, och ett dygn tar 72 minuter.
+- **Grundljuset** kommer från `scene/EnvironmentBuilder`: en tabell över dygnet ger himmel, sol eller måne och deras riktning. Moln och regn dämpar det. Inomhus är grundljuset svagare och varmare.
+- **Ljuskällorna** kommer från `scene/LightBuilder`: facklor, väggfacklor, eldkorgar, ljus, lyktor, ässja, spis, drakeld längs eldkäglan, ljus genom dörrar och fönster från ljusare grannrum, och ett svagt sken kring figuren. Eld fladdrar efter stegnumret och lyser svagare i fullt dagsljus.
+- **Ljuset stannar i sitt utrymme.** En ljuskälla lyser bara på pixlar från samma utrymme, så eld i ett rum lyser aldrig på det som syns genom en öppning. Varje ruta om 16 × 16 pixlar räknar högst fyra ljus per utrymme.
+- **Skuggor:** en oval under varje sak hamnar bara på ytan den står på. Sol och måne kastar skuggor utomhus, långa i skymningen. Skyddet bakom sten mot drakelden ritas ur samma beräkning som reglerna använder (`core.sim.Los`).
+- **Väder per utrymme:** kartan anger `weather` (frö, andel regn, andel moln) och per utrymme `ambience`: `mist`, `ash`, `embers`, `dust` eller inget. Regn faller bara utomhus. Partiklarna har inget eget tillstånd; varje partikels läge räknas ur stegnumret, så allt blir lika vid omspelning.
+- **Mörkret är bara för ögat.** Reglerna och fiendernas syn påverkas inte av tid eller väder.
+- **Trådar:** ljuset och förstoringen kan delas på flera trådar (`render/Bands`, egenskapen `askvinge.threads`). En tråd är förvalt, eftersom fler trådar gav ojämnare tider per bildruta på macOS. Bilden blir densamma oavsett antal trådar.
+
 ## Kartor och sparning
 
-- En karta är en `LevelDef`, sparad som JSON med versionsnummer. Att läsa och skriva en karta ger samma text.
+- En karta är en `LevelDef`, sparad som JSON med versionsnummer. Att läsa och skriva en karta ger samma text. Version 2 lade till `day`, `weather` och `ambience`; äldre kartor lyfts automatiskt (`io/Migrations`).
 - Grundkartan skrivs i `BaseLevel` och följer med som `levels/askvinge.json`. Ett test kräver att filen och koden stämmer överens.
 - Ett sparat spel (`WorldSnapshot`) innehåller allt föränderligt. Det fasta läses från kartan.
 
@@ -74,3 +101,5 @@ Steget lämnar ut en lista händelser. Ljud, gränssnitt och tester läser samma
 | En lucka på 1,0 i trappan till klockkammaren | Trappan är hel | Ett hopp uppför en trappa gick inte ihop med hopphöjden |
 | Ringar i djupordningen löses genom att dela lådor | Ringar räknas och ska vara noll | Inga ringar uppstår sedan väggarna slutat tränga in i varandra i hörnen |
 | Murgångens bröstvärn 0,5 högt | 2,0 högt | Ett lågt bröstvärn gick att klättra över, ned i låsta rum |
+| Grafiklyftet: utrymmenas fasta lager ritas i förväg och kopieras in | Golv och väggar rastreras varje bildruta; bara stilla saker sparas som färdiga bilder | Den exakta rastreringen är snabb nog (hela bildrutan 2–5 ms), och utan förberedda lager kan djupordningen inte bli fel |
+| Grafiklyftet: fyra trådar | En tråd är förvald | Fler trådar gav enstaka bildrutor på 30–40 ms på macOS |

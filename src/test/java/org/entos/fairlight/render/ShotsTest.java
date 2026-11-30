@@ -18,7 +18,7 @@ class ShotsTest {
         Graphics2D g = img.createGraphics();
         BitmapFont.draw(g, "ABCDEFGHIJKLMNOPQRSTUVWXYZÅÄÖ 0123456789", 4, 4, 1, Color.WHITE);
         BitmapFont.draw(g, "abcdefghijklmnopqrstuvwxyzåäö .,:;!?-+=/()'\"%", 4, 16, 1, Color.WHITE);
-        BitmapFont.draw(g, "Askvinge är fallen: 25 kg", 4, 30, 2, Color.YELLOW);
+        BitmapFont.draw(g, "Askvinge has fallen: 25 kg", 4, 30, 2, Color.YELLOW);
         g.dispose();
         Golden.assertMatches("font", img);
     }
@@ -44,28 +44,12 @@ class ShotsTest {
         Golden.assertMatches("fixture_upper", Shots.picture(b.build()));
     }
 
-    private static java.awt.image.BufferedImage art(String space, java.util.function.Consumer<org.entos.fairlight.core.model.World> setup) {
-        org.entos.fairlight.core.model.World w = org.entos.fairlight.core.level.WorldFactory.build(
-            org.entos.fairlight.core.level.BaseLevel.def());
-        org.junit.jupiter.api.Assertions.assertTrue(GalleryTest.placePlayer(w, w.spaces.get(space)));
-        setup.accept(w);
-        return Shots.of(w, new org.entos.fairlight.art.ArtPainter(), 1).image();
-    }
-
-    /** Spelets riktiga bilder i tre utrymmen: gård, kök och fältet med draken vaken. */
+    /** The game's real art and light in three spaces at three hours, with fixed weather. */
     @Test
     void artInTheBaseLevel() {
-        Golden.assertMatches("art_yard", art("C", w -> { }));
-        Golden.assertMatches("art_kitchen", art("K", w -> { }));
-        Golden.assertMatches("art_field", art("FD", w -> {
-            org.entos.fairlight.core.model.Body d = w.byName("askvinge");
-            d.brain.state = org.entos.fairlight.core.model.Brain.State.FIRE;
-            d.brain.phase = 1;
-            w.player().x = 15;
-            w.player().y = 12;
-            d.brain.aimX = 15;
-            d.brain.aimY = 12;
-            w.bodies.get(d.brain.headId).z = 2;
-        }));
+        Golden.assertMatches("pixel_yard_12", GalleryTest.space("C", 12, false));
+        Golden.assertMatches("pixel_kitchen_19", GalleryTest.space("K", 19, false));
+        Golden.assertMatches("pixel_field_01", GalleryTest.space("FD", 1, false));
+        Golden.assertMatches("pixel_yard_rain", GalleryTest.space("C", 14, true));
     }
 }

@@ -44,6 +44,8 @@ public final class EditorState {
     public LevelValidator.Report report;
     public final Map<Integer, ThingDef> bodyIndex = new HashMap<>();
     public String status = "";
+    /** The hour of day the editor shows. */
+    public double previewHour = 13;
     private final Deque<String> undo = new ArrayDeque<>(), redo = new ArrayDeque<>();
     private int counter = 1;
 
@@ -51,7 +53,7 @@ public final class EditorState {
 
     public static LevelDef emptyLevel(String name) {
         LevelBuilder b = new LevelBuilder(name, name);
-        b.space("A", "Första rummet", SpaceKind.ROOM, 0, 0, 6, 6, 0, 2.25, "flagstone");
+        b.space("A", "First room", SpaceKind.ROOM, 0, 0, 6, 6, 0, 2.25, "flagstone");
         b.autoWalls();
         b.thing("player", 3, 3, 0);
         return b.def;
@@ -103,7 +105,7 @@ public final class EditorState {
             world = WorldFactory.build(def, new Rules(), bodyIndex);
         } catch (RuntimeException e) {
             world = null;
-            status = "Kartan går inte att bygga: " + e.getMessage();
+            status = "The level cannot be built: " + e.getMessage();
         }
         report = LevelValidator.check(def);
     }
@@ -164,7 +166,7 @@ public final class EditorState {
     public SpaceDef addSpace(double x0, double y0, double x1, double y1, double floorZ) {
         double minX = Math.min(x0, x1), minY = Math.min(y0, y1), maxX = Math.max(x0, x1), maxY = Math.max(y0, y1);
         if (maxX - minX < 2 || maxY - minY < 2) {
-            status = "Ett utrymme måste vara minst 2 gånger 2 rutor";
+            status = "A space must be at least 2 by 2 squares";
             return null;
         }
         SpaceKind kind = SpaceKind.valueOf(spaceKind);
@@ -173,17 +175,17 @@ public final class EditorState {
             boolean xy = minX < o.maxX - 1e-6 && o.minX < maxX - 1e-6 && minY < o.maxY - 1e-6 && o.minY < maxY - 1e-6;
             boolean z = floorZ - 0.25 < o.floorZ + o.height - 1e-6 && o.floorZ - 0.25 < floorZ + height - 1e-6;
             if (xy && z) {
-                status = "Utrymmet skulle överlappa " + o.name;
+                status = "The space would overlap " + o.name;
                 return null;
             }
         }
         remember();
-        SpaceDef s = new LevelBuilder(def).space(fresh("U", id -> def.space(id) != null), "Nytt utrymme", kind, minX, minY, maxX,
+        SpaceDef s = new LevelBuilder(def).space(fresh("U", id -> def.space(id) != null), "New space", kind, minX, minY, maxX,
             maxY, floorZ, height, defaultFloor(kind));
         int lost = rewall();
         spaceId = s.id;
         selected = s;
-        status = "Utrymmet " + s.id + " tillagt" + (lost > 0 ? ", " + lost + " öppningar föll bort" : "");
+        status = "Space " + s.id + " added" + (lost > 0 ? ", " + lost + " openings were lost" : "");
         rebuild();
         return s;
     }
@@ -191,7 +193,7 @@ public final class EditorState {
     public void deleteSpace(String id) {
         SpaceDef s = def.space(id);
         if (s == null || def.spaces.size() <= 1) {
-            status = "Kartan måste ha minst ett utrymme";
+            status = "The level must have at least one space";
             return;
         }
         remember();
@@ -201,7 +203,7 @@ public final class EditorState {
         rewall();
         if (id.equals(spaceId)) spaceId = def.spaces.get(0).id;
         selected = null;
-        status = "Utrymmet " + id + " borttaget";
+        status = "Space " + id + " removed";
         rebuild();
     }
 
@@ -224,7 +226,7 @@ public final class EditorState {
         SpaceDef s = space();
         if (s == null) return null;
         if (SpaceKind.valueOf(s.kind).outdoors) {
-            status = "Ett utrymme utan tak kan inte ha en våning ovanpå";
+            status = "A space without a roof cannot have a floor above";
             return null;
         }
         double floorZ = s.floorZ + s.height + org.entos.fairlight.core.model.Space.SLAB;
@@ -233,8 +235,8 @@ public final class EditorState {
         SpaceDef up = addSpace(s.minX, s.minY, s.maxX, s.maxY, floorZ);
         spaceKind = keep;
         if (up != null) {
-            up.name = s.name + ", övervåning";
-            status = "Ny våning " + up.id + " ovanpå " + s.id + ". Bygg en trappa upp dit från " + s.id;
+            up.name = s.name + ", upper floor";
+            status = "New floor " + up.id + " above " + s.id + ". Build stairs up to it from " + s.id;
         }
         return up;
     }
@@ -259,7 +261,7 @@ public final class EditorState {
         if (s == null) return false;
         double dxRaw = x1 - x0, dyRaw = y1 - y0;
         if (Math.hypot(dxRaw, dyRaw) < 0.5) {
-            status = "Dra i den riktning trappan ska gå uppåt";
+            status = "Drag in the direction the stairs should rise";
             return false;
         }
         int dx = Math.abs(dxRaw) >= Math.abs(dyRaw) ? (int) Math.signum(dxRaw) : 0;
@@ -271,7 +273,7 @@ public final class EditorState {
         else sx = Math.max(s.minX + inner + width / 2, Math.min(s.maxX - inner - width / 2, sx));
         SpaceDef up = above(s, sx + dx * 1.0, sy + dy * 1.0);
         if (up == null) {
-            status = "Det finns ingen våning ovanför. Lägg till en med Ny våning ovanpå";
+            status = "There is no floor above. Add one with New floor above";
             return false;
         }
         double rise = up.floorZ - s.floorZ;
@@ -279,11 +281,11 @@ public final class EditorState {
         double len = steps * run;
         double ex = sx + dx * len, ey = sy + dy * len;
         if (ex < s.minX + inner - 1e-6 || ex > s.maxX - inner + 1e-6 || ey < s.minY + inner - 1e-6 || ey > s.maxY - inner + 1e-6) {
-            status = "Trappan behöver " + steps + " steg, " + String.format("%.1f", len).replace('.', ',') + " rutor, och får inte plats";
+            status = "The stairs need " + steps + " steps, " + String.format(java.util.Locale.ROOT, "%.1f", len) + " squares, and do not fit";
             return false;
         }
         if (ex < up.minX || ex > up.maxX || ey < up.minY || ey > up.maxY) {
-            status = "Trappan slutar utanför våningen ovanför";
+            status = "The stairs end outside the floor above";
             return false;
         }
         remember();
@@ -296,7 +298,7 @@ public final class EditorState {
         double hy0 = dy != 0 ? sy + dy * a : sy - width / 2, hy1 = dy != 0 ? sy + dy * b : sy + width / 2;
         up.holes.add(new double[] { Math.min(hx0, hx1), Math.min(hy0, hy1), Math.max(hx0, hx1), Math.max(hy0, hy1) });
         selected = null;
-        status = "Trappa med " + steps + " steg upp till " + up.id + ". Ångra tar bort den";
+        status = "Stairs with " + steps + " steps up to " + up.id + ". Undo removes them";
         rebuild();
         return true;
     }
@@ -307,7 +309,7 @@ public final class EditorState {
         if (s == null || s.holes.isEmpty()) return;
         remember();
         s.holes.remove(s.holes.size() - 1);
-        status = "Golvhålet borttaget";
+        status = "Floor hole removed";
         rebuild();
     }
 
@@ -348,14 +350,14 @@ public final class EditorState {
                 t.faceY = 1;
             } else if (a != null && a.item() == org.entos.fairlight.core.model.Item.Type.KEY) {
                 t.name = fresh("key.", n -> def.thing(n) != null);
-                t.label = "Nyckel";
+                t.label = "Key";
             } else if (a != null && a.item() == org.entos.fairlight.core.model.Item.Type.SCROLL) {
-                t.name = fresh("rulle.", n -> def.thing(n) != null);
-                t.text = "Text saknas.";
+                t.name = fresh("scroll.", n -> def.thing(n) != null);
+                t.text = "No text yet.";
             }
         }
         selected = t;
-        status = Catalog.label(t.kind) + " utsatt";
+        status = Catalog.label(t.kind) + " placed";
         rebuild();
         return t;
     }
@@ -386,7 +388,7 @@ public final class EditorState {
         if (selected instanceof ThingDef t) {
             if ("player".equals(t.kind)) {
                 undo.pop();
-                status = "Startplatsen kan bara flyttas";
+                status = "The start position can only be moved";
                 return;
             }
             def.things.remove(t);
@@ -400,7 +402,7 @@ public final class EditorState {
             return;
         }
         selected = null;
-        status = "Borttaget";
+        status = "Removed";
         rebuild();
     }
 
@@ -453,19 +455,19 @@ public final class EditorState {
     public OpeningDef addOpening(double x, double y) {
         WallDef w = wallNear(x, y);
         if (w == null) {
-            status = "Klicka närmare en vägg";
+            status = "Click closer to a wall";
             return null;
         }
         double width = "OPEN_SIDE".equals(openingKind) ? 2.0 : 1.0;
         double c = snap((w.alongX ? x : y), 0.5);
         double from = c - width / 2, to = c + width / 2;
         if (from < w.from + 0.25 || to > w.to - 0.25) {
-            status = "Öppningen får inte plats i väggen";
+            status = "The opening does not fit in the wall";
             return null;
         }
         for (OpeningDef o : w.openings) {
             if (from < o.to + 0.25 && o.from < to + 0.25) {
-                status = "Det finns redan en öppning där";
+                status = "There is already an opening there";
                 return null;
             }
         }
@@ -488,7 +490,7 @@ public final class EditorState {
                 o.kind = "DOOR";
                 o.z1 = Math.min(1.5, w.height);
                 o.door = new LevelDef.DoorDef();
-                o.door.name = fresh("dörr", this::doorTaken);
+                o.door.name = fresh("door", this::doorTaken);
                 o.door.locked = "LOCKED".equals(openingKind);
             }
             default -> {
@@ -498,7 +500,7 @@ public final class EditorState {
         }
         w.openings.add(o);
         selected = o;
-        status = "Öppning utsatt" + (o.door != null ? ", dörren heter " + o.door.name : "");
+        status = "Opening placed" + (o.door != null ? ", the door is called " + o.door.name : "");
         rebuild();
         return o;
     }
@@ -536,11 +538,11 @@ public final class EditorState {
     public LevelDef.TriggerDef addTrigger(double x, double y, String door) {
         if (space() == null) return null;
         remember();
-        new LevelBuilder(def).trigger(fresh("mek", n -> def.triggers.stream().anyMatch(t -> n.equals(t.name))), triggerType,
+        new LevelBuilder(def).trigger(fresh("mech", n -> def.triggers.stream().anyMatch(t -> n.equals(t.name))), triggerType,
             snap(x, 0.5), snap(y, 0.5), space().floorZ, "BASKET".equals(triggerType) ? 15 : 40, door);
         LevelDef.TriggerDef t = def.triggers.get(def.triggers.size() - 1);
         selected = t;
-        status = "Mekanism utsatt";
+        status = "Mechanism placed";
         rebuild();
         return t;
     }
@@ -549,6 +551,24 @@ public final class EditorState {
         remember();
         t.door = door;
         t.needKg = needKg;
+        rebuild();
+    }
+
+    /** Sets the clock and the weather of the map. */
+    public void editDayAndWeather(double startHour, double realMinutesPerDay, Double fixedHour, double rain, double cloud) {
+        remember();
+        def.day.startHour = ((startHour % 24) + 24) % 24;
+        def.day.realMinutesPerDay = Math.max(1, realMinutesPerDay);
+        def.day.fixedHour = fixedHour;
+        def.weather.rain = Math.max(0, Math.min(1, rain));
+        def.weather.cloud = Math.max(0, Math.min(1, cloud));
+        rebuild();
+    }
+
+    /** Sets the atmosphere of a space: "mist", "ash", "embers", "dust" or null. */
+    public void setAmbience(SpaceDef s, String ambience) {
+        remember();
+        s.ambience = ambience == null || ambience.isBlank() || "none".equals(ambience) ? null : ambience;
         rebuild();
     }
 
@@ -564,7 +584,7 @@ public final class EditorState {
     /** Sant om kartan saknar fel i uppbyggnaden och därför går att provspela och spara. */
     public boolean playable() {
         if (world == null) return false;
-        for (String e : report.errors()) if (!e.contains("går inte att nå") && !e.contains("går aldrig att öppna")) return false;
+        for (String e : report.errors()) if (!e.contains("cannot be reached") && !e.contains("can never be opened")) return false;
         return true;
     }
 }

@@ -116,7 +116,7 @@ public final class WorldSnapshot {
     /** Lägger det sparade läget på en nybyggd värld från samma karta. */
     public void applyTo(World w) {
         if (bodies.size() != w.bodies.size()) {
-            throw new IllegalStateException("det sparade spelet passar inte kartan: " + bodies.size() + " saker mot "
+            throw new IllegalStateException("the saved game does not fit the level: " + bodies.size() + " things against "
                 + w.bodies.size());
         }
         w.tick = tick;
@@ -138,7 +138,7 @@ public final class WorldSnapshot {
         }
         for (BodyState o : bodies) {
             Body b = w.bodies.get(o.id);
-            if (b == null) throw new IllegalStateException("det sparade spelet nämner en sak som saknas: " + o.id);
+            if (b == null) throw new IllegalStateException("the saved game names a thing that is missing: " + o.id);
             b.x = o.x; b.y = o.y; b.z = o.z; b.vx = o.vx; b.vy = o.vy; b.vz = o.vz; b.airPeakZ = o.airPeakZ;
             b.grounded = o.grounded; b.alive = o.alive; b.supportId = o.supportId; b.heldBy = o.heldBy;
             b.spaceId = o.spaceId; b.surface = o.surface; b.facing = Dir8.valueOf(o.facing);

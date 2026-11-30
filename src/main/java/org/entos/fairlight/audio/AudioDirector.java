@@ -77,7 +77,7 @@ public final class AudioDirector {
         if (e instanceof GameEvent.Dragon d) return "rest".equals(d.what()) ? NONE : "dragon_" + d.what();
         if (e instanceof GameEvent.Won) return "music_win";
         if (e instanceof GameEvent.PlayerDied) return "music_gameover";
-        throw new IllegalArgumentException("händelsen saknar ljudregel: " + e.getClass().getSimpleName());
+        throw new IllegalArgumentException("the event has no sound rule: " + e.getClass().getSimpleName());
     }
 
     public static String ambienceFor(SpaceKind kind, String floor) {

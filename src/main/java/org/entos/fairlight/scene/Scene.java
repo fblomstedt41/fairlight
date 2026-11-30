@@ -9,13 +9,40 @@ public final class Scene {
     public static final class Glimpse {
         /** Hålets fyrhörning på väggens fram- och baksida, som {x, y, z} per hörn. */
         public double[][] front, back;
+        /**
+         * For an open side: the strip of the neighbour beyond the edge, as box corners {x, y, z}, and the ground of that
+         * strip. What is seen through the side is clipped to these instead of to the hole. Null for doors and windows.
+         */
+        public double[][] view, ground;
         public String spaceId;
         public final List<DrawItem> floors = new ArrayList<>();
         public final List<DrawItem> items = new ArrayList<>();
+        /** The neighbour's footprint and floor: {minX, minY, maxX, maxY, floorZ}. */
+        public double[] bounds;
+        public boolean outdoors;
+        public String kind;
+        public String ambience;
     }
 
     public String spaceId;
     public boolean outdoors;
+    /** Kind of the current space (a SpaceKind name). */
+    public String kind;
+    /** Atmosphere of the current space, or null. */
+    public String ambience;
+    /** The current space's footprint and floor: {minX, minY, maxX, maxY, floorZ}. */
+    public double[] bounds;
+    /** World tick the scene was built at. Animation and particles follow it. */
+    public long tick;
+    /** Light and sky at this moment; null draws the scene with plain daylight. */
+    public Environment env;
+    public final List<Light> lights = new ArrayList<>();
+    public final List<Shadow> shadows = new ArrayList<>();
+    /** Solid boxes in the current space that throw sun, moon and fire shadows on the floor. */
+    public final List<org.entos.fairlight.core.geom.Bounds3D> casters = new ArrayList<>();
+    /** Boxes at least waist high that stand between dragon fire and the ground; with the fire's origin. */
+    public final List<org.entos.fairlight.core.geom.Bounds3D> fireCasters = new ArrayList<>();
+    public double[] fireOrigin;
     public final List<Glimpse> glimpses = new ArrayList<>();
     public final List<DrawItem> floors = new ArrayList<>();
     /** Sorterade bakifrån och framåt. */

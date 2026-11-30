@@ -15,30 +15,35 @@ public final class BaseLevel {
         LevelBuilder b = new LevelBuilder("askvinge", "Askvinge");
 
         // ---- utrymmen ----
-        b.space("F1", "Gläntan", SpaceKind.FOREST, 11, 47, 19, 53, 0, 6, "grass");
-        b.space("F2", "Granstigen", SpaceKind.FOREST, 11, 39, 19, 47, 0, 6, "dirt");
-        b.space("F3", "Källdungen", SpaceKind.FOREST, 3, 39, 11, 47, 0, 6, "grass");
-        b.space("G", "Porthuset", SpaceKind.ROOM, 13, 35, 17, 39, 0, 2.25, "flagstone");
-        b.space("C", "Borggården", SpaceKind.COURTYARD, 9, 25, 21, 35, 0, 6, "cobble");
-        b.space("H", "Långsalen", SpaceKind.HALL, 4, 25, 9, 35, 0, 2.25, "plank");
-        b.space("K", "Köket", SpaceKind.ROOM, 21, 25, 26, 30, 0, 2.25, "flagstone");
-        b.space("CL", "Källaren", SpaceKind.LOW, 21, 25, 26, 33, -1.5, 1.25, "earth");
-        b.space("SM", "Smedjan", SpaceKind.ROOM, 21, 30, 26, 35, 0, 2.25, "flagstone");
-        b.space("CH", "Kapellet", SpaceKind.ROOM, 9, 20, 14, 25, 0, 2.25, "chapel");
-        b.space("P", "Portgången", SpaceKind.CORRIDOR, 14, 20, 16, 25, 0, 2.25, "flagstone");
-        b.space("AR", "Rustkammaren", SpaceKind.ROOM, 16, 20, 21, 25, 0, 2.25, "flagstone");
-        b.space("W0", "Klocktornet, botten", SpaceKind.TOWER, 4, 20, 9, 25, 0, 2.25, "flagstone");
-        b.space("W1", "Klocktornet, mellan", SpaceKind.TOWER, 4, 20, 9, 25, 2.5, 2.25, "plank")
+        b.space("F1", "The Glade", SpaceKind.FOREST, 11, 47, 19, 53, 0, 6, "grass");
+        b.space("F2", "Spruce Path", SpaceKind.FOREST, 11, 39, 19, 47, 0, 6, "dirt");
+        b.space("F3", "Spring Grove", SpaceKind.FOREST, 3, 39, 11, 47, 0, 6, "grass");
+        b.space("G", "Gatehouse", SpaceKind.ROOM, 13, 35, 17, 39, 0, 2.25, "flagstone");
+        b.space("C", "Courtyard", SpaceKind.COURTYARD, 9, 25, 21, 35, 0, 6, "cobble");
+        b.space("H", "Long Hall", SpaceKind.HALL, 4, 25, 9, 35, 0, 2.25, "plank");
+        b.space("K", "Kitchen", SpaceKind.ROOM, 21, 25, 26, 30, 0, 2.25, "flagstone");
+        b.space("CL", "Cellar", SpaceKind.LOW, 21, 25, 26, 33, -1.5, 1.25, "earth");
+        b.space("SM", "Smithy", SpaceKind.ROOM, 21, 30, 26, 35, 0, 2.25, "flagstone");
+        b.space("CH", "Chapel", SpaceKind.ROOM, 9, 20, 14, 25, 0, 2.25, "chapel");
+        b.space("P", "Gate Passage", SpaceKind.CORRIDOR, 14, 20, 16, 25, 0, 2.25, "flagstone");
+        b.space("AR", "Armoury", SpaceKind.ROOM, 16, 20, 21, 25, 0, 2.25, "flagstone");
+        b.space("W0", "Bell Tower, ground floor", SpaceKind.TOWER, 4, 20, 9, 25, 0, 2.25, "flagstone");
+        b.space("W1", "Bell Tower, middle floor", SpaceKind.TOWER, 4, 20, 9, 25, 2.5, 2.25, "plank")
             .holes.add(new double[] { 4.125, 20.125, 5.125, 22.8 });
-        b.space("W2", "Klockkammaren", SpaceKind.TOWER_TALL, 4, 20, 9, 25, 5.0, 4.0, "plank")
+        b.space("W2", "Bell Chamber", SpaceKind.TOWER_TALL, 4, 20, 9, 25, 5.0, 4.0, "plank")
             .holes.add(new double[] { 4.125, 23.875, 6.8, 24.875 });
-        b.space("WW", "Murgången", SpaceKind.WALLWALK, 9, 22, 21, 24, 2.5, 4, "flagstone");
-        b.space("E1", "Vakttornet, övre", SpaceKind.TOWER, 21, 20, 26, 25, 2.5, 2.25, "plank")
+        b.space("WW", "Wall Walk", SpaceKind.WALLWALK, 9, 22, 21, 24, 2.5, 4, "flagstone");
+        b.space("E1", "Watchtower, upper floor", SpaceKind.TOWER, 21, 20, 26, 25, 2.5, 2.25, "plank")
             .holes.add(new double[] { 22.0, 20.125, 24.5, 21.125 });
-        b.space("E0", "Vakttornet, botten", SpaceKind.TOWER, 21, 20, 26, 25, 0, 2.25, "flagstone");
-        b.space("F4", "Brända skogen", SpaceKind.FOREST, 10, 14, 20, 20, 0, 6, "burnt");
-        b.space("FD", "Askfältet", SpaceKind.FIELD, 4, 0, 26, 14, 0, 6, "ash");
+        b.space("E0", "Watchtower, ground floor", SpaceKind.TOWER, 21, 20, 26, 25, 0, 2.25, "flagstone");
+        b.space("F4", "Burnt Forest", SpaceKind.FOREST, 10, 14, 20, 20, 0, 6, "burnt");
+        b.space("FD", "Ash Field", SpaceKind.FIELD, 4, 0, 26, 14, 0, 6, "ash");
         b.autoWalls();
+        // atmosphere: ground mist in the forest, ash and embers over the burnt land, dust in the cellar
+        for (String id : new String[] { "F1", "F2", "F3" }) b.def.space(id).ambience = "mist";
+        b.def.space("F4").ambience = "embers";
+        b.def.space("FD").ambience = "ash";
+        b.def.space("CL").ambience = "dust";
 
         // ---- öppningar ----
         b.openSide("F1", "F2", 13, 17);
@@ -73,8 +78,8 @@ public final class BaseLevel {
         b.thing("player", 15, 51.5, 0);
         b.thing("stump", 15, 49.6, 0);
         b.thing("sword", 15, 49.6, 0.4);
-        b.scroll("S1", "Till den som finner detta: Askvinge har bränt åkrarna norr om Korpnäs. Borgens folk är borta, "
-            + "bara deras rustningar går kvar. Tag svärdet. Vägen till fältet går genom borgen.", 16.5, 50.5, 0);
+        b.scroll("S1", "To whoever finds this: Askvinge has burned the fields north of Korpnäs. The castle folk are gone, "
+            + "only their armour still walks. Take the sword. The way to the field goes through the castle.", 16.5, 50.5, 0);
         b.thing("bread", 13.5, 50.5, 0);
         b.thing("tree", 12, 48.5, 0);
         b.thing("tree", 18, 52, 0);
@@ -96,8 +101,8 @@ public final class BaseLevel {
         // ---- G Porthuset ----
         b.thing("barrel", 15, 37.7, 0);
         b.trigger("plate", "PLATE", 15, 36.5, 0, 40, "gate");
-        b.scroll("S2", "Gallret står öppet så länge golvhällen bär en mans tyngd. Går du ensam, låt något tungt "
-            + "stå kvar i ditt ställe.", 13.6, 38.4, 0);
+        b.scroll("S2", "The portcullis stays open as long as the floor plate bears a man's weight. If you walk alone, "
+            + "leave something heavy standing in your place.", 13.6, 38.4, 0);
 
         // ---- C Borggården ----
         b.thing("well", 15, 30, 0);
@@ -107,8 +112,8 @@ public final class BaseLevel {
         b.thing("bread", 0, 0, 0).carriedBy = "guard.c1";
         ThingDef line = b.enemy("guard.c2", "guard", 19, 26.5, 0, 0, 1);
         line.patrol = new double[] { 19, 26.5, 11, 26.5 };
-        b.scroll("S3", "Fältporten är låst på vaktherrens order. Nyckeln ligger i vakttornets bottenrum. Dörren dit är "
-            + "reglad inifrån. Enda vägen går över murgången.", 16.2, 25.8, 0);
+        b.scroll("S3", "The field gate is locked by the warden's order. The key lies in the bottom room of the watchtower. "
+            + "That door is bolted from the inside. The only way is over the wall walk.", 16.2, 25.8, 0);
 
         // ---- H Långsalen ----
         b.thing("longtable", 5.2, 30.5, 0);
@@ -119,10 +124,10 @@ public final class BaseLevel {
         b.thing("stool", 4.6, 34.2, 0);
         b.thing("stool", 7.0, 34.3, 0);
         b.enemy("captain", "captain", 6.5, 27, 0, 0, 1);
-        b.key("Rustnyckeln", "armoury", 0, 0, 0).carriedBy = "captain";
+        b.key("Armoury key", "armoury", 0, 0, 0).carriedBy = "captain";
         b.enemy("guard.h", "guard", 7.5, 32.5, 0, 1, 0);
-        b.scroll("S10", "Order: ingen lämnar borgen norrut. Den som askan tar ska stå kvar på sin post. Brunnen på "
-            + "gården ger kraften åter, men bara till hälften. Vaktherre Halvard.", 5.4, 30.5, 0.5);
+        b.scroll("S10", "Orders: no one leaves the castle to the north. Whoever the ash takes shall stay at his post. The well "
+            + "in the courtyard restores strength, but only by half. Warden Halvard.", 5.4, 30.5, 0.5);
         b.thing("bread", 5.4, 30.0, 0.5);
         b.thing("flask", 5.4, 31.0, 0.5);
 
@@ -133,8 +138,8 @@ public final class BaseLevel {
         b.thing("bread", 24.2, 28.6, 0.5);
         b.thing("bread", 24.9, 28.6, 0.5);
         b.thing("hearth", 23.5, 29.5, 0);
-        b.scroll("S4", "Kapellnyckeln hänger längst in i källaren, bakom faten. Vinfaten rubbar ingen, men ölfatet "
-            + "ger vika. Luckan ligger under mjöllådan.", 23.5, 27, 0);
+        b.scroll("S4", "The chapel key hangs at the far end of the cellar, behind the casks. No one shifts the wine tuns, "
+            + "but the ale barrel gives way. The hatch lies under the flour crate.", 23.5, 27, 0);
 
         // ---- CL Källaren ----
         b.stairs(21.625, 28.1, -1.5, 0, -1, 6, 0.45, 1.0);
@@ -144,7 +149,7 @@ public final class BaseLevel {
         b.thing("winetun", 24.455, 31, -1.5);
         b.thing("winetun", 25.425, 31, -1.5);
         b.thing("hook", 21.3, 32.6, -1.5);
-        b.key("Kapellnyckeln", "chapel", 21.3, 32.6, -0.9);
+        b.key("Chapel key", "chapel", 21.3, 32.6, -0.9);
         b.enemy("hound.cl1", "hound", 24.5, 26.5, -1.5, -1, 0);
         b.enemy("hound.cl2", "hound", 25, 29.3, -1.5, -1, 0);
         b.thing("flask", 25.4, 25.6, -1.5);
@@ -154,17 +159,17 @@ public final class BaseLevel {
         b.thing("forge", 25.2, 34.2, 0);
         b.thing("weight", 23, 34.3, 0);
         b.thing("bread", 22, 34.3, 0);
-        b.scroll("S7", "Jag göt tre tunga ting. Ett lod står här, ett bar klockaren upp i tornet, och tackan låste "
-            + "hövdingen in i rustkammaren. Nyckeln dit bär han själv.", 25.2, 31, 0);
+        b.scroll("S7", "I cast three heavy things. One weight stands here, the bell-ringer carried one up the tower, and "
+            + "the captain locked the ingot in the armoury. He carries that key himself.", 25.2, 31, 0);
 
         // ---- CH Kapellet ----
         b.thing("altar", 11.5, 20.8, 0);
         b.thing("niche", 9.4, 22.6, 0);
-        b.key("Tornnyckeln", "tower", 9.4, 22.6, 1.6);
+        b.key("Tower key", "tower", 9.4, 22.6, 1.6);
         b.thing("pew", 11.6, 22.6, 0);
         b.thing("pew", 11.6, 23.7, 0);
-        b.scroll("S5", "Tornnyckeln ligger i nischen, högre än någon når från golvet. Prästen brukade ställa sig på "
-            + "bänken.", 13, 24.2, 0);
+        b.scroll("S5", "The tower key lies in the niche, higher than anyone can reach from the floor. The priest used to "
+            + "stand on the pew.", 13, 24.2, 0);
 
         // ---- P Portgången ----
         b.thing("torch", 14.4, 22.5, 0);
@@ -182,15 +187,15 @@ public final class BaseLevel {
         b.enemy("guard.w0", "guard", 7, 22, 0, 0, 1);
         b.stairs(8.3, 24.375, 2.5, -1, 0, 10, 0.4, 1.0);
         b.trigger("basket", "BASKET", 8.3, 21.5, 2.5, 15, "walkgrille");
-        b.scroll("S6", "Korgen lyfter gallret till murgången. Femton kilo ska den bära: lod, tackor, pallar, vad som "
-            + "helst som väger.", 6.5, 21, 2.5);
+        b.scroll("S6", "The basket lifts the grille to the wall walk. It must carry fifteen kilos: weights, ingots, stools, "
+            + "anything with weight.", 6.5, 21, 2.5);
         b.thing("bread", 7.2, 20.6, 2.5);
         b.thing("bell", 6.5, 21.5, 5.0);
         b.enemy("guard.w2", "guard", 7.5, 22.8, 5.0, 0, 1);
         b.thing("weight", 8.4, 20.6, 5.0);
         b.thing("flask", 4.6, 20.6, 5.0);
-        b.scroll("S8", "Inget stål biter på Askvinges fjäll. Men när elden tar slut sänker den huvudet mot marken för "
-            + "att hämta andan. Hugg då, och bara då. Den som står bakom sten bränns inte.", 5.2, 22.2, 5.0);
+        b.scroll("S8", "No steel bites on the scales of Askvinge. But when its fire runs out it lowers its head to the "
+            + "ground to catch its breath. Strike then, and only then. Whoever stands behind stone is not burned.", 5.2, 22.2, 5.0);
 
         // ---- WW Murgången ----
         ThingDef walk = b.enemy("guard.ww", "guard", 15, 23, 2.5, -1, 0);
@@ -202,7 +207,7 @@ public final class BaseLevel {
             b.box("step", 24.5 - 0.4 * (i + 0.5), 20.625, 1.0, 0.4, 1.0, top - 1.0);
         }
         b.thing("table", 22, 23.5, 0);
-        b.key("Fältnyckeln", "fieldgate", 22, 23.5, 0.5);
+        b.key("Field gate key", "fieldgate", 22, 23.5, 0.5);
         b.enemy("guard.e0", "guard", 24, 22.5, 0, 0, 1);
         b.thing("crate", 23.4, 24.3, 0);
         b.thing("flask", 25.5, 20.5, 0);
@@ -214,8 +219,8 @@ public final class BaseLevel {
         b.enemy("hound.f4a", "hound", 13, 17, 0, 0, 1);
         b.enemy("hound.f4b", "hound", 17, 16.5, 0, 0, 1);
         b.thing("bread", 11.2, 19, 0);
-        b.scroll("S9", "Väck den inte förrän du är redo. Skjut ett stenblock nära dess nos medan den sover. När den "
-            + "rasar och rusar: ställ dig framför en rest sten och kliv undan i sista stund.", 18.8, 19.2, 0);
+        b.scroll("S9", "Do not wake it until you are ready. Push a stone block close to its snout while it sleeps. When it "
+            + "rages and charges: stand in front of a standing stone and step aside at the last moment.", 18.8, 19.2, 0);
 
         // ---- FD Askfältet ----
         b.named("askvinge", "dragon", 15, 6, 0);
@@ -225,6 +230,30 @@ public final class BaseLevel {
         b.thing("menhir", 22, 3, 0);
         b.thing("stoneblock", 12, 12, 0);
         b.thing("stoneblock", 18, 12, 0);
+        // ---- light: torches, braziers, candles (added last, so earlier things keep their numbers) ----
+        double wt = 1.25;
+        b.thing("walltorch", 13.8, 35.25, wt);
+        b.thing("walltorch", 16.2, 35.25, wt);
+        b.thing("walltorch", 4.25, 27.5, wt);
+        b.thing("walltorch", 4.25, 32.5, wt);
+        b.thing("walltorch", 22.5, 25.25, wt);
+        b.thing("walltorch", 23.0, 30.25, wt);
+        b.thing("walltorch", 19.5, 20.25, wt);
+        b.thing("walltorch", 7.5, 20.25, wt);
+        b.thing("walltorch", 6.0, 20.25, 2.5 + wt);
+        b.thing("walltorch", 8.3, 20.25, 5.0 + wt);
+        b.thing("walltorch", 25.2, 20.25, wt);
+        b.thing("walltorch", 25.2, 20.25, 2.5 + wt);
+        b.thing("walltorch", 12, 22.25, 2.5 + 1.1);
+        b.thing("walltorch", 18, 22.25, 2.5 + 1.1);
+        b.thing("brazier", 9.7, 34.3, 0);
+        b.thing("brazier", 20.3, 34.3, 0);
+        b.thing("brazier", 9.7, 25.7, 0);
+        b.thing("brazier", 20.3, 25.7, 0);
+        b.thing("candle", 11.0, 20.8, 0.6);
+        b.thing("candle", 12.0, 20.8, 0.6);
+        b.thing("candle", 25.425, 31, -0.6);
+        b.thing("candle", 21.645, 31, -0.6);
         b.def.winBody = "askvinge";
         return b.def;
     }

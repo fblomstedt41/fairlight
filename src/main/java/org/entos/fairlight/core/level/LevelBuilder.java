@@ -146,7 +146,7 @@ public final class LevelBuilder {
             String pair = w.id.substring(0, w.id.lastIndexOf('.'));
             if ((pair.equals(a + "|" + b) || pair.equals(b + "|" + a)) && w.from <= from + EPS && w.to >= to - EPS) return w;
         }
-        throw new IllegalArgumentException("ingen vägg mellan " + a + " och " + b + " täcker " + from + ".." + to);
+        throw new IllegalArgumentException("no wall between " + a + " and " + b + " covers " + from + ".." + to);
     }
 
     /** Ytterväggen på ett utrymmes kant (N, S, W eller E) som täcker sträckan. */
@@ -158,7 +158,7 @@ public final class LevelBuilder {
             if (w.alongX == alongX && Math.abs(w.at - at) < EPS && w.from <= from + EPS && w.to >= to - EPS
                 && w.id.startsWith(space + "|.")) return w;
         }
-        throw new IllegalArgumentException("ingen yttervägg " + side + " på " + space + " täcker " + from + ".." + to);
+        throw new IllegalArgumentException("no outer wall " + side + " on " + space + " covers " + from + ".." + to);
     }
 
     public OpeningDef open(WallDef w, String kind, double from, double to, double z0, double z1) {

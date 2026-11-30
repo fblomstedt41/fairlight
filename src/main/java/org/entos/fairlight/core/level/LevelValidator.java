@@ -44,16 +44,16 @@ public final class LevelValidator {
         try {
             world = WorldFactory.build(def);
         } catch (RuntimeException e) {
-            err.add("kartan går inte att bygga: " + e.getMessage());
+            err.add("the level cannot be built: " + e.getMessage());
             return new Report(err, warn, reach);
         }
-        for (String s : Invariants.check(world, new Rules())) err.add("startläget: " + s);
+        for (String s : Invariants.check(world, new Rules())) err.add("start state: " + s);
         for (Body b : world.bodies.values()) {
             if (!b.present()) continue;
             if (world.spaceAt(b.x, b.y, b.z + 0.01) == null && b.door == null) {
-                err.add(label(b) + " ligger utanför alla utrymmen vid " + b.x + ", " + b.y + ", " + b.z);
+                err.add(label(b) + " is outside every space at " + b.x + ", " + b.y + ", " + b.z);
             } else if (!b.fixed && !b.grounded) {
-                warn.add(label(b) + " svävar vid " + b.x + ", " + b.y + ", " + b.z);
+                warn.add(label(b) + " floats at " + b.x + ", " + b.y + ", " + b.z);
             }
         }
         closedEdges(def, world, err);
@@ -64,53 +64,53 @@ public final class LevelValidator {
     private static String label(Body b) { return b.kind + (b.name != null ? " (" + b.name + ")" : " #" + b.id); }
 
     private static void structure(LevelDef def, List<String> err, List<String> warn) {
-        if (def.version > LevelDef.VERSION) err.add("kartan är gjord för en nyare version: " + def.version);
+        if (def.version > LevelDef.VERSION) err.add("the level is made for a newer version: " + def.version);
         Set<String> ids = new HashSet<>();
         for (SpaceDef s : def.spaces) {
-            if (s.id == null || !ids.add("s:" + s.id)) err.add("utrymmets id saknas eller är upptaget: " + s.id);
+            if (s.id == null || !ids.add("s:" + s.id)) err.add("space id missing or taken: " + s.id);
             try {
                 SpaceKind.valueOf(s.kind);
             } catch (RuntimeException e) {
-                err.add("okänd typ av utrymme i " + s.id + ": " + s.kind);
+                err.add("unknown kind of space in " + s.id + ": " + s.kind);
             }
-            if (s.maxX - s.minX < 1 || s.maxY - s.minY < 1 || s.height < 1) err.add("utrymmet " + s.id + " är för litet");
+            if (s.maxX - s.minX < 1 || s.maxY - s.minY < 1 || s.height < 1) err.add("space " + s.id + " is too small");
         }
         for (int i = 0; i < def.spaces.size(); i++) {
             for (int j = i + 1; j < def.spaces.size(); j++) {
                 SpaceDef a = def.spaces.get(i), b = def.spaces.get(j);
                 boolean xy = a.minX < b.maxX - EPS && b.minX < a.maxX - EPS && a.minY < b.maxY - EPS && b.minY < a.maxY - EPS;
                 boolean z = a.floorZ - Space.SLAB < b.floorZ + b.height - EPS && b.floorZ - Space.SLAB < a.floorZ + a.height - EPS;
-                if (xy && z) err.add("utrymmena " + a.id + " och " + b.id + " överlappar");
+                if (xy && z) err.add("spaces " + a.id + " and " + b.id + " overlap");
             }
         }
         Set<String> doors = new HashSet<>();
         for (WallDef w : def.walls) {
-            if (w.id == null || !ids.add("w:" + w.id)) err.add("väggens id saknas eller är upptaget: " + w.id);
-            if (w.to - w.from < EPS || w.height < EPS) err.add("väggen " + w.id + " saknar utsträckning");
+            if (w.id == null || !ids.add("w:" + w.id)) err.add("wall id missing or taken: " + w.id);
+            if (w.to - w.from < EPS || w.height < EPS) err.add("wall " + w.id + " has no extent");
             boolean onEdge = false;
             for (SpaceDef s : def.spaces) {
                 double lo = w.alongX ? s.minX : s.minY, hi = w.alongX ? s.maxX : s.maxY;
                 double e1 = w.alongX ? s.minY : s.minX, e2 = w.alongX ? s.maxY : s.maxX;
                 if ((Math.abs(w.at - e1) < EPS || Math.abs(w.at - e2) < EPS) && w.from < hi - EPS && w.to > lo + EPS) onEdge = true;
             }
-            if (!onEdge) err.add("väggen " + w.id + " ligger inte på någon kant");
+            if (!onEdge) err.add("wall " + w.id + " is not on any edge");
             List<OpeningDef> ops = new ArrayList<>(w.openings);
             ops.sort((a, b) -> Double.compare(a.from, b.from));
             double last = w.from;
             for (OpeningDef o : ops) {
                 if (o.from < last - EPS || o.to > w.to + EPS || o.to - o.from < EPS) {
-                    err.add("öppning i " + w.id + " ligger utanför väggen eller över en annan: " + o.from + ".." + o.to);
+                    err.add("opening in " + w.id + " lies outside the wall or over another opening: " + o.from + ".." + o.to);
                 }
-                if (o.z0 < -EPS || o.z1 > w.height + EPS || o.z1 - o.z0 < EPS) err.add("öppning i " + w.id + " har fel höjd");
+                if (o.z0 < -EPS || o.z1 > w.height + EPS || o.z1 - o.z0 < EPS) err.add("opening in " + w.id + " has the wrong height");
                 if (o.door != null && (o.door.name == null || !doors.add(o.door.name))) {
-                    err.add("dörrens namn saknas eller är upptaget i " + w.id + ": " + (o.door == null ? null : o.door.name));
+                    err.add("door name missing or taken in " + w.id + ": " + (o.door == null ? null : o.door.name));
                 }
                 last = o.to;
             }
         }
         for (LevelDef.HatchDef h : def.hatches) {
-            if (h.name == null || !doors.add(h.name)) err.add("luckans namn saknas eller är upptaget: " + h.name);
-            if (def.space(h.space) == null) err.add("luckan " + h.name + " ligger i okänt utrymme " + h.space);
+            if (h.name == null || !doors.add(h.name)) err.add("hatch name missing or taken: " + h.name);
+            if (def.space(h.space) == null) err.add("hatch " + h.name + " is in unknown space " + h.space);
         }
         int players = 0;
         Set<String> names = new HashSet<>();
@@ -118,19 +118,19 @@ public final class LevelValidator {
             if ("player".equals(t.kind)) players++;
             boolean custom = t.sx > 0 && t.sy > 0 && t.sz > 0;
             if (!"player".equals(t.kind) && !"dragon".equals(t.kind) && Catalog.thing(t.kind) == null
-                && Catalog.enemy(t.kind) == null && !custom) err.add("okänd sak: " + t.kind);
-            if (t.name != null && !names.add(t.name)) err.add("namnet " + t.name + " används av flera saker");
+                && Catalog.enemy(t.kind) == null && !custom) err.add("unknown thing: " + t.kind);
+            if (t.name != null && !names.add(t.name)) err.add("the name " + t.name + " is used by several things");
         }
-        if (players != 1) err.add("kartan ska ha exakt en startplats, har " + players);
+        if (players != 1) err.add("the level must have exactly one start position, has " + players);
         for (ThingDef t : def.things) {
-            if (t.opens != null && !doors.contains(t.opens)) err.add("nyckeln " + t.name + " öppnar en dörr som inte finns: " + t.opens);
-            if (t.carriedBy != null && !names.contains(t.carriedBy)) err.add(t.kind + " bärs av någon som inte finns: " + t.carriedBy);
+            if (t.opens != null && !doors.contains(t.opens)) err.add("key " + t.name + " opens a door that does not exist: " + t.opens);
+            if (t.carriedBy != null && !names.contains(t.carriedBy)) err.add(t.kind + " is carried by someone who does not exist: " + t.carriedBy);
         }
         for (TriggerDef t : def.triggers) {
-            if (!doors.contains(t.door)) err.add("mekanismen " + t.name + " styr en dörr som inte finns: " + t.door);
+            if (!doors.contains(t.door)) err.add("mechanism " + t.name + " controls a door that does not exist: " + t.door);
         }
-        if (def.winBody != null && !names.contains(def.winBody)) err.add("målet " + def.winBody + " finns inte på kartan");
-        if (def.winBody == null) warn.add("kartan saknar mål");
+        if (def.winBody != null && !names.contains(def.winBody)) err.add("the goal " + def.winBody + " is not on the level");
+        if (def.winBody == null) warn.add("the level has no goal");
     }
 
     /** Varje kant ska vara stängd av en vägg eller leda till ett grannutrymme. */
@@ -150,7 +150,7 @@ public final class LevelValidator {
                     if (wall) continue;
                     double x = alongX ? t : at + out, y = alongX ? at + out : t;
                     if (world.spaceAt(x, y, s.floorZ + 0.05) == null) {
-                        err.add("utrymmet " + s.id + " är öppet mot tomma intet vid " + (alongX ? t + ", " + at : at + ", " + t));
+                        err.add("space " + s.id + " is open to the void at " + (alongX ? t + ", " + at : at + ", " + t));
                         break;
                     }
                 }
@@ -198,7 +198,7 @@ public final class LevelValidator {
         ThingDef start = def.player();
         String startSpace = spaceOf(world, start);
         if (startSpace == null) {
-            err.add("startplatsen ligger utanför alla utrymmen");
+            err.add("the start position is outside every space");
             return;
         }
         reach.add(startSpace);
@@ -254,14 +254,14 @@ public final class LevelValidator {
             }
         }
         for (SpaceDef s : def.spaces) {
-            if (!reach.contains(s.id)) err.add("utrymmet " + s.id + " (" + s.name + ") går inte att nå");
+            if (!reach.contains(s.id)) err.add("space " + s.id + " (" + s.name + ") cannot be reached");
         }
         for (ThingDef t : def.things) {
-            if (t.opens != null && !open.contains(t.opens)) err.add("dörren " + t.opens + " går aldrig att öppna");
+            if (t.opens != null && !open.contains(t.opens)) err.add("door " + t.opens + " can never be opened");
         }
         if (def.winBody != null && byName.containsKey(def.winBody)) {
             String ws = spaceOf(world, byName.get(def.winBody));
-            if (ws == null || !reach.contains(ws)) err.add("målet " + def.winBody + " går inte att nå");
+            if (ws == null || !reach.contains(ws)) err.add("the goal " + def.winBody + " cannot be reached");
         }
     }
 }

@@ -17,6 +17,8 @@ public final class Space {
     public double height;
     /** Golvets material, till exempel "plank". */
     public String floor;
+    /** Atmosphere in the space: "mist", "ash", "embers", "dust" or null for none. */
+    public String ambience;
     /** Hål i golvet som {minX, minY, maxX, maxY}. */
     public final List<double[]> floorHoles = new ArrayList<>();
 

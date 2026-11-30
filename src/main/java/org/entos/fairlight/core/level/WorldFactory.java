@@ -27,10 +27,19 @@ public final class WorldFactory {
         WorldBuilder b = new WorldBuilder(rules);
         b.world.name = def.name;
         b.world.winBody = def.winBody;
+        if (def.day != null) {
+            b.world.day = new org.entos.fairlight.core.model.DaySettings(def.day.startHour, def.day.realMinutesPerDay,
+                def.day.fixedHour == null ? Double.NaN : def.day.fixedHour);
+        }
+        if (def.weather != null) {
+            b.world.weather = new org.entos.fairlight.core.model.WeatherSettings(def.weather.seed, def.weather.rain,
+                def.weather.cloud);
+        }
         for (LevelDef.SpaceDef s : def.spaces) {
             Space sp = b.space(s.id, s.name, SpaceKind.valueOf(s.kind), s.minX, s.minY, s.maxX, s.maxY, s.floorZ,
                 s.height, s.floor);
             for (double[] h : s.holes) sp.floorHoles.add(h.clone());
+            sp.ambience = s.ambience;
         }
         for (LevelDef.WallDef w : def.walls) {
             b.wall(w.id, w.alongX, w.at, w.from, w.to, w.baseZ, w.height, w.material);

@@ -51,16 +51,16 @@ class LevelIOTest {
 
         LevelDef noBarrel = MiniLevel.def();
         noBarrel.things.removeIf(t -> "barrel".equals(t.kind));
-        assertTrue(LevelValidator.check(noBarrel).errors().stream().anyMatch(e -> e.contains("går inte att nå")),
+        assertTrue(LevelValidator.check(noBarrel).errors().stream().anyMatch(e -> e.contains("cannot be reached")),
             "utan tunna hålls gallret inte uppe");
 
         LevelDef hole = MiniLevel.def();
         hole.walls.removeIf(w -> w.id.startsWith("C|."));
-        assertTrue(LevelValidator.check(hole).errors().stream().anyMatch(e -> e.contains("tomma intet")));
+        assertTrue(LevelValidator.check(hole).errors().stream().anyMatch(e -> e.contains("the void")));
 
         LevelDef inWall = MiniLevel.def();
         inWall.player().x = 0.05;
-        assertTrue(LevelValidator.check(inWall).errors().stream().anyMatch(e -> e.contains("startläget")));
+        assertTrue(LevelValidator.check(inWall).errors().stream().anyMatch(e -> e.contains("start state")));
 
         LevelDef twoPlayers = MiniLevel.def();
         twoPlayers.things.add(twoPlayers.player());

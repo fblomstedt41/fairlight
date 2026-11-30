@@ -204,7 +204,7 @@ Fiender lämnar aldrig sitt utrymme, klättrar inte och knuffar inte. De läker 
 
 | Skärm | Innehåll |
 |---|---|
-| Meny | Nytt spel, Fortsätt, Ljud, Redigera, Avsluta |
+| Meny | New game, Continue, Sound, Level editor, Quit |
 | Paus | Fortsätt, Spara, Ljud, Till menyn |
 | Inventory | 5 platser med namn och vikt, summa mot 25 kg, nycklar med låsfärg, dagbok |
 | Under spel | Hälsomätare, vald plats, meddelandet "för tungt" |

@@ -28,12 +28,12 @@ final class Problems {
         if (!seen.add(key)) return;
         StringWriter sw = new StringWriter();
         t.printStackTrace(new PrintWriter(sw));
-        String text = LocalDateTime.now() + " fel i " + where + "\n" + sw + "\n";
+        String text = LocalDateTime.now() + " error in " + where + "\n" + sw + "\n";
         System.err.print(text);
         try {
             Path dir = SaveIO.defaultDir();
             Files.createDirectories(dir);
-            Files.writeString(dir.resolve("fel.log"), text, StandardCharsets.UTF_8, StandardOpenOption.CREATE,
+            Files.writeString(dir.resolve("errors.log"), text, StandardCharsets.UTF_8, StandardOpenOption.CREATE,
                 StandardOpenOption.APPEND);
         } catch (IOException ignored) {
             // utan loggfil finns felet ändå i standardfel

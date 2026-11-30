@@ -71,7 +71,7 @@ public final class GameWindow {
                 surface.requestFocusInWindow();
             });
         } catch (Exception e) {
-            throw new IllegalStateException("fönstret kunde inte visas", e);
+            throw new IllegalStateException("the window could not be shown", e);
         }
     }
 
