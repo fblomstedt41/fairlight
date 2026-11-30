@@ -337,6 +337,7 @@ final class SelfTest {
         ReplayIO.Replay r = ReplayIO.loadDemo();
         check(r != null, "the playthrough ships with the program");
         if (r == null) return;
+        game.replaySpaces.clear();
         game.playReplay(ReplayIO.unpack(r), 8);
         check(await(() -> flow.mode() == Mode.PLAY, 3000), "the playthrough starts");
         List<String> seen = new ArrayList<>();
@@ -353,7 +354,11 @@ final class SelfTest {
             Thread.sleep(20);
         }
         check(flow.mode() == Mode.WON, "the playthrough ends on the victory screen");
-        check(seen.size() >= 18, "the playthrough passed " + seen.size() + " spaces: " + String.join(" ", seen));
+        List<String> passed;
+        synchronized (game.replaySpaces) {
+            passed = new ArrayList<>(game.replaySpaces);
+        }
+        check(passed.size() >= 18, "the playthrough passed " + passed.size() + " spaces: " + String.join(" ", passed));
         shot("9-victory");
         tap(KeyEvent.VK_ENTER);
         check(await(() -> flow.mode() == Mode.TITLE, 3000), "the victory screen returns to the menu");

@@ -112,6 +112,7 @@ Z 0,0  +---------+---------+---+-------+---------+
 | Mjöllåda | 50 | 1: K | Knuffas bort från luckan |
 | Öltunna, ölfat | 60 | 2: G, CL | Håller plattan nere, öppnar alkoven |
 | Stenblock | 90 | 2: FD | Flyttbart skydd mot eld, stoppar drakens rusning |
+| Pyrande grop | – | 3: F4, 3: FD | Glöder och lyser i mörkret. Påverkar inte spelet |
 | Orubbligt | 150–2000 | Långbord, vinfat × 4, städ, altare, kärra, klocka, resta stenar, brunn | Hinder och skydd |
 
 - **Platser:** 5. Inventory visar sammanlagd vikt mot 25 kg, med ett märke vid 12,5.
@@ -148,10 +149,16 @@ Fiender lämnar aldrig sitt utrymme, klättrar inte och knuffar inte. De läker 
 
 - **Sover.** Huvudet ligger vid (15; 8,2). Draken vaknar när Tyra kommer inom 3,0 från huvudet eller hugger det.
 - **Kroppen är fast och osårbar.** Bara det sänkta huvudet tar skada.
-- **Skede 1, eld (hälsa 60–31).** Draken står still och upprepar: sikta 1,5 s, andas in 0,5 s med låst riktning, spruta eld 1,5 s (kägla 7 lång, 15 graders halvvinkel), vila 2,5 s med huvudet mot marken. Vilan ger tid för 3–4 hugg. Står Tyra bakom draken när vilan börjar sveper svansen.
-- **Skede 2, raseri (hälsa 30–0).** Draken reser sig och upprepar: vänd 1,0 s, huka 0,7 s med låst riktning, rusa rakt fram upp till 10 rutor. Träffar den en rest sten eller ett block blir den omtöcknad i 4 s och tar dubbel skada. Annars vilar den 1,5 s. Sedan en eldstöt.
+- **Skede 1, eld (hälsa 60–31).** Draken står still och upprepar: sikta 1,5 s, andas in 0,5 s med låst riktning, spruta eld 1,5 s (kägla 7 lång, 15 graders halvvinkel), vila 2,5 s med huvudet mot marken. Vilan ger tid för 3–4 hugg.
+- **Klo och svans (båda skedena).** Medan huvudet är uppe (sikta, andas in, spruta eld, vända):
+  - Den som står inom 2,0 framför kroppen, högst 1,4 åt sidan, får klon. Tassen lyfts i 0,7 s, sedan river klon: 3 skada och en knuff på 1,5.
+  - Den som står bakom kroppen inom 4,5 från dess mitt får svansen. Svansen spänns i 0,8 s, sedan sveper den: 3 skada och en knuff på 2,0.
+  - Slaget träffar bara den som står kvar när varningen är slut.
+  - Efter klon dröjer det 1,0 s innan nästa slag, efter svansen 1,5 s.
+  - Inga slag kommer när draken vilar, är omtöcknad eller sover.
+- **Skede 2, raseri (hälsa 30–0).** Draken reser sig och upprepar: vänd 1,0 s (riktningen bestäms efter halva vändningen och syns medan den vänder), huka 0,7 s med låst riktning, rusa rakt fram upp till 10 rutor. Träffar den en rest sten eller ett block blir den omtöcknad i 4 s och tar dubbel skada. Annars vilar den 1,5 s. Sedan en eldstöt.
 - **Död.** Draken faller ihop till aska, och segerskärmen visas efter 3 s.
-- **Så vinner man.** Ställ ett block cirka 3 rutor från huvudet innan draken väcks. Göm dig under elden och hugg under vilan. I skede 2: ställ dig framför en sten och kliv undan.
+- **Så vinner man.** Ställ ett block cirka 3 rutor från huvudet innan draken väcks. Göm dig under elden och hugg under vilan, och gå ur vägen för klon när vilan är slut. I skede 2: ställ dig framför en sten och kliv undan.
 
 ## Spelarens tal
 

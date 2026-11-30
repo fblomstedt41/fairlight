@@ -1,8 +1,8 @@
 # Testning
 
 ```
-mvn test              # 113 snabba tester
-mvn verify -Pfull     # 116 tester: även långa slumpkörningar och fartmätning
+mvn test              # 135 snabba tester
+mvn verify -Pfull     # 138 tester: även långa slumpkörningar och fartmätning
 ```
 
 Testerna ligger under `src/test/java/org/entos/fairlight/`. De kör spelet utan fönster.
@@ -11,7 +11,7 @@ Testerna ligger under `src/test/java/org/entos/fairlight/`. De kör spelet utan 
 
 | Slag | Var | Vad det prövar |
 |---|---|---|
-| Regler | `core/MoveTest`, `HandlingTest`, `CombatTest` | Gå, hoppa, landa, kliva upp, klättra, fallskada. Viktgränserna 10, 25 och 100 kg, knuffa, dra, dörrar, nycklar, regel, tryckplatta, korg. Hugg, vakter, hund, hövding och drakens båda skeden |
+| Regler | `core/MoveTest`, `HandlingTest`, `CombatTest` | Gå, hoppa, landa, kliva upp, klättra, fallskada. Viktgränserna 10, 25 och 100 kg, knuffa, dra, dörrar, nycklar, regel, tryckplatta, korg. Hugg, vakter, hund, hövding och drakens båda skeden. Drakens klo och svans: varningens längd, att den som springer undan klarar sig, inga slag när huvudet är nere, och att vändningen bestäms halvvägs |
 | Alltid sant | `testkit/Harness` med `core.sim.Invariants` | Kontrolleras efter varje steg i varje test: inget står inuti något fast, inga ogiltiga tal, hälsa inom gränserna, buret högst 25 kg, varje sak på ett ställe |
 | Slumpkörning | `core/FuzzTest` | Slumpade knapptryck med fast frö. Den långa körningen är 900 000 steg |
 | Kartor | `io/LevelIOTest`, `game/PlaythroughTest` | Kartfilen läses tillbaka oförändrad. Kartgranskningen godkänner grundkartan och hittar trasiga kartor |
@@ -21,12 +21,14 @@ Testerna ligger under `src/test/java/org/entos/fairlight/`. De kör spelet utan 
 | Bildens uppbyggnad | `render/StructureTest`, `scene/SceneTest` | Varje sak ritas i en egen färg. Figuren täcks aldrig av en främre vägg, glimtar håller sig inom sina hål, djupordningen har inga ringar |
 | Referensbilder | `render/ShotsTest`, `ScreensTest`, `editor/EditorViewTest` | Fasta scener och varje skärmläge jämförs bildpunkt för bildpunkt med sparade bilder. Gården klockan 12 och i regn, köket klockan 19 och fältet klockan 01 |
 | Pixelramen | `render/TexelFrameTest`, `UpscalerTest` | Att flytta kameran eller glida i zoom ändrar inte en enda pixel i världen. Bilden blir densamma med och utan förrådet av färdiga bilder. Förstoringen ger jämna pixlar |
-| Ljus och skugga | `render/LightingTest` | Figuren syns i varje utrymme mitt i natten under moln: tillräckligt ljus, och minst hälften av pixlarna i hennes kant skiljer sig tydligt från omgivningen. En fackla gör golvet en ruta bort minst dubbelt så ljust, och ljuset avtar. Ljus läcker inte till glimtar. En skugga på ett bord stannar på bordet. Skyddet mot drakelden täcker minst 95 % av den zon reglerna räknar som skyddad. Sparning i skymningen och antal trådar ändrar inte bilden |
+| Former | `render/SolidsTest` | Varje rund form hittar samma yta som en långsam sökning längs synlinjen. Tabellen med riktningar, grundljuset för varje riktning, och att delar av en figur möts lika oavsett ordning |
+| Elden | `render/FireTest` | Det som stoppar elden i bilden är exakt det som skyddar i reglerna, på ett rutnät av punkter |
+| Ljus och skugga | `render/LightingTest` | Figuren syns i varje utrymme mitt i natten under moln: tillräckligt ljus, och minst hälften av pixlarna i hennes kant skiljer sig tydligt från omgivningen. En fackla gör golvet en ruta bort minst dubbelt så ljust, och ljuset avtar. Ljus läcker inte till glimtar. En skugga på ett bord stannar på bordet. Skyddet mot drakelden täcker minst 95 % av den zon reglerna räknar som skyddad. Sparning i skymningen och antal trådar ändrar inte bilden. Marken i brända skogen och på askfältet är ljus och omväxlande nog att läsa mitt i natten under moln |
 | Ljud | `audio/AudioTest` | Varje händelse har ett ljud eller ett uttalat inget. Varje ljud är hörbart, klipper inte och blir lika varje gång |
 | Editor | `editor/EditorStateTest`, `EditorPanelTest` | En bana byggd steg för steg i editorn är giltig och går att vinna. Ett torn med trappa går att gå upp i. Ångra och gör om. Varje knapp, lista och fält i panelen |
 | Effekter | `game/EffectsTest` | Gnistor, damm och aska följer händelserna och försvinner av sig själva. Bilden skakar när draken slår i en sten |
 | Lager | `arch/LayerRuleTest` | Regler, scen och lägen använder inga fönsterbibliotek |
-| Fart | `game/PerfTest`, `render/LightCostProbeTest` | Ett simuleringssteg under 0,5 ms, en bildruta under 8 ms (median i det långsammaste utrymmet). Senast uppmätt: 0,13 ms och 5,3 ms på askfältet. Ljuset i värsta fall: 4,4 ms på en tråd |
+| Fart | `game/PerfTest`, `render/LightCostProbeTest` | Ett simuleringssteg under 0,5 ms, en bildruta under 8 ms (median i det långsammaste utrymmet). Mäter även draken vaken, draken som sprutar eld och vakter som går, på natten. Senast uppmätt: 0,12 ms och 5,1 ms med draken som sprutar eld. Ljuset i värsta fall: 4,4 ms på en tråd |
 
 ## Självtest i det riktiga fönstret
 
@@ -72,6 +74,9 @@ Varje testkörning skriver bilder till `target/gallery/`:
 - `space_<utrymme>_12.png`, `_19.png`, `_01.png`: varje utrymme i grundkartan mitt på dagen, i skymningen och på natten
 - `weather_C.png`, `weather_F2.png`: regn på borggården och morgondimma på granstigen
 - `things.png`: alla saker och figurer med namn och vikt
+- `figures.png`: Tyra, vakterna, hövdingen och hundarna i alla poser och åt alla håll
+- `dragon_poses.png`: drakens alla lägen, med klons och svansens varning och slag
+- `dragon_fire_day.png`, `dragon_fire_night.png`: elden som bryts mot en sten
 - `screen_*.png`: titel, spel och inventory
 
 ## Se spelet spelas

@@ -4,7 +4,7 @@ Ett isometriskt äventyrsspel i Java. Tyra, en kolares dotter, tar sig genom bor
 
 Spelet är ett eget verk. Karta, berättelse, figurer, bilder och ljud är gjorda för det här projektet, och alla bilder och ljud räknas fram av koden. Texterna i spelet är på engelska.
 
-Bilden är pixelkonst med ljus per pixel: facklor, eldkorgar och drakeld lyser och fladdrar, saker kastar skuggor, och tiden går från eftermiddag genom skymning till natt med måne och stjärnor. Utomhus regnar det ibland, dimma ligger i skogen och aska driver över fältet. Allt ritas i datorns minne utan grafikkort.
+Bilden är pixelkonst med ljus per pixel: facklor, eldkorgar och drakeld lyser och fladdrar, saker kastar skuggor, och tiden går från eftermiddag genom skymning till natt med måne och stjärnor. Utomhus regnar det ibland, dimma ligger i skogen och aska driver över fältet. Figurerna och draken är byggda av runda former och rör sig i egna rörelser åt åtta håll, och drakens eld bryts synligt mot stenar. Allt ritas i datorns minne utan grafikkort.
 
 ## Köra
 
@@ -51,7 +51,7 @@ Piltangenterna följer världens axlar: upp går uppåt höger på skärmen, hö
 - **Rummet är bilden.** Du ser utrymmet du står i. Går du över en kant glider bilden till nästa.
 - **Fiender stannar i sitt utrymme.** En dörr är en flyktväg.
 - **Bröd ger 5 i hälsa, dryck 8.** Brunnen på gården fyller alltid upp till 10.
-- **Draken tar bara skada när huvudet ligger mot marken.**
+- **Draken tar bara skada när huvudet ligger mot marken.** Medan huvudet är uppe slår den med klon mot den som står framför och med svansen mot den som står bakom. Varje slag varnar först: tassen lyfts eller svansen spänns.
 
 Hela innehållet, med karta, lås, föremål och tal, står i [docs/SPELINNEHALL.md](docs/SPELINNEHALL.md).
 
@@ -72,7 +72,7 @@ Efter en testkörning finns bilder av alla utrymmen klockan 12, 19 och 01, av re
 
 ## Vad som är prövat och inte
 
-Prövat genom automatiska tester (113 snabba, 116 med de långa; alla gröna vid senaste körning):
+Prövat genom automatiska tester (135 snabba, 138 med de långa; alla gröna vid senaste körning):
 
 - reglerna för rörelse, vikt, dörrar, mekanismer, strid och drake,
 - att hela spelet går att vinna från start till slut,

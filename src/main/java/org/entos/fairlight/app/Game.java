@@ -127,6 +127,9 @@ final class Game {
 
     void stop() { quit = true; }
 
+    /** Every space the player has stood in during a played recording, in order, step by step. */
+    final java.util.Set<String> replaySpaces = java.util.Collections.synchronizedSet(new java.util.LinkedHashSet<>());
+
     void close() {
         sink.close();
         window.close();
@@ -169,6 +172,7 @@ final class Game {
             for (int i = 0; i < replaySpeed && replaying() && flow.mode() == GameFlow.Mode.PLAY; i++) {
                 GameFlow.Mode before = flow.mode();
                 flow.replayStep(replay.get(replayAt++));
+                if (flow.session() != null) replaySpaces.add(flow.session().world.player().spaceId);
                 sounds(before);
             }
             // Esc avbryter inspelningen och lämnar över styrningen

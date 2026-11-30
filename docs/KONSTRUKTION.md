@@ -11,12 +11,12 @@ Beroenden går bara nedåt i tabellen. Ett test (`LayerRuleTest`) läser källfi
 | `app` | `Main`, `Game` (det körande programmet), `SelfTest` (provkörning i riktigt fönster), `GameWindow`, `GameLoop`, `KeyboardInput`, `EditorController`, `Problems` (fellogg) |
 | `editor` | `EditorState` (alla ändringar, utan fönster), `EditorView`, `EditorPanel` |
 | `audio` | `Synth`, `SoundBank`, `AudioDirector`, `JavaSoundSink`, `NullSink` |
-| `art` | `PixelArt` (all konst i spelet), `Materials` (färgskalor och ytor), `Icons` (bilder i inventory), `BoxPainter` och `Palette` (enkla lådor för testernas kontrollbilder) |
-| `render` | `FrameComposer` (bildrutan), `TexelRaster`, `SpriteCache`, `LightPass`, `ShadowPass`, `Particles`, `Bloom`, `Upscaler`, `Bands`, `BitmapFont`, `ui.Ui`. `Renderer` och `IdPainter` ritar testernas kontrollbilder |
+| `art` | `PixelArt` (saker, väggar och golv), `Figures` (människor och hundar), `DragonArt` (draken), `Rig` (en figurs egen ram), `Materials` (färgskalor och ytor), `Icons` (bilder i inventory), `BoxPainter` och `Palette` (enkla lådor för testernas kontrollbilder) |
+| `render` | `FrameComposer` (bildrutan), `TexelRaster`, `Solid` (runda och vridna former), `SpriteCache`, `FigureCache`, `LightPass`, `Outline`, `FireFx`, `ShadowPass`, `Particles`, `Bloom`, `Upscaler`, `Bands`, `BitmapFont`, `ui.Ui`. `Renderer` och `IdPainter` ritar testernas kontrollbilder |
 | `game` | `Session` (värld, regler, kamera), `GameFlow` (lägen och menyer) |
 | `io` | `LevelIO`, `SaveIO`, `ReplayIO`, `Json` |
-| `scene` | `Projection`, `SceneBuilder`, `DepthSorter`, `WallPresentation`, `CameraDirector`, `Atmosphere` (ljus, skuggor och väder läggs till scenen), `LightBuilder`, `EnvironmentBuilder`, `Noise` |
-| `core.sim` | `Simulation`, `MoveResolver`, `Actions`, `Combat`, `Ai`, `Mechanisms`, `Membership`, `Los`, `Invariants` |
+| `scene` | `Projection`, `SceneBuilder`, `DepthSorter`, `WallPresentation`, `CameraDirector`, `Atmosphere` (ljus, skuggor och väder läggs till scenen), `LightBuilder`, `EnvironmentBuilder`, `FireGeometry` (vad som stoppar drakelden), `Noise` |
+| `core.sim` | `Simulation`, `MoveResolver`, `Actions`, `Combat`, `Ai`, `DragonReach` (klons och svansens räckvidd), `Mechanisms`, `Membership`, `Los`, `Invariants` |
 | `core.level` | `LevelDef`, `LevelBuilder`, `WorldFactory`, `LevelValidator`, `BaseLevel`, `MiniLevel` |
 | `core.model`, `core.def`, `core.event`, `core.save`, `core.geom` | Världens delar, spelets tal, händelser, sparat läge, geometri |
 
@@ -58,7 +58,12 @@ Steget lämnar ut en lista händelser. Ljud, gränssnitt och tester läser samma
 - **Rastrering:** `render/TexelRaster` räknar ut exakt vilka pixlar varje lådsida täcker, med halvöppna gränser, utan Javas linjeritning. Samma läge ger därför samma pixlar var kameran än står, och ett test kräver att en förflyttning av kameran inte ändrar en enda pixel.
 - **Hjälpbufferten:** varje pixel bär, utöver färgen, ett tal med höjd, åt vilket håll ytan vetter, vilket utrymme den hör till (det egna, en glimt eller himlen), om den lyser själv, om den är figuren, materialklass, skuggans styrka och om den ligger i skydd mot drakelden. Ljus, skuggor och partiklar läser bara den bufferten.
 - **Material:** `art/Materials` ger varje yta en färgskala som drar mot blått i mörker och mot varmt i ljus, och färgen räknas ur pixelns läge i världen. Kvadersten, hällar, kullersten, plank, gräs, jord, bränd mark och aska upprepar sig därför aldrig. Figurer och saker målas i `art/PixelArt` med material i sina egna koordinater.
-- **Färdiga bilder:** stilla saker ritas en gång och sparas i `render/SpriteCache`, per slag, läge och bildruta i animationen. Figurer och rörliga saker ritas varje bildruta, i hela pixlar. Ett test kräver att bilden blir densamma med och utan förrådet.
+- **Runda former:** `render/Solid` har ellipsoid, rundad kon, cylinder, vriden låda och hinna. Varje pixel får formens närmaste punkt längs synlinjen och dess riktning, som ett index i en tabell med 64 riktningar i hjälpbufferten (bit 26–31). `LightPass` ljussätter sådana pixlar efter riktningen. Längs en pixels synlinje är höjden också djupet, så ett litet z-förråd per figur räcker för att runda delar ska möta varandra rätt, och saker som står i rummet ritas med ett djuptest mot bilden.
+- **Figurer:** människor och hundar byggs i `art/Figures` av runda former i figurens egen ram (`art/Rig`), åt åtta håll, och ställs i en pose per bildruta. Läget och bildrutan kommer från `SceneBuilder` som till exempel `walk:3`. Varje pose ritas en gång med foten i origo och sparas i `render/FigureCache`, och kopieras sedan in där figuren står.
+- **Draken:** `art/DragonArt` ritar hela draken som en bild: kropp, hals till huvudet, käke, svans, ben och vingar. Bilden ritas om i steg om tre steg och sparas däremellan. Siktet avrundas till fyra grader.
+- **Kontur och kantljus:** `render/Outline` ljusar figurers kanter mot sol eller måne och mörknar dem lite på dagen. Det som E påverkar får en guldkant.
+- **Drakelden:** `render/FireFx` ritar inandningens gnistor, strålen, lågorna på marken, sotet och röken, utan eget tillstånd, ur stegnumret. `scene/FireGeometry` avgör var elden stoppas, med samma regel som spelet (`core.sim.Los`); ett test kräver att de stämmer överens.
+- **Färdiga bilder:** stilla saker ritas en gång och sparas i `render/SpriteCache`, per slag, läge och bildruta i animationen. Ett test kräver att bilden blir densamma med och utan förråden.
 - **Fönstret:** varje bildruta ritas i en bild i minnet, och fönstret visar den senast färdiga. Spelslingan väntar alltså aldrig på skärmen. Ett tidigare sätt, att rita direkt i fönstrets skärmbuffert, gav på macOS frysningar på en hel sekund då och då.
 - **Effekter:** `Session` gör gnistor, damm och aska av stegets händelser och lägger dem sist i scenen. De påverkar inte spelet. Kameran skakar när draken slår i en sten.
 
@@ -69,10 +74,11 @@ En bildruta byggs i den här ordningen:
 | Steg | Var | Innehåll |
 |---|---|---|
 | 1 | `scene/Atmosphere` | Scenen får tid på dygnet, väder, ljuskällor och skuggor, som ren data utan fönster |
-| 2 | `FrameComposer.sky` | Himmel med övertoning, stjärnor och moln, eller mörker inomhus |
-| 3 | `TexelRaster`, `PixelArt` | Glimtar, golv, väggar, saker och figurer, i djupordning |
+| 2 | `TexelRaster`, `PixelArt` | Glimtar, golv, väggar, saker och figurer, i djupordning |
+| 3 | `FrameComposer.sky` | Himmel med övertoning, stjärnor och moln, eller mörker inomhus, där inget annat ritats |
 | 4 | `ShadowPass` | Skuggor under saker, från sol och måne, och skyddet bakom sten mot drakelden |
 | 5 | `LightPass` | Ljus per pixel: grundljus för utrymmet och ytans riktning, ljuskällor, markdimma och grässvaj |
+| 5b | `Outline`, `FireFx` | Figurers kanter, och drakens eld |
 | 6 | `Particles` | Regn och stänk, aska, glöd, damm, gnistor och fåglar |
 | 7 | `Bloom` | Glöd kring eld, i kvarts upplösning |
 | 8 | `Upscaler` | Förstoring till fönstret |
@@ -103,3 +109,4 @@ En bildruta byggs i den här ordningen:
 | Murgångens bröstvärn 0,5 högt | 2,0 högt | Ett lågt bröstvärn gick att klättra över, ned i låsta rum |
 | Grafiklyftet: utrymmenas fasta lager ritas i förväg och kopieras in | Golv och väggar rastreras varje bildruta; bara stilla saker sparas som färdiga bilder | Den exakta rastreringen är snabb nog (hela bildrutan 2–5 ms), och utan förberedda lager kan djupordningen inte bli fel |
 | Grafiklyftet: fyra trådar | En tråd är förvald | Fler trådar gav enstaka bildrutor på 30–40 ms på macOS |
+| Draken ritas om varje bildruta | Draken ritas om var tredje steg och siktet avrundas till fyra grader | Att rita om den varje steg kostade 2 ms och spräckte gränsen på 8 ms med eld; tjugo bilder i sekunden är vanligt för pixelkonst |
