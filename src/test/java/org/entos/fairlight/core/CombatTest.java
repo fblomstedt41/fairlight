@@ -235,6 +235,142 @@ class CombatTest {
         assertTrue(h.world.won);
         assertEquals(1, h.count(GameEvent.Won.class));
         assertTrue(h.all(GameEvent.Dragon.class).stream().anyMatch(e -> e.what().equals("rage")), "skede två ska ha nåtts");
+        assertTrue(h.all(GameEvent.Dragon.class).stream().anyMatch(e -> e.what().equals("claw_raise")), "the claw should have been raised");
         System.out.println("drakstrid: " + h.world.tick / 60 + " s, spelarens hälsa kvar " + p.actor.health);
+    }
+
+    // ---- the dragon's claw and tail ------------------------------------------
+
+    /** A field with the awake dragon facing south at (11, 5), its head up, and the player at x, y. */
+    private static Harness awake(double x, double y, Brain.State state) {
+        WorldBuilder b = field();
+        b.player(x, y, 0);
+        Body d = b.dragon("askvinge", 11, 5, 0);
+        Harness h = armed(b);
+        d.brain.phase = 1;
+        d.brain.state = state;
+        d.brain.subStep = 600;
+        return h;
+    }
+
+    private static Body dragonOf(Harness h) {
+        return h.world.bodies.values().stream().filter(b -> "dragon".equals(b.kind)).findFirst().orElseThrow();
+    }
+
+    private static long said(Harness h, String what) {
+        return h.all(GameEvent.Dragon.class).stream().filter(e -> e.what().equals(what)).count();
+    }
+
+    @Test
+    void theClawIsRaisedFirstAndHitsWhoStays() {
+        Harness h = awake(11, 8.2, Brain.State.AIM);
+        Body p = h.player();
+        h.idle(1);
+        assertEquals(1, said(h, "claw_raise"), "the paw goes up as soon as someone stands in front");
+        h.idle(41);
+        assertEquals(20, p.actor.health, "nothing happens while the paw is raised");
+        h.idle(1);
+        assertEquals(1, said(h, "claw"));
+        assertEquals(17, p.actor.health, "the claw lands after 42 ticks");
+        h.idle(8);
+        assertTrue(p.y > 8.9, "the blow throws the player back: " + p.y);
+    }
+
+    @Test
+    void whoRunsWhenThePawGoesUpIsNotHit() {
+        Harness h = awake(11, 8.2, Brain.State.AIM);
+        Body p = h.player();
+        h.idle(1);
+        assertEquals(1, said(h, "claw_raise"));
+        h.hold(32, Button.RIGHT, Button.RUN);
+        h.idle(15);
+        assertEquals(1, said(h, "claw"), "the claw still swings");
+        assertEquals(20, p.actor.health, "but hits only air");
+    }
+
+    @Test
+    void theTailCoilsThenSweepsWhoStandsBehind() {
+        Harness h = awake(11, 1.5, Brain.State.AIM);
+        Body p = h.player();
+        h.idle(1);
+        assertEquals(1, said(h, "tail_coil"));
+        h.idle(47);
+        assertEquals(20, p.actor.health);
+        h.idle(1);
+        assertEquals(1, said(h, "tail"));
+        assertEquals(17, p.actor.health, "the tail lands after 48 ticks");
+    }
+
+    @Test
+    void whoRunsFromTheTailIsNotHit() {
+        WorldBuilder b = field();
+        Body p = b.player(11, 5, 0);
+        Body d = b.dragon("askvinge", 11, 8, 0);
+        Harness h = armed(b);
+        d.brain.phase = 1;
+        d.brain.state = Brain.State.AIM;
+        h.idle(1);
+        assertEquals(1, said(h, "tail_coil"));
+        h.hold(40, Button.UP, Button.RUN);
+        h.idle(10);
+        assertEquals(1, said(h, "tail"));
+        assertEquals(20, p.actor.health);
+    }
+
+    @Test
+    void noBlowsWhileTheHeadIsDown() {
+        for (Brain.State state : new Brain.State[] { Brain.State.REST, Brain.State.STUNNED }) {
+            Harness h = awake(11, 8.2, state);
+            h.idle(100);
+            assertEquals(0, said(h, "claw_raise"), "no claw in " + state);
+            Harness behind = awake(11, 1.5, state);
+            behind.idle(100);
+            assertEquals(0, said(behind, "tail_coil"), "no tail in " + state);
+        }
+        WorldBuilder b = field();
+        b.player(11, 1.2, 0);
+        b.dragon("askvinge", 11, 5, 0);
+        Harness asleep = new Harness(b.build());
+        asleep.idle(200);
+        assertEquals(0, asleep.count(GameEvent.Dragon.class), "a sleeping dragon neither wakes nor strikes from behind");
+    }
+
+    @Test
+    void blowsDoNotDelayTheFire() {
+        Harness h = awake(11, 8.2, Brain.State.AIM);
+        Body d = dragonOf(h);
+        h.idle(89);
+        assertEquals(Brain.State.AIM, d.brain.state);
+        h.idle(1);
+        assertEquals(Brain.State.INHALE, d.brain.state, "the aim still ends after 90 ticks");
+    }
+
+    @Test
+    void theTurnIsDecidedHalfway() {
+        Harness h = awake(16, 5, Brain.State.TURN);
+        Body d = dragonOf(h);
+        d.brain.phase = 2;
+        h.idle(30);
+        assertEquals(1, d.brain.turnX, "the dragon has chosen to turn east");
+        assertEquals(1, d.brain.faceY, "but still faces south");
+        h.player().x = 4;
+        h.idle(30);
+        assertEquals(1, d.brain.faceX, "it turns the way it chose, though the player has moved");
+        assertEquals(0, d.brain.faceY);
+        assertEquals(Brain.State.CROUCH, d.brain.state);
+    }
+
+    @Test
+    void savingDuringAWindupGivesTheSameFight() {
+        Harness a = awake(11, 8.2, Brain.State.AIM);
+        a.idle(20);
+        org.entos.fairlight.core.save.WorldSnapshot snap = org.entos.fairlight.core.save.WorldSnapshot.take(a.world, 0);
+        Harness b = awake(11, 8.2, Brain.State.AIM);
+        snap.applyTo(b.world);
+        assertEquals(1, dragonOf(b).brain.limb, "the raised paw is saved");
+        a.idle(120);
+        b.idle(120);
+        assertEquals(org.entos.fairlight.core.save.WorldSnapshot.take(a.world, 0).fingerprint(),
+            org.entos.fairlight.core.save.WorldSnapshot.take(b.world, 0).fingerprint());
     }
 }

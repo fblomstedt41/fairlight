@@ -56,6 +56,7 @@ public final class WorldSnapshot {
         public boolean hasBrain;
         public String state;
         public int timer, patrolIndex, blocked, lostFor, phase, subStep, faceX, faceY, sidestep, afterRest, headSide, deathTimer;
+        public int limb, limbTimer, limbCool, turnX, turnY;
         public double aimX, aimY, chargeLeft, lastX, lastY;
         public boolean preferY, chargeHit;
     }
@@ -107,6 +108,7 @@ public final class WorldSnapshot {
                 o.sidestep = br.sidestep; o.afterRest = br.afterRest; o.headSide = br.headSide; o.deathTimer = br.deathTimer;
                 o.aimX = br.aimX; o.aimY = br.aimY; o.chargeLeft = br.chargeLeft; o.lastX = br.lastX; o.lastY = br.lastY;
                 o.preferY = br.preferY; o.chargeHit = br.chargeHit;
+                o.limb = br.limb; o.limbTimer = br.limbTimer; o.limbCool = br.limbCool; o.turnX = br.turnX; o.turnY = br.turnY;
             }
             s.bodies.add(o);
         }
@@ -163,6 +165,7 @@ public final class WorldSnapshot {
                 br.headSide = o.headSide; br.deathTimer = o.deathTimer; br.aimX = o.aimX; br.aimY = o.aimY;
                 br.chargeLeft = o.chargeLeft; br.lastX = o.lastX; br.lastY = o.lastY; br.preferY = o.preferY;
                 br.chargeHit = o.chargeHit;
+                br.limb = o.limb; br.limbTimer = o.limbTimer; br.limbCool = o.limbCool; br.turnX = o.turnX; br.turnY = o.turnY;
             }
         }
     }
@@ -179,7 +182,8 @@ public final class WorldSnapshot {
                 .append(Double.doubleToLongBits(o.vz)).append(',').append(o.alive).append(o.grounded).append(o.heldBy)
                 .append(',').append(o.spaceId).append(',').append(o.facing).append(',').append(o.open).append(o.locked)
                 .append(',').append(o.health).append(',').append(o.attackTick).append(',').append(o.invulnerable)
-                .append(',').append(o.state).append(',').append(o.timer).append(',').append(o.phase);
+                .append(',').append(o.state).append(',').append(o.timer).append(',').append(o.phase)
+                .append(',').append(o.limb).append(',').append(o.limbTimer).append(',').append(o.limbCool);
         }
         return sb.toString();
     }

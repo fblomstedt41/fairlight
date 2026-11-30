@@ -49,7 +49,7 @@ class AudioTest {
     @Test
     void everyVariantPointsAtAnExistingSound() {
         List<GameEvent> events = new ArrayList<>();
-        for (String what : List.of("wake", "inhale", "fire", "crouch", "charge", "thud", "stunned", "tail", "rage", "death")) {
+        for (String what : List.of("wake", "inhale", "fire", "crouch", "charge", "thud", "stunned", "tail", "tail_coil", "claw_raise", "claw", "rage", "death")) {
             events.add(new GameEvent.Dragon(what));
         }
         for (String how : List.of("key", "bolt", "mechanism", "hand")) events.add(new GameEvent.DoorOpened(1, how));

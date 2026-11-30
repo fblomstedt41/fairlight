@@ -72,6 +72,8 @@ public final class Session {
             switch (d.what()) {
                 case "thud", "stunned" -> director.shake(20, 5);
                 case "wake", "rage" -> director.shake(30, 3);
+                case "claw" -> director.shake(8, 2);
+                case "tail" -> director.shake(10, 3);
                 case "death" -> {
                     director.shake(45, 4);
                     for (Body b : world.bodies.values()) if ("dragon".equals(b.kind)) add("ash", b, 0.3, 90);

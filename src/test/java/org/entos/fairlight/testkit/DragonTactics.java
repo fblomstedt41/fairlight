@@ -4,6 +4,7 @@ import org.entos.fairlight.core.geom.Dir8;
 import org.entos.fairlight.core.model.Body;
 import org.entos.fairlight.core.model.Brain;
 import org.entos.fairlight.core.model.Space;
+import org.entos.fairlight.core.sim.DragonReach;
 import org.entos.fairlight.core.sim.Button;
 import org.entos.fairlight.core.sim.InputFrame;
 
@@ -44,6 +45,10 @@ public final class DragonTactics {
         boolean entered = br.state != last;
         last = br.state;
         Space s = h.world.spaces.get(d.spaceId);
+        if (dodgeLimbs(s)) {
+            hasTarget = false;
+            return;
+        }
         switch (br.state) {
             case SLEEP, REST, STUNNED -> strike();
             case INHALE -> {
@@ -73,9 +78,10 @@ public final class DragonTactics {
             }
             case AIM, TURN -> {
                 hasTarget = false;
-                // håll lagom avstånd framför draken
-                double fx = d.x + d.brain.faceX * 4.2, fy = d.y + d.brain.faceY * 4.2;
-                if (Math.hypot(p().x - fx, p().y - fy) > 1.0) step(fx, fy, false);
+                // håll lagom avstånd framför draken, utom räckhåll för klon
+                double[] at = world(4.6, 0);
+                if (!inside(at[0], at[1], s)) at = world(1.0, (sideOf() >= 0 ? 1 : -1) * 3.2);
+                if (Math.hypot(p().x - at[0], p().y - at[1]) > 0.3) step(at[0], at[1], false);
                 else h.step(InputFrame.NONE);
             }
             default -> h.step(InputFrame.NONE);
@@ -84,9 +90,50 @@ public final class DragonTactics {
 
     private void side(double px, double py, double dist, Space s) {
         double ax = p().x + px * dist, ay = p().y + py * dist, bx = p().x - px * dist, by = p().y - py * dist;
-        boolean aOk = inside(ax, ay, s) && !nearBody(ax, ay), bOk = inside(bx, by, s) && !nearBody(bx, by);
+        boolean aOk = inside(ax, ay, s) && !nearBody(ax, ay) && !inReach(ax, ay),
+            bOk = inside(bx, by, s) && !nearBody(bx, by) && !inReach(bx, by);
         if (aOk || !bOk) { tx = ax; ty = ay; } else { tx = bx; ty = by; }
         hasTarget = true;
+    }
+
+    /** The point u ahead of the dragon's middle and v to its left, in world coordinates. */
+    private double[] world(double u, double v) {
+        int fx = d.brain.faceX, fy = d.brain.faceY;
+        return new double[] { d.x + u * fx - v * fy, d.y + u * fy + v * fx };
+    }
+
+    private double ahead(double x, double y) { return (x - d.x) * d.brain.faceX + (y - d.y) * d.brain.faceY; }
+
+    private double sideOf() { return -(p().x - d.x) * d.brain.faceY + (p().y - d.y) * d.brain.faceX; }
+
+    /** True if a player standing at x, y would be within reach of the claw or the tail, with a little margin. */
+    private boolean inReach(double x, double y) {
+        double u = ahead(x, y), v = -(x - d.x) * d.brain.faceY + (y - d.y) * d.brain.faceX, half = p().sx / 2 + 0.15;
+        boolean claw = u + half > d.sx / 2 && u - half < d.sx / 2 + 2.0 && Math.abs(v) - half < 1.4;
+        boolean tail = u < -1.0 + 0.3 && Math.hypot(x - d.x, y - d.y) <= 3.0 + d.sx / 2 + 0.3;
+        return claw || tail;
+    }
+
+    /**
+     * While the dragon's head is up, its claw sweeps the ground in front and its tail the ground behind. Runs out of
+     * reach when standing there, sideways if it can, since that also leaves the line of the fire. True if it moved.
+     */
+    private boolean dodgeLimbs(Space s) {
+        if (!DragonReach.headUp(d.brain) || !inReach(p().x, p().y)) return false;
+        double u = ahead(p().x, p().y), v = sideOf(), sign = v >= 0 ? 1 : -1;
+        double[][] exits = u > 0
+            ? new double[][] { { u, sign * 2.2, 0 }, { u, -sign * 2.2, 0.4 }, { 4.1, v, 0.6 } }
+            : new double[][] { { -0.6, sign * 2.5, 0 }, { -0.6, -sign * 2.5, 0.4 }, { u * 5.3 / Math.max(0.5, Math.hypot(u, v)), v * 5.3 / Math.max(0.5, Math.hypot(u, v)), 0.2 } };
+        double best = Double.MAX_VALUE, bx = 0, by = 0;
+        for (double[] e : exits) {
+            double[] at = world(e[0], e[1]);
+            if (!inside(at[0], at[1], s) || nearBody(at[0], at[1])) continue;
+            double cost = Math.hypot(at[0] - p().x, at[1] - p().y) + e[2];
+            if (cost < best) { best = cost; bx = at[0]; by = at[1]; }
+        }
+        if (best == Double.MAX_VALUE) return false;
+        step(bx, by, true);
+        return true;
     }
 
     private boolean inside(double x, double y, Space s) {

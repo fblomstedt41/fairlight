@@ -238,7 +238,6 @@ final class Ai {
                     br.afterRest = 1;
                     placeHead(d, head, true);
                     sim.events.add(new GameEvent.Dragon("rest"));
-                    if (br.phase == 1 && pl) tail(d, p);
                 }
             }
             case REST -> {
@@ -251,14 +250,21 @@ final class Ai {
             }
             case TURN -> {
                 placeHead(d, head, false);
+                if (br.timer == Rules.ticks(Dragon.TURN_DECIDE) && pl) {
+                    // the new direction is chosen halfway, so the body can be seen turning towards it
+                    double dx = p.x - d.x, dy = p.y - d.y;
+                    if (Math.abs(dx) >= Math.abs(dy)) { br.turnX = (int) Math.signum(dx); br.turnY = 0; }
+                    else { br.turnX = 0; br.turnY = (int) Math.signum(dy); }
+                    if (br.turnX == 0 && br.turnY == 0) br.turnY = 1;
+                }
                 if (br.timer >= Rules.ticks(Dragon.TURN)) {
-                    if (pl) {
-                        double dx = p.x - d.x, dy = p.y - d.y;
-                        if (Math.abs(dx) >= Math.abs(dy)) { br.faceX = (int) Math.signum(dx); br.faceY = 0; }
-                        else { br.faceX = 0; br.faceY = (int) Math.signum(dy); }
-                        if (br.faceX == 0 && br.faceY == 0) br.faceY = 1;
+                    if (br.turnX != 0 || br.turnY != 0) {
+                        br.faceX = br.turnX;
+                        br.faceY = br.turnY;
                         d.facing = Dir8.of(br.faceX, br.faceY, d.facing);
                     }
+                    br.turnX = 0;
+                    br.turnY = 0;
                     br.headSide = 0;
                     to(br, State.CROUCH);
                     sim.events.add(new GameEvent.Dragon("crouch"));
@@ -278,6 +284,50 @@ final class Ai {
                 if (br.timer >= Rules.ticks(Dragon.STUN)) startBreath(br, p, pl);
             }
             default -> { }
+        }
+        if (br.state != State.DEAD) limbs(d, p, pl);
+    }
+
+    /**
+     * The claw and the tail. While the head is up, someone in front of the body draws a claw blow and someone
+     * behind it a tail blow. The paw or tail is drawn back first, and the blow lands only on whoever is still there.
+     */
+    private void limbs(Body d, Body p, boolean pl) {
+        Brain br = d.brain;
+        if (br.limbCool > 0) br.limbCool--;
+        if (!DragonReach.headUp(br)) {
+            br.limb = 0;
+            br.limbTimer = 0;
+            return;
+        }
+        if (br.limb == 0) {
+            if (br.limbCool > 0 || !pl) return;
+            if (DragonReach.inClaw(d, p)) {
+                br.limb = 1;
+                sim.events.add(new GameEvent.Dragon("claw_raise"));
+            } else if (DragonReach.inTail(d, p)) {
+                br.limb = 2;
+                sim.events.add(new GameEvent.Dragon("tail_coil"));
+            }
+            br.limbTimer = 0;
+            return;
+        }
+        br.limbTimer++;
+        boolean claw = br.limb == 1;
+        int windup = Rules.ticks(claw ? Dragon.CLAW_WINDUP : Dragon.TAIL_WINDUP);
+        int recover = Rules.ticks(claw ? Dragon.CLAW_RECOVER : Dragon.TAIL_RECOVER);
+        if (br.limbTimer == windup) {
+            sim.events.add(new GameEvent.Dragon(claw ? "claw" : "tail"));
+            if (pl && (claw ? DragonReach.inClaw(d, p) : DragonReach.inTail(d, p))) {
+                int dmg = claw ? Dragon.CLAW_DAMAGE : Dragon.TAIL_DAMAGE;
+                if (sim.hurt(p, dmg, claw ? "claw" : "tail") > 0) sim.events.add(new GameEvent.Hit(d.id, p.id, dmg, "player"));
+                sim.knockBack(p, d.x, d.y, claw ? Dragon.CLAW_PUSH : Dragon.TAIL_PUSH);
+            }
+        }
+        if (br.limbTimer >= windup + recover) {
+            br.limb = 0;
+            br.limbTimer = 0;
+            br.limbCool = Rules.ticks(claw ? Dragon.CLAW_COOLDOWN : Dragon.TAIL_COOLDOWN);
         }
     }
 
@@ -364,19 +414,6 @@ final class Ai {
         if (!Los.clear(world, ox, oy, z, p.x, p.y, p.z + 0.5)) return;
         if (sim.hurt(p, Dragon.FIRE_DAMAGE, "fire") > 0) {
             sim.events.add(new GameEvent.Hit(d.id, p.id, Dragon.FIRE_DAMAGE, "player"));
-        }
-    }
-
-    private void tail(Body d, Body p) {
-        Brain br = d.brain;
-        double dx = p.x - d.x, dy = p.y - d.y;
-        boolean behind = dx * br.faceX + dy * br.faceY < 0;
-        if (behind && Math.sqrt(dx * dx + dy * dy) <= Dragon.TAIL_RADIUS + d.sx / 2) {
-            sim.events.add(new GameEvent.Dragon("tail"));
-            if (sim.hurt(p, Dragon.TAIL_DAMAGE, "tail") > 0) {
-                sim.events.add(new GameEvent.Hit(d.id, p.id, Dragon.TAIL_DAMAGE, "player"));
-                sim.knockBack(p, d.x, d.y, 2.0);
-            }
         }
     }
 

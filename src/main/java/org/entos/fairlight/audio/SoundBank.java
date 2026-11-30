@@ -60,6 +60,9 @@ public final class SoundBank {
         put("dragon_thud", Seg.noise(260, 0.7, 0.8), Seg.tone(Wave.SINE, 70, 40, 240, 0.5));
         put("dragon_stunned", Seg.noise(200, 0.7, 0.6), Seg.tone(Wave.SAW, 120, 60, 700, 0.4));
         put("dragon_tail", Seg.noise(260, 0.45, 0.3));
+        put("dragon_tail_coil", new Seg(Wave.NOISE, 0, 0, 420, 0.22, 300, 80, 0.25), Seg.tone(Wave.SAW, 55, 75, 300, 0.3));
+        put("dragon_claw_raise", Seg.tone(Wave.SAW, 70, 110, 380, 0.4), new Seg(Wave.NOISE, 0, 0, 200, 0.18, 120, 60, 0.4));
+        put("dragon_claw", Seg.noise(90, 0.6, 0.85), Seg.tone(Wave.SAW, 160, 60, 220, 0.4));
         put("dragon_rage", Seg.tone(Wave.SAW, 90, 200, 400, 0.55), Seg.tone(Wave.SAW, 200, 80, 700, 0.55));
         put("dragon_death", Seg.tone(Wave.SAW, 180, 40, 1600, 0.5), Seg.noise(600, 0.3, 0.9));
         // musik

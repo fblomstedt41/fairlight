@@ -37,6 +37,14 @@ public final class Brain {
     public int afterRest;
     /** Steg kvar tills segern räknas efter drakens död. */
     public int deathTimer = -1;
+    /** The dragon's claw or tail blow, beside its main state: 0 none, 1 claw, 2 tail. */
+    public int limb;
+    /** Ticks into the blow; the blow lands when the windup is over. */
+    public int limbTimer;
+    /** Ticks before the next blow may start. */
+    public int limbCool;
+    /** The direction a turning dragon has chosen halfway through the turn; 0, 0 while undecided. */
+    public int turnX, turnY;
 
     public Brain(double homeX, double homeY) {
         this.homeX = homeX;

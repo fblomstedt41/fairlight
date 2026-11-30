@@ -125,6 +125,15 @@ public final class Catalog {
         public static final double CHARGE_SPEED = 7, CHARGE_LENGTH = 10, TAIL_RADIUS = 3;
         public static final double BLOCK_SLIDE = 2.0, COVER_HEIGHT = 1.0;
         public static final int PHASE_TWO_AT = 30;
+        /** The claw reaches this far in front of the body, this far to each side, and this high. */
+        public static final double CLAW_REACH = 2.0, CLAW_HALF_WIDTH = 1.4, CLAW_HEIGHT = 1.5;
+        public static final double CLAW_WINDUP = 0.7, CLAW_RECOVER = 0.4, CLAW_COOLDOWN = 1.0, CLAW_PUSH = 1.5;
+        public static final int CLAW_DAMAGE = 3;
+        /** The tail sweeps whoever stands behind the body's middle by more than this, within TAIL_RADIUS of its side. */
+        public static final double TAIL_BEHIND = 1.0;
+        public static final double TAIL_WINDUP = 0.8, TAIL_RECOVER = 0.5, TAIL_COOLDOWN = 1.5, TAIL_PUSH = 2.0;
+        /** A turning dragon chooses its new direction this far into the turn, so the turn can be seen. */
+        public static final double TURN_DECIDE = 0.5;
         public static final double DEATH = 3.0;
 
         private Dragon() { }
