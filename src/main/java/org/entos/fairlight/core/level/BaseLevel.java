@@ -254,6 +254,13 @@ public final class BaseLevel {
         b.thing("candle", 12.0, 20.8, 0.6);
         b.thing("candle", 25.425, 31, -0.6);
         b.thing("candle", 21.645, 31, -0.6);
+        // smouldering pits in the burnt forest and on the ash field, warm light in the dark
+        b.thing("embers", 14.6, 15.4, 0);
+        b.thing("embers", 12.4, 18.6, 0);
+        b.thing("embers", 18.9, 16.6, 0);
+        b.thing("embers", 6.5, 11.5, 0);
+        b.thing("embers", 23.5, 11.8, 0);
+        b.thing("embers", 15.2, 1.6, 0);
         b.def.winBody = "askvinge";
         return b.def;
     }

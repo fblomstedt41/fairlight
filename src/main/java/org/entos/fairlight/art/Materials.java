@@ -21,7 +21,7 @@ public final class Materials {
     static final int[] PLANK = { 0x2a190f, 0x3e2717, 0x553620, 0x6c462a, 0x845735, 0x9b6941, 0xb07c4f };
     static final int[] GRASS = { 0x182c1e, 0x213f28, 0x2c532f, 0x3a6733, 0x4c7c39, 0x629342, 0x7aa84d, 0x96bd5c };
     static final int[] DIRT = { 0x2c2119, 0x3e2f23, 0x523f2e, 0x665039, 0x7b6246, 0x8f7454 };
-    static final int[] BURNT = { 0x141110, 0x1e1917, 0x29221f, 0x342b26, 0x41362f, 0x4f4239 };
+    static final int[] BURNT = { 0x1c1816, 0x28221f, 0x352e2a, 0x433a35, 0x544942, 0x675a51 };
     static final int[] ASH = { 0x3a3735, 0x4d4946, 0x625d59, 0x77716c, 0x8c8580, 0xa19993, 0xb3aba4 };
     static final int[] EARTH = { 0x201914, 0x2d231b, 0x3b2e23, 0x4a3a2c, 0x5a4836 };
     static final int[] CHAPEL_LIGHT = { 0x66625f, 0x7b7672, 0x908a84, 0xa49e96, 0xb6afa6 };
@@ -51,7 +51,7 @@ public final class Materials {
     static final int[] STRAW = { 0x50391a, 0x705124, 0x926b31, 0xb28944, 0xcca65c };
     static final int[] FOLIAGE = { 0x0b1c15, 0x11291c, 0x183823, 0x20492c, 0x2b5b36, 0x3a6f42, 0x4c8450 };
     static final int[] BARK = { 0x1b120c, 0x281a11, 0x372418, 0x47301f, 0x583c27 };
-    static final int[] CHAR = { 0x0e0b0a, 0x171210, 0x211a17, 0x2c221e, 0x382c26 };
+    static final int[] CHAR = { 0x1e1814, 0x2c241f, 0x3a2f29, 0x4a3c34, 0x5c4b40 };
 
     // ---- helpers -----------------------------------------------------------
 
@@ -224,7 +224,16 @@ public final class Materials {
     public static Surface burnt(double[] b) {
         return (face, x, y, z, tx, ty) -> {
             double s = 0.40 + 0.30 * (Noise.smooth2(x * 1.1, y * 1.1, 101) - 0.5) + 0.14 * texelNoise(tx, ty, 102);
-            if (Math.abs(Noise.smooth2(x * 0.8 + y * 0.3, y * 2.5, 103) - 0.5) < 0.025) s -= 0.3;
+            if (Math.abs(Noise.smooth2(x * 0.8 + y * 0.3, y * 2.5, 103) - 0.5) < 0.025) {
+                // cracks; some of them still glow
+                if (Noise.smooth2(x * 0.35, y * 0.35, 107) > 0.6) {
+                    return ramp(COAL, 0.3 + 0.3 * texelNoise(tx, ty, 108), tx, ty) | Surface.EMISSIVE | cls(TexelRaster.EMBER);
+                }
+                s -= 0.3;
+            }
+            // drifts of grey ash
+            double dust = Noise.smooth2(x * 0.7, y * 0.7, 106);
+            if (dust > 0.64) return ramp(ASH, clamp(0.12 + (dust - 0.64) * 2.2 + 0.1 * texelNoise(tx, ty, 109)), tx, ty);
             long ci = (long) Math.floor(x * 6), cj = (long) Math.floor(y * 6);
             if (Noise.unit(ci, cj, 104) < 0.012 && len(frac(x * 6) - 0.5, frac(y * 6) - 0.5) < 0.2) {
                 return ramp(COAL, 0.75 + 0.25 * Noise.unit(ci, cj, 105), tx, ty) | Surface.EMISSIVE | cls(TexelRaster.EMBER);

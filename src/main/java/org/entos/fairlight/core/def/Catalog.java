@@ -71,6 +71,7 @@ public final class Catalog {
         fixture("basket", "Basket", 0.7, 0.7, 0.4);
         // plattan ligger i golvet och ska inte stå i vägen för det som knuffas upp på den
         thing("plate", "Pressure plate", 1.0, 1.0, 0.05, 1000, Layer.ITEM, true, null, 0);
+        thing("embers", "Smouldering pit", 0.9, 0.9, 0.03, 1000, Layer.ITEM, true, null, 0);
         fixture("step", "Step", 0.5, 1.0, 0.25);
         fixture("torch", "Torch", 0.2, 0.2, 1.2);
         // light fixtures; a wall torch and a lantern hang high, so figures walk under them

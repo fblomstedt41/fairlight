@@ -3320,6 +3320,78 @@
       "sx": 0.0,
       "sy": 0.0,
       "sz": 0.0
+    },
+    {
+      "kind": "embers",
+      "x": 14.6,
+      "y": 15.4,
+      "z": 0.0,
+      "turned": false,
+      "faceX": 0,
+      "faceY": 0,
+      "sx": 0.0,
+      "sy": 0.0,
+      "sz": 0.0
+    },
+    {
+      "kind": "embers",
+      "x": 12.4,
+      "y": 18.6,
+      "z": 0.0,
+      "turned": false,
+      "faceX": 0,
+      "faceY": 0,
+      "sx": 0.0,
+      "sy": 0.0,
+      "sz": 0.0
+    },
+    {
+      "kind": "embers",
+      "x": 18.9,
+      "y": 16.6,
+      "z": 0.0,
+      "turned": false,
+      "faceX": 0,
+      "faceY": 0,
+      "sx": 0.0,
+      "sy": 0.0,
+      "sz": 0.0
+    },
+    {
+      "kind": "embers",
+      "x": 6.5,
+      "y": 11.5,
+      "z": 0.0,
+      "turned": false,
+      "faceX": 0,
+      "faceY": 0,
+      "sx": 0.0,
+      "sy": 0.0,
+      "sz": 0.0
+    },
+    {
+      "kind": "embers",
+      "x": 23.5,
+      "y": 11.8,
+      "z": 0.0,
+      "turned": false,
+      "faceX": 0,
+      "faceY": 0,
+      "sx": 0.0,
+      "sy": 0.0,
+      "sz": 0.0
+    },
+    {
+      "kind": "embers",
+      "x": 15.2,
+      "y": 1.6,
+      "z": 0.0,
+      "turned": false,
+      "faceX": 0,
+      "faceY": 0,
+      "sx": 0.0,
+      "sy": 0.0,
+      "sz": 0.0
     }
   ],
   "triggers": [

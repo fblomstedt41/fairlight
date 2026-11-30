@@ -85,6 +85,36 @@ class LightingTest {
         }
     }
 
+    /**
+     * The burnt forest and the ash field at midnight under full cloud: the ground is light enough to see what lies
+     * on it, and varied enough that its cracks, ash and pits can be told apart.
+     */
+    @Test
+    void theBurntGroundCanBeReadAtMidnight() {
+        for (String id : new String[] { "F4", "FD" }) {
+            World w = WorldFactory.build(BaseLevel.def());
+            placeInTheOpen(w, w.spaces.get(id));
+            w.day = DaySettings.fixed(1);
+            w.weather = new WeatherSettings(7, 0, 1);
+            Frame f = render(w, false);
+            double sum = 0, sq = 0;
+            int n = 0;
+            for (int i = 0; i < f.aux.length; i++) {
+                int a = f.aux[i];
+                if (a == 0 || TexelRaster.slot(a) != 0 || TexelRaster.face(a) != TexelRaster.TOP || Math.abs(TexelRaster.unpackZ(a)) > 0.04) continue;
+                double l = lum(f.color[i]);
+                sum += l;
+                sq += l * l;
+                n++;
+            }
+            double mean = sum / n, spread = Math.sqrt(Math.max(0, sq / n - mean * mean));
+            System.out.printf("ground in %s at midnight: mean %.3f, spread %.3f over %d pixels%n", id, mean, spread, n);
+            assertTrue(n > 5000, "the ground should be in view in " + id);
+            assertTrue(mean >= 0.09, String.format("the ground in %s is too dark at midnight: %.3f", id, mean));
+            assertTrue(spread >= 0.025, String.format("the ground in %s is too even to read: %.3f", id, spread));
+        }
+    }
+
     /** Puts the player on the free floor spot farthest from other things, so nothing stands in front of her. */
     private static void placeInTheOpen(World w, org.entos.fairlight.core.model.Space s) {
         Body p = w.player();

@@ -8,17 +8,17 @@ import org.entos.fairlight.core.model.World;
 public final class EnvironmentBuilder {
     /** Key frames over the day: hour, sky top, sky horizon, sky light r, g, b. */
     private static final double[][] KEYS = {
-        { 0, 0x070b1c, 0x141a34, 0.10, 0.12, 0.24 },
-        { 4.5, 0x070b1c, 0x141a34, 0.10, 0.12, 0.24 },
-        { 5.5, 0x1e2550, 0x7a4a5a, 0.20, 0.18, 0.30 },
+        { 0, 0x070b1c, 0x141a34, 0.14, 0.17, 0.32 },
+        { 4.5, 0x070b1c, 0x141a34, 0.14, 0.17, 0.32 },
+        { 5.5, 0x1e2550, 0x7a4a5a, 0.22, 0.20, 0.32 },
         { 6.5, 0x3e5a96, 0xe0a070, 0.36, 0.33, 0.40 },
         { 8, 0x4a7cc0, 0xb8d0e0, 0.45, 0.49, 0.58 },
         { 12, 0x4680c4, 0xa8cce6, 0.48, 0.52, 0.60 },
         { 16, 0x4a7ab8, 0xc0d0d8, 0.46, 0.48, 0.55 },
         { 18, 0x3c4c8c, 0xe8a868, 0.40, 0.35, 0.40 },
         { 19.3, 0x262a60, 0xc06850, 0.27, 0.22, 0.32 },
-        { 20.5, 0x111633, 0x3a2a48, 0.13, 0.13, 0.26 },
-        { 24, 0x070b1c, 0x141a34, 0.10, 0.12, 0.24 } };
+        { 20.5, 0x111633, 0x3a2a48, 0.16, 0.17, 0.32 },
+        { 24, 0x070b1c, 0x141a34, 0.14, 0.17, 0.32 } };
 
     private EnvironmentBuilder() { }
 
@@ -62,13 +62,14 @@ public final class EnvironmentBuilder {
             e.direct = new float[] { (float) k, (float) (k * (0.55 + 0.40 * warm)), (float) (k * (0.32 + 0.54 * warm)) };
             e.shadow = 0.5 * clamp(elev * 4);
         } else {
-            // the moon, opposite the sun and pale blue
-            double me = -elev * 0.8;
-            double ce = StrictMath.cos(me);
-            e.lightDir = new double[] { -ce * StrictMath.cos(theta), -ce * StrictMath.sin(theta), Math.max(0.25, StrictMath.sin(me)) };
-            double k = clamp(-elev * 3) * 0.30;
+            // the moon, pale blue; it keeps to the viewer's side of the sky, so the faces we see catch its light all night
+            double me = -elev * 0.8, phi = theta - Math.PI;
+            double mx = 0.45 + 0.25 * StrictMath.cos(phi), my = 0.45 + 0.25 * StrictMath.sin(phi), mz = Math.max(0.35, StrictMath.sin(me) + 0.2);
+            double ml = Math.sqrt(mx * mx + my * my + mz * mz);
+            e.lightDir = new double[] { mx / ml, my / ml, mz / ml };
+            double k = clamp(-elev * 3) * 0.55;
             e.direct = new float[] { (float) (k * 0.62), (float) (k * 0.74), (float) k };
-            e.shadow = 0.28 * clamp(-elev * 3);
+            e.shadow = 0.45 * clamp(-elev * 3);
             e.stars = hour < 5 || hour > 19.8;
         }
         e.night = clamp((0.30 - lum(e.skyLight)) / 0.18);

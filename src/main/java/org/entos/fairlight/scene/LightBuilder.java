@@ -30,6 +30,7 @@ public final class LightBuilder {
                 case "torch" -> out.add(Light.point(b.x, b.y, top + 0.1, 0xffa050, 1.5f, 3.6f, slot, b.id));
                 case "walltorch" -> out.add(Light.point(b.x, b.y, top + 0.05, 0xffa050, 1.4f, 3.4f, slot, b.id));
                 case "brazier" -> out.add(Light.point(b.x, b.y, top + 0.25, 0xff9040, 1.9f, 4.2f, slot, b.id));
+                case "embers" -> out.add(Light.point(b.x, b.y, top + 0.15, 0xff6a28, 1.1f, 3.4f, slot, b.id));
                 case "candle" -> out.add(Light.point(b.x, b.y, top + 0.08, 0xffd080, 0.7f, 2.0f, slot, b.id));
                 case "lantern" -> out.add(Light.point(b.x, b.y, b.z + b.sz * 0.5, 0xffc070, 1.0f, 2.8f, slot, b.id));
                 case "forge" -> out.add(Light.point(b.x, b.y, top + 0.2, 0xff6a20, 1.9f, 4.2f, slot, b.id));
@@ -62,12 +63,22 @@ public final class LightBuilder {
             out.add(new Light(cx, cy, cz, cx, cy, cz, (float) (there[0] / l), (float) (there[1] / l), (float) (there[2] / l),
                 (float) Math.min(1.2, gain * 1.6), 3.0f, 0, 0, false));
         }
-        // the player glows faintly in the dark so she can always be seen
+        // in the dark the player lights the lantern at her belt; a soft light in front of her keeps her face seen
         Body p = world.player();
         if (p != null && p.present() && slotOf(scene, p.spaceId) == 0) {
             double f = Math.max(0, Math.min(1, (0.42 - hereLum) / 0.30));
-            // the glow sits a little in front of her, towards the viewer, so it lights the sides we see
-            if (f > 0) out.add(Light.point(p.x + 0.55, p.y + 0.55, p.z + 0.9, 0xfff0d8, (float) (0.9 * f), 2.8f, 0, 0));
+            if (f > 0) out.add(Light.point(p.x + 0.55, p.y + 0.55, p.z + 0.9, 0xfff0d8, (float) (0.5 * f), 2.4f, 0, 0));
+            if (f > 0.15) {
+                double fx = p.facing.ux(), fy = p.facing.uy();
+                double lx = p.x + 0.03 * fx - 0.15 * fy, ly = p.y + 0.03 * fy + 0.15 * fx;
+                out.add(Light.point(lx, ly, p.z + 0.42, 0xffd8a0, (float) (1.2 * f), 4.6f, 0, p.id));
+                for (int i = 0; i < scene.items.size(); i++) {
+                    DrawItem it = scene.items.get(i);
+                    if (it.bodyId() != p.id || (it.flags() & DrawItem.LANTERN) != 0) continue;
+                    scene.items.set(i, new DrawItem(it.kind(), it.box(), it.sprite(), it.bodyId(), it.facing(), it.state(), it.phase(),
+                        it.flags() | DrawItem.LANTERN));
+                }
+            }
         }
     }
 

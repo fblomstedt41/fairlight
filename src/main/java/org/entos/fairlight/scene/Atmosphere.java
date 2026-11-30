@@ -59,7 +59,7 @@ public final class Atmosphere {
     private static boolean casts(Body b) {
         if (!b.present() || b.door != null) return false;
         return switch (b.kind) {
-            case "step", "plate", "dragonhead", "walltorch", "lantern", "hook", "niche", "spring" -> false;
+            case "step", "plate", "dragonhead", "walltorch", "lantern", "hook", "niche", "spring", "embers" -> false;
             default -> true;
         };
     }

@@ -37,6 +37,7 @@ public final class PixelArt {
         if (it.kind() != DrawItem.Kind.BODY) return 0;
         return switch (s) {
             case "torch", "walltorch", "brazier", "candle", "forge", "hearth", "lantern" -> (int) Math.floorMod(t / 5 + seed, 8);
+            case "embers" -> (int) Math.floorMod(t / 7 + seed, 8);
             case "tree" -> (int) Math.floorMod(t / 26 + seed, 4);
             case "well", "spring" -> (int) Math.floorMod(t / 9, 8);
             default -> 0;
@@ -200,7 +201,9 @@ public final class PixelArt {
     }
 
     private static void deadTree(TexelRaster r, double x, double y, double z, double h) {
-        Surface c = bark(CHAR);
+        Surface bark = bark(CHAR);
+        // ash has settled on the tops of the dead wood
+        Surface c = (face, u, v, w, tx, ty) -> face == TexelRaster.TOP ? Materials.ramp(ASH, 0.42, tx, ty) : bark.shade(face, u, v, w, tx, ty);
         box(r, x - 0.08, y - 0.08, z, x + 0.08, y + 0.08, z + h, c);
         box(r, x, y - 0.03, z + h * 0.6, x + 0.3, y + 0.03, z + h * 0.66, c);
         box(r, x - 0.25, y - 0.03, z + h * 0.45, x, y + 0.03, z + h * 0.5, c);
@@ -444,6 +447,11 @@ public final class PixelArt {
                 boolean weave = ((long) Math.floor(a * 16) + (long) Math.floor(ww * 16)) % 2 == 0;
                 return ramp(STRAW, weave ? 0.65 : 0.4, tx, ty);
             });
+            case "embers" -> {
+                // a ring of ash round a bed of glowing coals
+                r.solid(org.entos.fairlight.render.Solid.Ellipsoid.of(cx, cy, z0, w * 0.55, d * 0.5, 0.025, 0.8, 0.6), flat(ASH, 0.3, 0.4));
+                r.solid(org.entos.fairlight.render.Solid.Ellipsoid.of(cx, cy, z0 + 0.008, w * 0.36, d * 0.3, 0.03, 0.6, 0.8), coals(frame));
+            }
             case "plate" -> {
                 r.box(x0, y0, z1, x1, y1, z1, metal(IRON, 0.4, 0.05), null, null);
                 r.box(x0 + 0.1, y0 + 0.1, z1, x1 - 0.1, y1 - 0.1, z1 + 0.01, metal(IRON, 0.55, 0.05), null, null);
