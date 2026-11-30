@@ -89,8 +89,8 @@ public final class CameraDirector {
         shakeClock++;
         if (shakeTicks > 0) {
             double fade = shakeTicks / (double) shakeTotal;
-            camera.ox = Math.sin(shakeClock * 1.9) * shakeAmp * fade;
-            camera.oy = Math.cos(shakeClock * 2.7) * shakeAmp * fade * 0.6;
+            camera.ox = StrictMath.sin(shakeClock * 1.9) * shakeAmp * fade;
+            camera.oy = StrictMath.cos(shakeClock * 2.7) * shakeAmp * fade * 0.6;
             shakeTicks--;
         } else {
             camera.ox = 0;

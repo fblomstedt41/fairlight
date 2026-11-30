@@ -28,12 +28,22 @@ public final class Renderer {
      * skarpa även när skalan inte är ett heltal.
      */
     public static void draw(Graphics2D g, Scene scene, Camera cam, double k, int w, int h, ItemPainter painter) {
+        draw(g, scene, Math.round(w / 2.0 - (cam.cx + cam.ox) * k), Math.round(h / 2.0 - (cam.cy + cam.oy) * k), k, w, h, painter);
+    }
+
+    /** Ritar så att punkten (originX, originY) i grundskala hamnar i bildens övre vänstra hörn. */
+    public static void drawAt(Graphics2D g, Scene scene, double originX, double originY, double k, int w, int h,
+                              ItemPainter painter) {
+        draw(g, scene, -originX * k, -originY * k, k, w, h, painter);
+    }
+
+    private static void draw(Graphics2D g, Scene scene, double tx, double ty, double k, int w, int h, ItemPainter painter) {
         AffineTransform oldT = g.getTransform();
         Shape oldClip = g.getClip();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
         g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
         painter.background(g, scene, w, h);
-        g.translate(Math.round(w / 2.0 - (cam.cx + cam.ox) * k), Math.round(h / 2.0 - (cam.cy + cam.oy) * k));
+        g.translate(tx, ty);
         g.scale(k, k);
         Shape viewClip = g.getClip();
         for (Scene.Glimpse gl : scene.glimpses) {

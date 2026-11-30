@@ -99,4 +99,21 @@ public class GalleryTest {
         ImageIO.write(ScreensTest.screen(f, painter), "png", dir.resolve("skarm_paus.png").toFile());
         assertTrue(Files.size(dir.resolve("saker.png")) > 5000);
     }
+
+    /** Varje utrymme som spelet visar det i fönstret: pixelram och förstoring. */
+    @Test
+    void everySpaceAsTheWindowShowsIt() throws Exception {
+        Path dir = Path.of("target/gallery");
+        Files.createDirectories(dir);
+        for (String id : WorldFactory.build(BaseLevel.def()).spaces.keySet()) {
+            World w = WorldFactory.build(BaseLevel.def());
+            assertTrue(placePlayer(w, w.spaces.get(id)));
+            org.entos.fairlight.game.Session s = new org.entos.fairlight.game.Session(w);
+            java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(1280, 720, java.awt.image.BufferedImage.TYPE_INT_RGB);
+            java.awt.Graphics2D g = img.createGraphics();
+            new org.entos.fairlight.render.FrameComposer().draw(g, 1280, 720, s.scene(), s.director.camera, painter);
+            g.dispose();
+            ImageIO.write(img, "png", dir.resolve("pixel_" + id + ".png").toFile());
+        }
+    }
 }

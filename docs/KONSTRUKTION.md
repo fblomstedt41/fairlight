@@ -54,7 +54,8 @@ Steget lämnar ut en lista händelser. Ljud, gränssnitt och tester läser samma
 - **Väggregeln:** kanterna med lägst X och Y ritas hela. Kanterna med högst X och Y ritas som sockel med dörrkarmar. Väggar längs X dras ut över hörnen och väggar längs Y kortas in, så att två väggar aldrig tränger in i varandra.
 - **Glimtar:** genom dörrar och fönster i bakre väggar ritas grannutrymmet, klippt till hålet och i mörkare färger.
 - **Kameran:** `CameraDirector` väljer zoom efter utrymmets typ och sänker den tills stora varelser ryms. Läge och zoom glider mot målet. Rumsbytet har ingen egen kod: när figuren byter utrymme flyttas bara målet.
-- **Bilderna** är uppbyggda av små skuggade lådor och ritas direkt i kamerans skala.
+- **Pixelramen:** världen ritas först i en bild med låg upplösning där en pixel är 2 × 2 bildpunkter i grundskala, och rutnätet sitter fast i världen (`render/FrameComposer`). Sedan förstoras den till fönstret (`render/Upscaler`): varje bildpunkt får färgen av de pixlar den täcker, vägd efter andel, så pixlarna blir jämna även vid zoom som inte är ett heltal. Arbetet delas på flera trådar (`render/Bands`).
+- **Ramens kant:** ramen ritas 16 pixlar större än det som syns, och dess hörn låses till ett rutnät om 32 pixlar. Javas linjeritning ger något olika pixlar nära en kant beroende på var kanten ligger; inom samma ruta blir bilden därför exakt densamma, och över en rutgräns ändras bara ett fåtal pixlar. Den nya rastreringen i grafiklyftets fas 2 tar bort skillnaden helt.
 - **Fönstret:** varje bildruta ritas i en bild i minnet, och fönstret visar den senast färdiga. Spelslingan väntar alltså aldrig på skärmen. Ett tidigare sätt, att rita direkt i fönstrets skärmbuffert, gav på macOS frysningar på en hel sekund då och då.
 - **Effekter:** `Session` gör gnistor, damm och aska av stegets händelser och lägger dem sist i scenen. De påverkar inte spelet. Kameran skakar när draken slår i en sten.
 
@@ -68,7 +69,7 @@ Steget lämnar ut en lista händelser. Ljud, gränssnitt och tester läser samma
 
 | Planen sade | Det blev | Skäl |
 |---|---|---|
-| Bild i hel förstoring, sedan nedskalning | Bilderna ritas direkt i kamerans skala | Bilderna är ytor och linjer, inte punktbilder. Det blev skarpt och mer än dubbelt så snabbt |
+| Bild i hel förstoring, sedan nedskalning | En pixelram i låg upplösning som förstoras till fönstret | Ger pixelkonst med jämna pixlar vid all zoom, och gör ljus per pixel möjligt utan grafikkort |
 | Drakens kropp 5 × 2 rutor | Kroppen är 3 × 3 i kollisionen, svans och vingar ritas utanför | En kvadratisk kropp kan vända sig utan att fastna i något |
 | En lucka på 1,0 i trappan till klockkammaren | Trappan är hel | Ett hopp uppför en trappa gick inte ihop med hopphöjden |
 | Ringar i djupordningen löses genom att dela lådor | Ringar räknas och ska vara noll | Inga ringar uppstår sedan väggarna slutat tränga in i varandra i hörnen |

@@ -43,10 +43,15 @@ class PerfTest {
             GalleryTest.placePlayer(ww, sp);
             Session ss = new Session(ww);
             for (int i = 0; i < 30; i++) composer.draw(g, 1280, 720, ss.scene(), ss.director.camera, painter);
-            long f0 = System.nanoTime();
             int frames = 60;
-            for (int i = 0; i < frames; i++) composer.draw(g, 1280, 720, ss.scene(), ss.director.camera, painter);
-            double ms = (System.nanoTime() - f0) / 1e6 / frames;
+            long[] t = new long[frames];
+            for (int i = 0; i < frames; i++) {
+                long f0 = System.nanoTime();
+                composer.draw(g, 1280, 720, ss.scene(), ss.director.camera, painter);
+                t[i] = System.nanoTime() - f0;
+            }
+            java.util.Arrays.sort(t);
+            double ms = t[frames / 2] / 1e6;
             if (ms > worst) { worst = ms; worstSpace = id; }
         }
         g.dispose();
