@@ -143,6 +143,28 @@ public final class Ui {
             g.fillRect(x, 72, bw * Math.max(0, b.actor.health) / b.actor.maxHealth, 12);
         }
         slots(g, 24, h - 100, world, icons, false);
+        // what E would do, above the slots on the right
+        String prompt = flow.mode() == GameFlow.Mode.PLAY ? flow.session().usePrompt() : null;
+        if (prompt != null) {
+            int pw = BitmapFont.width(prompt, 2) + 24;
+            int px = w - pw - 24, py = h - 100 + 72 - 34;
+            g.setColor(new Color(10, 10, 16, 190));
+            g.fillRect(px, py, pw, 34);
+            g.setColor(GOLD);
+            g.drawRect(px, py, pw - 1, 33);
+            BitmapFont.draw(g, prompt, px + 12, py + 9, 2, INK);
+        }
+        // a red rim round the picture just after a blow
+        int hurt = p.actor != null && p.actor.health > 0 ? p.actor.invulnerable - 24 : 0;
+        if (hurt > 0) {
+            int a = Math.min(150, hurt * 7);
+            for (int k = 0; k < 6; k++) {
+                g.setColor(new Color(200, 30, 20, Math.max(0, a - k * 24)));
+                g.drawRect(k * 3, k * 3, w - 1 - k * 6, h - 1 - k * 6);
+                g.drawRect(k * 3 + 1, k * 3 + 1, w - 3 - k * 6, h - 3 - k * 6);
+                g.drawRect(k * 3 + 2, k * 3 + 2, w - 5 - k * 6, h - 5 - k * 6);
+            }
+        }
         message(g, w, h, flow);
     }
 

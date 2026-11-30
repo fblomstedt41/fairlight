@@ -1,6 +1,7 @@
 package org.entos.fairlight.art;
 
 import org.entos.fairlight.core.geom.Bounds3D;
+import org.entos.fairlight.render.Solid;
 import org.entos.fairlight.render.Surface;
 import org.entos.fairlight.render.TexelRaster;
 import org.entos.fairlight.scene.DepthSorter;
@@ -148,6 +149,24 @@ public final class PixelArt {
     private void door(TexelRaster r, DrawItem it) {
         Bounds3D b = it.box();
         String st = it.state();
+        if (st.startsWith("opening:")) {
+            double p = Double.parseDouble(st.substring(8, st.indexOf('|')));
+            double e = p * p * (3 - 2 * p);
+            boolean alongX = b.sizeX() > b.sizeY();
+            if ("grille".equals(it.sprite())) {
+                // the grille rises into the wall above
+                bars(r, new Bounds3D(b.minX(), b.minY(), b.minZ() + b.sizeZ() * e * 0.97, b.maxX(), b.maxY(), b.maxZ()));
+            } else {
+                // the door swings on its hinge into the room beyond
+                double len = alongX ? b.sizeX() : b.sizeY(), thick = alongX ? b.sizeY() : b.sizeX(), a = e * 1.45;
+                double base = alongX ? 0 : Math.PI / 2, ang = alongX ? base - a : base + a;
+                double c = StrictMath.cos(ang), sn = StrictMath.sin(ang);
+                double hx = b.minX() + (alongX ? 0 : thick / 2), hy = b.minY() + (alongX ? thick / 2 : 0);
+                r.solid(Solid.OBox.of(hx + c * len / 2, hy + sn * len / 2, b.minZ() + b.sizeZ() / 2, len / 2, thick / 2, b.sizeZ() / 2, c, sn),
+                    wood(DARKWOOD, 0.55, !alongX, 9));
+            }
+            return;
+        }
         boolean low = st.startsWith("low");
         String tag = st.contains("|") ? st.substring(st.indexOf('|') + 1) : "plain:";
         String lock = tag.substring(0, Math.max(0, tag.indexOf(':'))), name = tag.substring(tag.indexOf(':') + 1);
@@ -191,12 +210,13 @@ public final class PixelArt {
 
     private static void fir(TexelRaster r, double x, double y, double z, double h, double rad, int sway) {
         Surface bark = bark(BARK);
-        box(r, x - 0.06, y - 0.06, z, x + 0.06, y + 0.06, z + h * 0.3, bark);
+        r.solid(new Solid.Cylinder(x, y, z, x, y, z + h * 0.32, 0.065), bark);
         double[] lean = { 0, 0.02, 0.03, 0.015 };
+        // tiers of needles, round at the bottom and drawn to a point, swaying a little more towards the top
         for (int k = 0; k < 4; k++) {
-            double rr = rad * (1 - k * 0.21), z0 = z + h * (0.18 + k * 0.19), z1 = z0 + h * 0.24;
+            double rr = rad * (1.05 - k * 0.22), z0 = z + h * (0.22 + k * 0.19), z1 = z0 + h * 0.3;
             double dx = lean[sway] * (k + 1);
-            box(r, x - rr + dx, y - rr - dx * 0.5, z0, x + rr + dx, y + rr - dx * 0.5, z1, foliage(7 + k));
+            r.solid(new Solid.RoundCone(x + dx * 0.5, y - dx * 0.25, z0 + rr * 0.35, rr * 0.92, x + dx, y - dx * 0.5, z1, 0.02), foliage(7 + k));
         }
     }
 
@@ -297,6 +317,31 @@ public final class PixelArt {
     // ---- things ------------------------------------------------------------
 
     private void body(TexelRaster r, DrawItem it) {
+        bodyShape(r, it);
+        if ((it.flags() & DrawItem.LOOSE) != 0) glint(r, it);
+    }
+
+    private static final Surface GLINT = emissive(new int[] { 0xfff8e0, 0xffffff }, 0.8);
+
+    /** Now and then a loose thing catches the light: a small star on its top. */
+    private static void glint(TexelRaster r, DrawItem it) {
+        Bounds3D b = it.box();
+        long seed = (long) (b.centreX() * 31 + b.centreY() * 17);
+        long t = Math.floorMod(it.phase() + seed * 13, 170);
+        if (t >= 10) return;
+        int size = t < 3 || t > 7 ? 1 : 2;
+        double x = b.centreX() + 0.05, y = b.centreY() - 0.05, z = b.maxZ() + 0.03;
+        r.dot(x, y, z, GLINT, TexelRaster.FLAT, 1);
+        for (int k = 1; k <= size; k++) {
+            double d = k * 0.035;
+            r.dot(x + d, y - d, z, GLINT, TexelRaster.FLAT, 1);
+            r.dot(x - d, y + d, z, GLINT, TexelRaster.FLAT, 1);
+            r.dot(x, y, z + k * 0.03, GLINT, TexelRaster.FLAT, 1);
+            r.dot(x, y, z - k * 0.03, GLINT, TexelRaster.FLAT, 1);
+        }
+    }
+
+    private void bodyShape(TexelRaster r, DrawItem it) {
         Bounds3D b = it.box();
         double x0 = b.minX(), y0 = b.minY(), z0 = b.minZ(), x1 = b.maxX(), y1 = b.maxY(), z1 = b.maxZ();
         double cx = b.centreX(), cy = b.centreY(), w = b.sizeX(), d = b.sizeY(), h = b.sizeZ();
@@ -319,12 +364,28 @@ public final class PixelArt {
                     }
                     return ramp(wine ? DARKWOOD : PLANK, clamp(s), tx, ty);
                 };
-                box(r, b, staves);
-                Surface iron = metal(IRON, 0.45, 0.05);
-                for (double f : new double[] { 0.15, 0.82 }) {
-                    double z = z0 + h * f;
-                    r.box(x0, y0, z, x1, y1, z + 0.05, null, iron, iron);
-                }
+                // a bellied barrel of staves with two iron hoops
+                double re = Math.min(w, d) * 0.43, rm = Math.min(w, d) * 0.5;
+                Surface wood = (face, u, v, ww, tx, ty) -> {
+                    double dx = u - cx, dy = v - cy, rr = len(dx, dy);
+                    if (face == TexelRaster.TOP && ww > z1 - 0.01) {
+                        double s = rr > re * 0.86 ? 0.25 : 0.5 + 0.08 * StrictMath.sin(rr * 90) + 0.06 * Noise.unit(tx, ty, 7);
+                        return ramp(wine ? DARKWOOD : PLANK, clamp(s), tx, ty);
+                    }
+                    double a = StrictMath.atan2(dy, dx) / (2 * Math.PI) * 14;
+                    double s = (wine ? 0.4 : 0.52) + 0.12 * (Noise.smooth2(a, ww * 14, 5) - 0.5);
+                    if (frac(a) < 0.1) s -= 0.2;
+                    return ramp(wine ? DARKWOOD : PLANK, clamp(s), tx, ty);
+                };
+                solids(r, b, 0.1, () -> {
+                    r.solid(new Solid.Cylinder(cx, cy, z0, cx, cy, z1, re), wood);
+                    r.solid(Solid.Ellipsoid.of(cx, cy, z0 + h / 2, rm, rm, h * 0.47, 1, 0), wood);
+                    Surface iron = metal(IRON, 0.45, 0.05);
+                    for (double f : new double[] { 0.16, 0.84 }) {
+                        double zz = z0 + h * f, k = (zz - (z0 + h / 2)) / (h * 0.47), rh = rm * Math.sqrt(Math.max(0, 1 - k * k));
+                        r.solid(new Solid.Cylinder(cx, cy, zz - 0.025, cx, cy, zz + 0.025, Math.max(re, rh) + 0.012), iron);
+                    }
+                });
             }
             case "crate", "flourcrate" -> {
                 Surface planks = wood(0.48, true, seed);
@@ -347,10 +408,15 @@ public final class PixelArt {
             }
             case "stoneblock" -> box(r, b, ashlar(z0 - 1));
             case "menhir" -> {
+                // rough-hewn: three blocks, each turned a little, smaller towards the top
                 Surface st = ashlar(z0);
-                box(r, x0, y0, z0, x1, y1, z0 + h * 0.45, st);
-                box(r, x0 + w * 0.1, y0 + d * 0.1, z0 + h * 0.45, x1 - w * 0.1, y1 - d * 0.1, z0 + h * 0.8, st);
-                box(r, x0 + w * 0.22, y0 + d * 0.22, z0 + h * 0.8, x1 - w * 0.22, y1 - d * 0.22, z1, st);
+                double[][] tiers = { { 0, 0.45, 1.0, 0.06 }, { 0.45, 0.8, 0.8, -0.1 }, { 0.8, 1.0, 0.56, 0.14 } };
+                solids(r, b, 0.2, () -> {
+                    for (double[] t : tiers) {
+                        double c = StrictMath.cos(t[3]), sn = StrictMath.sin(t[3]);
+                        r.solid(Solid.OBox.of(cx, cy, z0 + h * (t[0] + t[1]) / 2, w * t[2] / 2, d * t[2] / 2, h * (t[1] - t[0]) / 2, c, sn), st);
+                    }
+                });
             }
             case "anvil" -> {
                 Surface iron = metal(IRON, 0.5, 0.1);
@@ -365,39 +431,61 @@ public final class PixelArt {
                 box(r, cx - 0.16, cy - 0.04, z1 + 0.32, cx + 0.16, cy + 0.04, z1 + 0.4, metal(GOLD, 0.6, 0.08));
             }
             case "cart" -> {
-                Surface wheel = wood(DARKWOOD, 0.4, true, seed), bed = wood(0.5, ax, seed + 1);
-                box(r, x0, y0 + 0.05, z0, x0 + 0.14, y0 + 0.17, z0 + h * 0.6, wheel);
-                box(r, x1 - 0.14, y0 + 0.05, z0, x1, y0 + 0.17, z0 + h * 0.6, wheel);
-                box(r, x0, y0, z0 + h * 0.4, x1, y1, z0 + h * 0.55, bed);
-                box(r, x0, y0, z0 + h * 0.55, x1, y0 + 0.08, z1, bed);
-                box(r, x0, y0, z0 + h * 0.55, x0 + 0.08, y1, z1, bed);
-                box(r, x0, y1 - 0.17, z0, x0 + 0.14, y1 - 0.05, z0 + h * 0.6, wheel);
-                box(r, x1 - 0.14, y1 - 0.17, z0, x1, y1 - 0.05, z0 + h * 0.6, wheel);
-                box(r, x0, y1 - 0.08, z0 + h * 0.55, x1, y1, z1, bed);
+                Surface bed = wood(0.5, ax, seed + 1);
+                double wr = h * 0.32;
+                // round wheels with spokes, on the axles across the cart
+                Surface wheel = (face, u, v, ww, tx, ty) -> {
+                    double a = StrictMath.atan2(ww - (z0 + wr), ax ? u : v), rr = len(ww - (z0 + wr), (ax ? u : v) - Math.round((ax ? u : v) * 4) / 4.0);
+                    boolean spoke = frac(a / (2 * Math.PI) * 8) < 0.16;
+                    return ramp(DARKWOOD, spoke ? 0.55 : 0.3, tx, ty);
+                };
+                solids(r, b, 0.2, () -> {
+                    box(r, x0, y0, z0 + h * 0.4, x1, y1, z0 + h * 0.55, bed);
+                    box(r, x0, y0, z0 + h * 0.55, ax ? x1 : x0 + 0.08, ax ? y0 + 0.08 : y1, z1, bed);
+                    box(r, ax ? x0 : x1 - 0.08, ax ? y1 - 0.08 : y0, z0 + h * 0.55, x1, y1, z1, bed);
+                    for (double f : new double[] { 0.2, 0.8 }) {
+                        double along = ax ? x0 + w * f : y0 + d * f;
+                        for (int side = 0; side < 2; side++) {
+                            double across = ax ? (side == 0 ? y0 + 0.02 : y1 - 0.02) : (side == 0 ? x0 + 0.02 : x1 - 0.02);
+                            double t = side == 0 ? 0.07 : -0.07;
+                            if (ax) r.solid(new Solid.Cylinder(along, across, z0 + wr, along, across + t, z0 + wr, wr), wheel);
+                            else r.solid(new Solid.Cylinder(across, along, z0 + wr, across + t, along, z0 + wr, wr), wheel);
+                        }
+                    }
+                });
             }
             case "bell" -> {
+                // a bell flaring to its lip, with a crown on top
                 Surface br = metal(BRONZE, 0.55, h);
-                box(r, x0 + w * 0.05, y0 + d * 0.05, z0, x1 - w * 0.05, y1 - d * 0.05, z0 + h * 0.3, br);
-                box(r, x0 + w * 0.15, y0 + d * 0.15, z0 + h * 0.3, x1 - w * 0.15, y1 - d * 0.15, z0 + h * 0.75, br);
-                box(r, x0 + w * 0.32, y0 + d * 0.32, z0 + h * 0.75, x1 - w * 0.32, y1 - d * 0.32, z1, br);
+                solids(r, b, 0.1, () -> {
+                    r.solid(new Solid.Cylinder(cx, cy, z0, cx, cy, z0 + h * 0.08, w * 0.46), br);
+                    r.solid(new Solid.RoundCone(cx, cy, z0 + h * 0.18, w * 0.4, cx, cy, z0 + h * 0.72, w * 0.25), br);
+                    r.solid(Solid.Ellipsoid.of(cx, cy, z0 + h * 0.74, w * 0.26, w * 0.26, h * 0.12, 1, 0), br);
+                    r.solid(new Solid.Cylinder(cx, cy, z0 + h * 0.8, cx, cy, z1, w * 0.08), br);
+                });
             }
             case "well", "spring" -> {
+                // a round stone ring with water inside
                 boolean well = "well".equals(it.sprite());
-                double rim = well ? 0.2 : 0.16;
-                Surface st = well ? ashlar(z0) : flat(STONE, 0.5, 0.4);
-                r.box(x0 + rim, y0 + rim, z0 + h * (well ? 0.55 : 0.6), x1 - rim, y1 - rim, z0 + h * (well ? 0.55 : 0.6),
-                    water(frame), null, null);
-                box(r, x0, y0, z0, x1, y0 + rim, z1, st);
-                box(r, x0, y0, z0, x0 + rim, y1, z1, st);
-                box(r, x1 - rim, y0, z0, x1, y1, z1, st);
-                box(r, x0, y1 - rim, z0, x1, y1, z1, st);
-                if (well) {
-                    Surface post = wood(DARKWOOD, 0.45, false, seed);
-                    box(r, x0 + 0.05, cy - 0.05, z1, x0 + 0.15, cy + 0.05, z1 + 0.9, post);
-                    box(r, x1 - 0.15, cy - 0.05, z1, x1 - 0.05, cy + 0.05, z1 + 0.9, post);
-                    box(r, x0 + 0.05, cy - 0.04, z1 + 0.82, x1 - 0.05, cy + 0.04, z1 + 0.9, post);
-                    box(r, cx - 0.08, cy - 0.08, z1 + 0.3, cx + 0.08, cy + 0.08, z1 + 0.5, wood(0.5, true, seed + 4));
-                }
+                double ro = Math.min(w, d) / 2, ri = ro - (well ? 0.17 : 0.14);
+                Surface st = well ? ashlar(z0) : flat(STONE, 0.5, 0.4), wat = water(frame);
+                Surface ring = (face, u, v, ww, tx, ty) -> face == TexelRaster.TOP && ww > z1 - 0.01 && len(u - cx, v - cy) < ri
+                    ? wat.shade(face, u, v, ww, tx, ty) : st.shade(face, u, v, ww, tx, ty);
+                solids(r, b, 0.3, () -> {
+                    r.solid(new Solid.Cylinder(cx, cy, z0, cx, cy, z1, ro), ring);
+                    if (well) {
+                        Surface post = wood(DARKWOOD, 0.45, false, seed);
+                        double pa = ax ? 1 : 0, pb = ax ? 0 : 1;
+                        r.solid(new Solid.Cylinder(cx - pa * (ro - 0.06), cy - pb * (ro - 0.06), z1, cx - pa * (ro - 0.06), cy - pb * (ro - 0.06),
+                            z1 + 0.9, 0.05), post);
+                        r.solid(new Solid.Cylinder(cx + pa * (ro - 0.06), cy + pb * (ro - 0.06), z1, cx + pa * (ro - 0.06), cy + pb * (ro - 0.06),
+                            z1 + 0.9, 0.05), post);
+                        r.solid(new Solid.Cylinder(cx - pa * (ro - 0.02), cy - pb * (ro - 0.02), z1 + 0.84, cx + pa * (ro - 0.02),
+                            cy + pb * (ro - 0.02), z1 + 0.84, 0.04), post);
+                        r.solid(new Solid.Cylinder(cx, cy, z1 + 0.3, cx, cy, z1 + 0.48, 0.08), wood(0.5, true, seed + 4));
+                        r.solid(new Solid.Cylinder(cx, cy, z1 + 0.48, cx, cy, z1 + 0.84, 0.008), flat(BARK, 0.3, 0.1));
+                    }
+                });
             }
             case "forge" -> {
                 box(r, b, ashlar(z0));
@@ -416,15 +504,34 @@ public final class PixelArt {
                 }
             }
             case "stump" -> {
-                r.box(x0, y0, z0, x1, y1, z1, (face, u, v, ww, tx, ty) -> {
-                    double rr = len(u - cx, v - cy);
-                    return ramp(PLANK, clamp(0.55 + 0.25 * StrictMath.sin(rr * 60)), tx, ty);
-                }, bark(BARK), bark(BARK));
+                // a cut trunk with rings on top and roots reaching out
+                Surface bk = bark(BARK);
+                Surface cut = (face, u, v, ww, tx, ty) -> face == TexelRaster.TOP && ww > z1 - 0.01
+                    ? ramp(PLANK, clamp(0.55 + 0.25 * StrictMath.sin(len(u - cx, v - cy) * 60)), tx, ty) : bk.shade(face, u, v, ww, tx, ty);
+                double rad = Math.min(w, d) * 0.42;
+                solids(r, b, 0.3, () -> {
+                    r.solid(new Solid.Cylinder(cx, cy, z0, cx, cy, z1, rad), cut);
+                    for (int k = 0; k < 4; k++) {
+                        double a = k * Math.PI / 2 + 0.5 + seed % 3 * 0.3;
+                        r.solid(new Solid.RoundCone(cx + StrictMath.cos(a) * rad * 0.7, cy + StrictMath.sin(a) * rad * 0.7, z0 + 0.08, 0.07,
+                            cx + StrictMath.cos(a) * rad * 1.5, cy + StrictMath.sin(a) * rad * 1.5, z0, 0.02), bk);
+                    }
+                });
             }
-            case "log" -> r.box(x0, y0, z0, x1, y1, z1, bark(BARK), (face, u, v, ww, tx, ty) -> {
-                double rr = len(v - cy, ww - (z0 + z1) / 2);
-                return ramp(PLANK, clamp(0.6 + 0.25 * StrictMath.sin(rr * 70)), tx, ty);
-            }, bark(BARK));
+            case "log" -> {
+                // a fallen trunk lying along its length, with rings at its ends
+                Surface bk = bark(BARK);
+                double rad = Math.min(ax ? d : w, h) / 2, zc = z0 + rad;
+                Surface log = (face, u, v, ww, tx, ty) -> {
+                    double along = ax ? u : v, end0 = ax ? x0 : y0, end1 = ax ? x1 : y1;
+                    if (along < end0 + 0.01 || along > end1 - 0.01) {
+                        return ramp(PLANK, clamp(0.6 + 0.25 * StrictMath.sin(len((ax ? v - cy : u - cx), ww - zc) * 70)), tx, ty);
+                    }
+                    return bk.shade(face, u, v, ww, tx, ty);
+                };
+                if (ax) r.solid(new Solid.Cylinder(x0, cy, zc, x1, cy, zc, rad), log);
+                else r.solid(new Solid.Cylinder(cx, y0, zc, cx, y1, zc, rad), log);
+            }
             case "rack" -> {
                 Surface wd = wood(DARKWOOD, 0.5, ax, seed);
                 box(r, x0, y0, z0, ax ? x0 + 0.08 : x1, ax ? y1 : y0 + 0.08, z1, wd);
@@ -438,15 +545,17 @@ public final class PixelArt {
             }
             case "trunk" -> deadTree(r, cx, cy, z0, h);
             case "tree" -> fir(r, cx, cy, z0, h, w / 2, frame % 4);
-            case "basket" -> box(r, b, (face, u, v, ww, tx, ty) -> {
-                if (face == TexelRaster.TOP) {
-                    boolean inner = Math.abs(u - cx) < w / 2 - 0.08 && Math.abs(v - cy) < d / 2 - 0.08;
-                    return ramp(STRAW, inner ? 0.15 : 0.6, tx, ty);
-                }
-                double a = face == TexelRaster.XF ? v : u;
-                boolean weave = ((long) Math.floor(a * 16) + (long) Math.floor(ww * 16)) % 2 == 0;
-                return ramp(STRAW, weave ? 0.65 : 0.4, tx, ty);
-            });
+            case "basket" -> {
+                // a round woven basket, dark inside
+                double rad = Math.min(w, d) / 2;
+                r.solid(new Solid.Cylinder(cx, cy, z0, cx, cy, z1, rad), (face, u, v, ww, tx, ty) -> {
+                    double dx = u - cx, dy = v - cy;
+                    if (face == TexelRaster.TOP && ww > z1 - 0.01) return ramp(STRAW, len(dx, dy) < rad - 0.07 ? 0.12 : 0.62, tx, ty);
+                    double a = StrictMath.atan2(dy, dx) / (2 * Math.PI) * 26;
+                    boolean weave = ((long) Math.floor(a) + (long) Math.floor(ww * 16)) % 2 == 0;
+                    return ramp(STRAW, weave ? 0.66 : 0.4, tx, ty);
+                });
+            }
             case "embers" -> {
                 // a ring of ash round a bed of glowing coals
                 r.solid(org.entos.fairlight.render.Solid.Ellipsoid.of(cx, cy, z0, w * 0.55, d * 0.5, 0.025, 0.8, 0.6), flat(ASH, 0.3, 0.4));
@@ -458,8 +567,8 @@ public final class PixelArt {
             }
             case "step" -> r.box(x0, y0, z0, x1, y1, z1, flagstone(null), ashlar(z0 - 1), ashlar(z0 - 1));
             case "torch" -> {
-                box(r, cx - 0.04, cy - 0.04, z0, cx + 0.04, cy + 0.04, z0 + h * 0.82, wood(DARKWOOD, 0.5, false, seed));
-                box(r, cx - 0.07, cy - 0.07, z0 + h * 0.78, cx + 0.07, cy + 0.07, z0 + h * 0.86, metal(IRON, 0.45, 0.08));
+                r.solid(new Solid.Cylinder(cx, cy, z0, cx, cy, z0 + h * 0.82, 0.04), wood(DARKWOOD, 0.5, false, seed));
+                r.solid(new Solid.RoundCone(cx, cy, z0 + h * 0.78, 0.035, cx, cy, z0 + h * 0.86, 0.075), metal(IRON, 0.45, 0.08));
                 flames(r, cx, cy, z0 + h * 0.86, 0.07, 0.24, frame);
             }
             case "walltorch" -> {
@@ -477,7 +586,7 @@ public final class PixelArt {
                 flames(r, cx, cy, z1, 0.16, 0.35, frame);
             }
             case "candle" -> {
-                box(r, cx - 0.04, cy - 0.04, z0, cx + 0.04, cy + 0.04, z0 + h * 0.7, flat(CLOTH_WHITE, 0.8, 0.2));
+                r.solid(new Solid.Cylinder(cx, cy, z0, cx, cy, z0 + h * 0.7, 0.04), flat(CLOTH_WHITE, 0.8, 0.2));
                 flames(r, cx, cy, z0 + h * 0.7, 0.025, 0.08, frame);
             }
             case "lantern" -> {
@@ -505,21 +614,24 @@ public final class PixelArt {
                 r.dot(x0 + 0.035, cy, z0 + 0.07, flat(new int[] { col }, 0, 0), TexelRaster.TOP, 1);
             }
             case "scroll" -> {
-                box(r, x0, cy - 0.05, z0, x1, cy + 0.05, z0 + 0.09, flat(PAPER, 0.7, 0.3));
-                box(r, cx - 0.02, cy - 0.055, z0, cx + 0.02, cy + 0.055, z0 + 0.095, flat(new int[] { 0x8a1e1e, 0xb02a2a }, 0.5, 0.3));
+                // a rolled scroll tied with a red ribbon
+                r.solid(new Solid.Cylinder(x0, cy, z0 + 0.045, x1, cy, z0 + 0.045, 0.045), flat(PAPER, 0.7, 0.3));
+                r.solid(new Solid.Cylinder(cx - 0.02, cy, z0 + 0.045, cx + 0.02, cy, z0 + 0.045, 0.05),
+                    flat(new int[] { 0x8a1e1e, 0xb02a2a }, 0.5, 0.3));
             }
             case "bread" -> {
-                box(r, x0, y0, z0, x1, y1, z0 + h * 0.6, flat(BREAD, 0.45, 0.3));
-                box(r, x0 + 0.04, y0 + 0.04, z0 + h * 0.6, x1 - 0.04, y1 - 0.04, z1, (face, u, v, ww, tx, ty) ->
-                    ramp(BREAD, frac((u + v) * 9) < 0.15 ? 0.35 : 0.8, tx, ty));
+                // a round loaf with scored crust
+                r.solid(Solid.Ellipsoid.of(cx, cy, z0 + h * 0.4, w * 0.5, d * 0.46, h * 0.62, 0.8, 0.6), (face, u, v, ww, tx, ty) ->
+                    ramp(BREAD, ww > z0 + h * 0.7 && frac((u + v) * 9) < 0.15 ? 0.35 : ww > z0 + h * 0.45 ? 0.78 : 0.5, tx, ty));
             }
             case "flask" -> {
-                box(r, x0, y0, z0, x1, y1, z0 + h * 0.62, (face, u, v, ww, tx, ty) -> {
-                    double a = face == TexelRaster.XF ? v : u;
-                    return ramp(GLASS, frac((a - (face == TexelRaster.XF ? y0 : x0)) / Math.max(0.01, w)) < 0.25 ? 0.95 : 0.45, tx, ty);
+                // a round glass flask with a neck and a cork, a highlight on its shoulder
+                Surface glass = (face, u, v, ww, tx, ty) -> ramp(GLASS, face == TexelRaster.TOP ? 0.92 : 0.5 + 0.1 * Noise.unit(tx, ty, 5), tx, ty);
+                solids(r, b, 0.05, () -> {
+                    r.solid(Solid.Ellipsoid.of(cx, cy, z0 + h * 0.33, w * 0.5, d * 0.5, h * 0.34, 1, 0), glass);
+                    r.solid(new Solid.Cylinder(cx, cy, z0 + h * 0.55, cx, cy, z1, 0.035), glass);
+                    r.solid(new Solid.Cylinder(cx, cy, z1, cx, cy, z1 + 0.04, 0.04), wood(0.5, true, 3));
                 });
-                box(r, cx - 0.04, cy - 0.04, z0 + h * 0.62, cx + 0.04, cy + 0.04, z1, flat(GLASS, 0.6, 0.2));
-                box(r, cx - 0.045, cy - 0.045, z1, cx + 0.045, cy + 0.045, z1 + 0.04, wood(0.5, true, 3));
             }
             case "weight" -> {
                 box(r, b, metal(IRON, 0.42, h));
@@ -546,6 +658,21 @@ public final class PixelArt {
             double rb = rad * width[k], o = dx[(frame + k * 3) % 8] * (k + 2);
             r.solid(new org.entos.fairlight.render.Solid.RoundCone(x, y, z + rb * 0.7, rb, x + o, y - o, z + hh * height[k], rad * 0.06),
                 emissive(FLAME, level[k]));
+        }
+    }
+
+    /** Draws round parts of one thing so they meet by depth, whatever order they come in. */
+    private static void solids(TexelRaster r, Bounds3D b, double margin, Runnable parts) {
+        double x0 = b.minX() - margin + r.offX, x1 = b.maxX() + margin + r.offX, y0 = b.minY() - margin + r.offY, y1 = b.maxY() + margin + r.offY;
+        int tx0 = (int) Math.floor(org.entos.fairlight.scene.Projection.sx(x0, y1) / 2) - r.ox - 2;
+        int tx1 = (int) Math.ceil(org.entos.fairlight.scene.Projection.sx(x1, y0) / 2) - r.ox + 2;
+        int ty0 = (int) Math.floor(org.entos.fairlight.scene.Projection.sy(x0, y0, b.maxZ() + margin + 1) / 2) - r.oy - 2;
+        int ty1 = (int) Math.ceil(org.entos.fairlight.scene.Projection.sy(x1, y1, b.minZ() - margin) / 2) - r.oy + 2;
+        r.beginFigure(tx0, ty0, tx1, ty1);
+        try {
+            parts.run();
+        } finally {
+            r.endFigure();
         }
     }
 

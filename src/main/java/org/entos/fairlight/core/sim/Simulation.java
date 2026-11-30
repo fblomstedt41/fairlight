@@ -45,6 +45,15 @@ public final class Simulation {
 
     public InputFrame previousInput() { return prev; }
 
+    /** What the player's Use button would act on now, or null. Only looks; changes nothing. */
+    public Body useTarget() {
+        Body p = world.player();
+        if (p == null || !p.alive || p.actor == null || p.actor.health <= 0) return null;
+        Body t = actions.target(p);
+        if (t != null && (t.door != null || "well".equals(t.kind)) && p.grounded && pushableAhead(p) != null) return null;
+        return t;
+    }
+
     public void setPreviousInput(InputFrame in) { prev = in; }
 
     public StepResult step(InputFrame in) {

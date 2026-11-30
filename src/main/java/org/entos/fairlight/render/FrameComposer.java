@@ -133,6 +133,25 @@ public final class FrameComposer {
             figure(r, it, art);
             return;
         }
+        // the thing the player can use now is outlined in gold
+        boolean focus = it.bodyId() >= 0 && it.bodyId() == focusBody && r.slot == 0;
+        if (focus) {
+            r.ownerId = ++owners;
+            focusOwner = r.ownerId;
+            Bounds3D b = it.box();
+            figX0 = Math.min(figX0, (int) Math.floor(Projection.sx(b.minX(), b.maxY()) / TEXEL) - r.ox - 2);
+            figX1 = Math.max(figX1, (int) Math.ceil(Projection.sx(b.maxX(), b.minY()) / TEXEL) - r.ox + 2);
+            figY0 = Math.min(figY0, (int) Math.floor(Projection.sy(b.minX(), b.minY(), b.maxZ()) / TEXEL) - r.oy - 2);
+            figY1 = Math.max(figY1, (int) Math.ceil(Projection.sy(b.maxX(), b.maxY(), b.minZ()) / TEXEL) - r.oy + 2);
+        }
+        try {
+            itemBody(r, it, bounds, art);
+        } finally {
+            r.ownerId = 0;
+        }
+    }
+
+    private void itemBody(TexelRaster r, DrawItem it, double[] bounds, PixelArt art) {
         if (it.kind() == DrawItem.Kind.BODY && "dragon".equals(it.sprite())) {
             dragon(r, it, art);
             return;
@@ -143,7 +162,7 @@ public final class FrameComposer {
         }
         // things standing in the room are drawn with a depth test, so a part that reaches out of its box (the
         // dragon's neck and tail) meets them correctly in either order
-        boolean body = it.kind() == DrawItem.Kind.BODY;
+        boolean body = it.kind() == DrawItem.Kind.BODY || it.kind() == DrawItem.Kind.DOOR;
         if (it.still()) {
             String key = key(it, bounds);
             Sprite sp = SpriteCache.get(key);

@@ -50,7 +50,7 @@ final class Outline {
                     else {
                         int j = ny * w + nx, b = aux[j];
                         if (owner[j] == o) continue;
-                        behind = b == 0 || (b >> SLOT_SHIFT & 7) != 0 || (2.0 * (oy + ny) + 1) / 8 + 9 * unpackZ(b) < key - 0.45;
+                        behind = o == focus || b == 0 || (b >> SLOT_SHIFT & 7) != 0 || (2.0 * (oy + ny) + 1) / 8 + 9 * unpackZ(b) < key - 0.45;
                     }
                     if (!behind) continue;
                     edge = true;

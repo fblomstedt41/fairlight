@@ -110,6 +110,7 @@ public final class SceneBuilder {
             int flags = (b.fixed && b.brain == null && !"dragonhead".equals(b.kind) ? DrawItem.STILL : 0)
                 | (b.actor != null && b.actor.player ? DrawItem.PLAYER : 0);
             String state = stateOf(b);
+            if (b.item != null && !b.fixed && b.heldBy < 0) flags |= DrawItem.LOOSE;
             if ("dragon".equals(b.kind) && b.brain != null) state = dragonState(world, b);
             if (FIGURES.contains(b.kind) && b.actor != null) {
                 state = poseOf(b, world.tick);
@@ -125,8 +126,24 @@ public final class SceneBuilder {
         }
     }
 
+    /**
+     * A door that has just been opened, drawn swinging (or, for a grille, rising) at progress p from 0 to 1, as it
+     * would stand in this scene if it were closed; null if it would not be drawn here.
+     */
+    public static DrawItem openingDoor(World world, Scene scene, Body b, double p) {
+        Space s = world.spaces.get(scene.spaceId);
+        if (s == null || b.door == null || b.door.hatch) return null;
+        DrawItem d = closedDoorItem(b, s, false);
+        if (d == null || d.state().startsWith("low")) return null;
+        return new DrawItem(d.kind(), d.box(), d.sprite(), d.bodyId(), d.facing(), "opening:" + p + "|" + d.state(), world.tick, 0);
+    }
+
     private static DrawItem doorItem(Body b, Space s, boolean withNear) {
         if (b.door.open) return null;
+        return closedDoorItem(b, s, withNear);
+    }
+
+    private static DrawItem closedDoorItem(Body b, Space s, boolean withNear) {
         if (b.door.hatch) {
             return new DrawItem(DrawItem.Kind.HATCH, b.bounds(), b.kind, b.id, Dir8.S, "closed", 0, DrawItem.STILL);
         }

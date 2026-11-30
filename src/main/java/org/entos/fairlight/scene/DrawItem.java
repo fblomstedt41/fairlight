@@ -18,6 +18,8 @@ public record DrawItem(Kind kind, Bounds3D box, String sprite, int bodyId, Dir8 
     public static final int LANTERN = 8;
     /** The player carries the sword. */
     public static final int SWORD = 16;
+    /** A loose thing that can be picked up: it glints now and then. */
+    public static final int LOOSE = 32;
     /** Flags that change a figure's picture, and so belong in the key of a kept picture. */
     public static final int LOOK = LANTERN | SWORD;
 

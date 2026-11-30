@@ -58,6 +58,21 @@ final class Actions {
      * men inte före småsaker som går att plocka upp.
      */
     boolean use(Body p, boolean pushableAhead) {
+        Body best = target(p);
+        if (best == null) return false;
+        if (best.door == null && !"well".equals(best.kind) || !pushableAhead) {
+            if (best.door != null) return door(p, best);
+            if ("well".equals(best.kind)) return well(p);
+            return pickUp(p, best);
+        }
+        return false;
+    }
+
+    /**
+     * What the Use button would act on now: the nearest door, well or thing to pick up within reach in front of the
+     * figure, or null. Only looks; changes nothing.
+     */
+    Body target(Body p) {
         Bounds3D pb = p.bounds();
         Body best = null;
         double bestGap = Double.MAX_VALUE;
@@ -90,11 +105,7 @@ final class Actions {
                 bestRank = rank;
             }
         }
-        if (best == null) return false;
-        if (bestRank > 0 && pushableAhead) return false;
-        if (best.door != null) return door(p, best);
-        if ("well".equals(best.kind)) return well(p);
-        return pickUp(p, best);
+        return best;
     }
 
     private boolean pickUp(Body p, Body it) {

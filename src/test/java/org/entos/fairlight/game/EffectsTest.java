@@ -90,4 +90,41 @@ class EffectsTest {
         g.dispose();
         Golden.assertMatches("effects", img);
     }
+
+    @Test
+    void whatEWouldDoIsShownAndOutlined() {
+        WorldBuilder b = new WorldBuilder();
+        b.room("A", SpaceKind.ROOM, 0, 0, 6, 6, 0, 2.25, 2.25);
+        Body p = b.player(2, 3, 0);
+        Body bread = b.thing("bread", 2.7, 3, 0);
+        Session s = new Session(b.build());
+        p.facing = org.entos.fairlight.core.geom.Dir8.E;
+        assertEquals("E  Pick up Bread", s.usePrompt());
+        assertEquals(bread.id, s.scene().focusBodyId, "the bread is the thing to outline");
+        p.facing = org.entos.fairlight.core.geom.Dir8.W;
+        assertNull(s.usePrompt(), "nothing to use behind her back");
+        assertEquals(-1, s.scene().focusBodyId);
+        // asking changes nothing in the game
+        String before = org.entos.fairlight.core.save.WorldSnapshot.take(s.world, 0).fingerprint();
+        for (int i = 0; i < 5; i++) s.usePrompt();
+        assertEquals(before, org.entos.fairlight.core.save.WorldSnapshot.take(s.world, 0).fingerprint());
+    }
+
+    @Test
+    void anOpenedDoorSwingsOpenOverAFifthOfASecond() {
+        WorldBuilder b = new WorldBuilder();
+        b.room("A", SpaceKind.ROOM, 0, 0, 6, 6, 0, 2.25, 2.25);
+        b.room("B", SpaceKind.ROOM, 0, -6, 6, 0, 0, 2.25, 2.25);
+        Body door = b.door("d", "A.N", 2.5, 3.5, 2.0);
+        Body p = b.player(3, 0.6, 0);
+        Session s = new Session(b.build());
+        p.facing = org.entos.fairlight.core.geom.Dir8.N;
+        assertEquals("E  Open the door", s.usePrompt());
+        s.step(InputFrame.of(Button.USE));
+        assertTrue(door.door.open);
+        long swinging = s.scene().items.stream().filter(i -> i.kind() == DrawItem.Kind.DOOR && i.state().startsWith("opening:")).count();
+        assertEquals(1, swinging, "the open door is drawn swinging");
+        for (int i = 0; i < 20; i++) s.step(InputFrame.NONE);
+        assertEquals(0, s.scene().items.stream().filter(i -> i.kind() == DrawItem.Kind.DOOR).count(), "and then it is gone from the doorway");
+    }
 }

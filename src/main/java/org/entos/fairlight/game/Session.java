@@ -66,6 +66,11 @@ public final class Session {
             }
         } else if (e instanceof GameEvent.Landed l && l.height() >= 0.6) {
             add("dust", world.bodies.get(l.body()), 0, 22);
+        } else if (e instanceof GameEvent.DoorOpened d) {
+            Body door = world.bodies.get(d.door());
+            if (door != null && door.door != null && !door.door.hatch) {
+                effects.add(new Effect("opening:" + door.id, door.x, door.y, door.z, "*", world.tick, 18));
+            }
         } else if (e instanceof GameEvent.Pushed p) {
             add("dust", world.bodies.get(p.target()), 0, 18);
         } else if (e instanceof GameEvent.Died d && !"player".equals(d.kind()) && !"dragon".equals(d.kind())) {
@@ -88,9 +93,40 @@ public final class Session {
         }
     }
 
+    /** What the Use button would do now, as a short line such as "E  Pick up Bread", or null. */
+    public String usePrompt() {
+        Body t = sim.useTarget();
+        if (t == null) return null;
+        if (t.door != null) {
+            if (t.door.locked) {
+                for (int id : world.inventory.slots) {
+                    Body k = id < 0 ? null : world.bodies.get(id);
+                    if (k != null && k.item != null && t.name != null && t.name.equals(k.item.opens)) return "E  Unlock the door";
+                }
+                return "E  Try the door";
+            }
+            return t.door.hatch ? "E  Open the hatch" : "E  Open the door";
+        }
+        if ("well".equals(t.kind)) return "E  Drink from the well";
+        String label = t.item != null && t.item.label != null ? t.item.label : org.entos.fairlight.core.def.Catalog.label(t.kind);
+        if (t.item != null && t.item.type == org.entos.fairlight.core.model.Item.Type.SCROLL) return "E  Read the scroll";
+        if (t.item != null && t.item.type == org.entos.fairlight.core.model.Item.Type.SWORD) return "E  Take the sword";
+        return "E  Pick up " + label;
+    }
+
     public Scene scene() {
         Scene scene = SceneBuilder.build(world, world.player().spaceId, false);
+        Body focus = sim.useTarget();
+        if (focus != null) scene.focusBodyId = focus.id;
         for (Effect fx : effects) {
+            if (fx.kind().startsWith("opening:")) {
+                // a door swinging open, wherever it can be seen from here
+                Body door = world.bodies.get(Integer.parseInt(fx.kind().substring(8)));
+                double p = Math.min(1, (world.tick - fx.start()) / (double) fx.ticks());
+                DrawItem it = door == null ? null : SceneBuilder.openingDoor(world, scene, door, p);
+                if (it != null) scene.items.add(it);
+                continue;
+            }
             if (!fx.spaceId().equals(scene.spaceId)) continue;
             scene.items.add(new DrawItem(DrawItem.Kind.EFFECT, Bounds3D.ofCentre(fx.x(), fx.y(), fx.z(), 0.1, 0.1, 0.1),
                 fx.kind(), -1, Dir8.S, String.valueOf(fx.ticks()), world.tick - fx.start()));
