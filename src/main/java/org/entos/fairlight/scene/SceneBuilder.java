@@ -1,5 +1,7 @@
 package org.entos.fairlight.scene;
 
+import org.entos.fairlight.core.def.Rules;
+
 import org.entos.fairlight.core.geom.Bounds3D;
 import org.entos.fairlight.core.geom.Dir8;
 import org.entos.fairlight.core.model.Body;
@@ -107,7 +109,16 @@ public final class SceneBuilder {
             drawn.add(b.id);
             int flags = (b.fixed && b.brain == null && !"dragonhead".equals(b.kind) ? DrawItem.STILL : 0)
                 | (b.actor != null && b.actor.player ? DrawItem.PLAYER : 0);
-            items.add(new DrawItem(DrawItem.Kind.BODY, b.bounds(), b.kind, b.id, b.facing, stateOf(b), world.tick, flags));
+            String state = stateOf(b);
+            if (FIGURES.contains(b.kind) && b.actor != null) {
+                state = poseOf(b, world.tick);
+                if (b.actor.player && world.inventory.hasSword) flags |= DrawItem.SWORD;
+                // white for the first few ticks after a hit (the player's grace lasts 48 ticks, an enemy's stun 15)
+                if (b.actor.player ? b.actor.invulnerable > 43 : b.actor.stun > Rules.ticks(0.25) - 4) {
+                    flags |= DrawItem.FLASH;
+                }
+            }
+            items.add(new DrawItem(DrawItem.Kind.BODY, b.bounds(), b.kind, b.id, b.facing, state, world.tick, flags));
             if (b.brain != null && b.brain.headId >= 0 && b.brain.state == org.entos.fairlight.core.model.Brain.State.FIRE) {
                 Body head = world.bodies.get(b.brain.headId);
                 double ax = b.brain.aimX - head.x, ay = b.brain.aimY - head.y, al = Math.max(1e-6, Math.sqrt(ax * ax + ay * ay));
@@ -141,6 +152,39 @@ public final class SceneBuilder {
 
     private static String doorTag(Body b) {
         return (b.door.locked ? "locked:" : b.door.boltSide != 0 ? "bolted:" : "plain:") + (b.name == null ? "" : b.name);
+    }
+
+    /** People and hounds: drawn from pictures kept per pose, frame and direction. */
+    public static final java.util.Set<String> FIGURES = java.util.Set.of("player", "guard", "captain", "hound");
+
+    /**
+     * A figure's pose and animation frame, as "pose:frame". The frame follows the tick while moving, and the
+     * strike's own timer while striking, so a picture can be kept per frame.
+     */
+    static String poseOf(Body b, long tick) {
+        org.entos.fairlight.core.model.Actor a = b.actor;
+        if (a.health <= 0) return "dead:0";
+        if (a.climbTicks > 0) return "climb:" + Math.floorMod(tick / 8, 2);
+        if (a.attackTick >= 0) return "attack:" + Math.min(5, a.attackTick / 3);
+        double v = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
+        if (b.brain != null) {
+            org.entos.fairlight.core.model.Brain br = b.brain;
+            if (a.stun > 0) return "stagger:0";
+            org.entos.fairlight.core.def.Catalog.Enemy def = org.entos.fairlight.core.def.Catalog.enemy(b.kind);
+            if (br.state == org.entos.fairlight.core.model.Brain.State.ATTACK && def != null) {
+                int w = Math.max(1, Rules.ticks(def.windup())), t = br.timer;
+                int f = t < w ? Math.min(2, t * 3 / w) : t < w + 5 ? 3 : t < w + 12 ? 4 : 5;
+                return "attack:" + f;
+            }
+            if (v > 0.01) return (v > 2.6 ? "run:" : "walk:") + Math.floorMod(tick / (v > 2.6 ? 4 : 6), 8);
+            if (br.state == org.entos.fairlight.core.model.Brain.State.ALERT) return "alert:0";
+            return "idle:" + Math.floorMod(tick / 20, 4);
+        }
+        if (!b.grounded) return "jump:" + (b.vz > 0 ? 0 : 1);
+        if (a.gripId >= 0) return "push:" + (v > 0.01 ? 1 + Math.floorMod(tick / 8, 7) : 0);
+        if (v > 3) return "run:" + Math.floorMod(tick / 4, 8);
+        if (v > 0.01) return "walk:" + Math.floorMod(tick / 6, 8);
+        return "idle:" + Math.floorMod(tick / 20, 4);
     }
 
     static String stateOf(Body b) {

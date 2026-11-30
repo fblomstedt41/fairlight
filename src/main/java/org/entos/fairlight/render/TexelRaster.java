@@ -306,6 +306,89 @@ public final class TexelRaster {
         }
     }
 
+    /**
+     * Copies in a figure's picture drawn with its foot at the origin: moved by whole pixels (dx, dy), its heights
+     * raised by dz in aux units. Pixels behind something already nearer in the frame are left out. A flash
+     * draws the figure nearly white and unlit.
+     */
+    public void blitFigure(Sprite sp, int dx, int dy, int dz, boolean flash) {
+        int x0 = sp.x0() + dx, y0 = sp.y0() + dy;
+        int sx0 = Math.max(0, ox - x0), sy0 = Math.max(0, oy - y0);
+        int sx1 = Math.min(sp.w(), ox + w - x0), sy1 = Math.min(sp.h(), oy + h - y0);
+        int slotBits = slot << SLOT_SHIFT;
+        for (int y = sy0; y < sy1; y++) {
+            int src = y * sp.w(), dst = (y0 + y - oy) * stride + x0 - ox;
+            for (int x = sx0; x < sx1; x++) {
+                int a = sp.aux()[src + x];
+                if (a == 0) continue;
+                int i = dst + x;
+                if (mask != null && mask[i] == 0) continue;
+                int z = Math.max(1, Math.min(Z_MASK, (a & Z_MASK) + dz));
+                int old = aux[i];
+                if (old != 0 && (old >> SLOT_SHIFT & 7) == slot && (old >> FACE_SHIFT & 3) != FLAT && (old & EMISSIVE) == 0
+                    && (old & Z_MASK) > z + 1) continue;
+                int c = sp.color()[src + x];
+                if (flash) {
+                    c = Upscaler.mix(c, 0xfff2e6, 200);
+                    a |= EMISSIVE;
+                }
+                color[i] = c;
+                aux[i] = (a & ~(SLOT_MASK | Z_MASK)) | z | slotBits | extra;
+                if (owner != null) owner[i] = ownerId;
+            }
+        }
+    }
+
+    /**
+     * A figure's picture falling apart: t runs from 0 to 1. Pixels go from the top down in a ragged line that
+     * glows like embers, the rest greys towards ash, and what has gone settles as dust on the ground below.
+     */
+    public void blitCrumble(Sprite sp, int dx, int dy, int dz, double t) {
+        int x0 = sp.x0() + dx, y0 = sp.y0() + dy;
+        int top = sp.h(), bottom = 0;
+        for (int y = 0; y < sp.h(); y++) {
+            for (int x = 0; x < sp.w(); x++) {
+                if (sp.aux()[y * sp.w() + x] != 0) { top = Math.min(top, y); bottom = Math.max(bottom, y); }
+            }
+        }
+        double span = Math.max(1, bottom - top);
+        int slotBits = slot << SLOT_SHIFT;
+        double grey = Math.min(1, t * 1.6);
+        for (int y = 0; y < sp.h(); y++) {
+            for (int x = 0; x < sp.w(); x++) {
+                int a = sp.aux()[y * sp.w() + x];
+                if (a == 0) continue;
+                double n = org.entos.fairlight.scene.Noise.unit(x, y, 941);
+                double v = 0.62 * (y - top) / span + 0.38 * n;
+                int wx = x0 + x, wy = y0 + y, z = Math.max(1, Math.min(Z_MASK, (a & Z_MASK) + dz));
+                int c = sp.color()[y * sp.w() + x];
+                boolean ember = false;
+                if (t * 1.15 > v) {
+                    // gone: a few grains fall to the ground under the figure
+                    if (n > 0.3) continue;
+                    wy = (int) Math.min(y0 + bottom, wy + (t * 1.15 - v) * span * 1.4);
+                    c = 0x6a625c;
+                    z = Math.max(1, Math.min(Z_MASK, 512 + dz));
+                } else if (t * 1.15 > v - 0.1) {
+                    ember = true;
+                    c = n < 0.5 ? 0xff8a30 : 0xffc060;
+                } else {
+                    c = Upscaler.mix(c, 0x5e5853, (int) (grey * 200));
+                }
+                int tx = wx - ox, ty = wy - oy;
+                if (tx < 0 || ty < 0 || tx >= w || ty >= h) continue;
+                int i = ty * stride + tx;
+                if (mask != null && mask[i] == 0) continue;
+                int old = aux[i];
+                if (old != 0 && (old >> SLOT_SHIFT & 7) == slot && (old >> FACE_SHIFT & 3) != FLAT && (old & EMISSIVE) == 0
+                    && (old & Z_MASK) > z + 1) continue;
+                color[i] = c;
+                aux[i] = (a & ~(SLOT_MASK | Z_MASK | EMISSIVE)) | z | slotBits | (ember ? EMISSIVE : 0);
+                if (owner != null) owner[i] = 0;
+            }
+        }
+    }
+
     /** Copies a finished picture in, replacing its slot and honouring the mask. */
     public void blit(Sprite sp) {
         int sx0 = Math.max(0, ox - sp.x0()), sy0 = Math.max(0, oy - sp.y0());

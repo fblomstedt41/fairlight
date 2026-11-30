@@ -12,6 +12,14 @@ public record DrawItem(Kind kind, Bounds3D box, String sprite, int bodyId, Dir8 
     public static final int STILL = 1;
     /** The item is the player. */
     public static final int PLAYER = 2;
+    /** A figure just hit: drawn white for a moment. */
+    public static final int FLASH = 4;
+    /** A figure carrying a lit lantern. */
+    public static final int LANTERN = 8;
+    /** The player carries the sword. */
+    public static final int SWORD = 16;
+    /** Flags that change a figure's picture, and so belong in the key of a kept picture. */
+    public static final int LOOK = LANTERN | SWORD;
 
     public DrawItem(Kind kind, Bounds3D box, String sprite, int bodyId, Dir8 facing, String state, long phase) {
         this(kind, box, sprite, bodyId, facing, state, phase, 0);

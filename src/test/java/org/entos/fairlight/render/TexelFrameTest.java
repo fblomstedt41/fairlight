@@ -78,13 +78,13 @@ class TexelFrameTest {
         Frame warm1 = frame(new FrameComposer(), s, cx, cy, 1.0);
         Frame warm2 = frame(new FrameComposer(), s, cx, cy, 1.0);
         assertArrayEquals(warm1.color, warm2.color);
-        SpriteCache.setEnabled(false);
+        SpriteCache.setEnabled(false); FigureCache.setEnabled(false);
         try {
             Frame cold = frame(new FrameComposer(), s, cx, cy, 1.0);
             assertArrayEquals(warm1.color, cold.color, "kept pictures must give exactly what drawing from scratch gives");
             assertArrayEquals(warm1.aux, cold.aux);
         } finally {
-            SpriteCache.setEnabled(true);
+            SpriteCache.setEnabled(true); FigureCache.setEnabled(true);
         }
     }
 }

@@ -43,6 +43,8 @@ public final class Scene {
     /** Boxes at least waist high that stand between dragon fire and the ground; with the fire's origin. */
     public final List<org.entos.fairlight.core.geom.Bounds3D> fireCasters = new ArrayList<>();
     public double[] fireOrigin;
+    /** The body the player would act on with E, outlined in gold; -1 for none. */
+    public int focusBodyId = -1;
     public final List<Glimpse> glimpses = new ArrayList<>();
     public final List<DrawItem> floors = new ArrayList<>();
     /** Sorterade bakifrån och framåt. */

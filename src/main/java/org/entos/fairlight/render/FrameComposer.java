@@ -9,6 +9,7 @@ import org.entos.fairlight.scene.EnvironmentBuilder;
 import org.entos.fairlight.scene.Noise;
 import org.entos.fairlight.scene.Projection;
 import org.entos.fairlight.scene.Scene;
+import org.entos.fairlight.scene.SceneBuilder;
 
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
@@ -34,6 +35,9 @@ public final class FrameComposer {
     /** The last frame: its place in the world grid and size, and how long each stage took. */
     public int originX, originY, texelW, texelH;
     public long worldNanos, lightNanos, upscaleNanos;
+    // which figure each pixel belongs to, for outlines; and which figure is the one the player can use
+    private int[] owner = new int[0];
+    private int owners, focusOwner = -1, focusBody = -1;
     /** Particles and glow after the light. Tests that check the light alone turn this off. */
     public boolean post = true;
 
@@ -72,7 +76,11 @@ public final class FrameComposer {
         if (color.length < n) {
             color = new int[n];
             aux = new int[n];
+            owner = new int[n];
         }
+        java.util.Arrays.fill(owner, 0, n, 0);
+        owners = 0;
+        focusOwner = -1;
         originX = tx0;
         originY = ty0;
         texelW = tw;
@@ -80,6 +88,8 @@ public final class FrameComposer {
         if (scene.env == null) scene.env = EnvironmentBuilder.daylight(scene.tick);
         sky(scene, tx0, ty0, tw, th, visTop, visBottom, visLeft);
         TexelRaster r = new TexelRaster(color, aux, tw, tw, th, tx0, ty0);
+        r.owner = owner;
+        focusBody = scene.focusBodyId;
         for (int k = 0; k < scene.glimpses.size() && k < 6; k++) {
             Scene.Glimpse gl = scene.glimpses.get(k);
             byte[] hole = gl.view != null ? mask(hull(project(gl.view)), null, tx0, ty0, tw, th)
@@ -98,6 +108,7 @@ public final class FrameComposer {
         ShadowPass.apply(aux, tw, th, tx0, ty0, scene);
         long t1 = System.nanoTime();
         LightPass.apply(color, aux, tw, th, tx0, ty0, scene);
+        Outline.apply(color, aux, owner, tw, th, ty0, scene.env, scene.outdoors, focusOwner, scene.tick);
         if (post) {
             Particles.apply(color, aux, tw, th, tx0, ty0, scene, visTop, visBottom);
             Bloom.apply(color, aux, tw, th);
@@ -109,6 +120,14 @@ public final class FrameComposer {
     // ---- items -------------------------------------------------------------
 
     private void item(TexelRaster r, DrawItem it, double[] bounds, PixelArt art) {
+        if (it.kind() == DrawItem.Kind.BODY && !it.still() && SceneBuilder.FIGURES.contains(it.sprite())) {
+            figure(r, it, art);
+            return;
+        }
+        if (it.kind() == DrawItem.Kind.EFFECT && it.sprite().startsWith("crumble:")) {
+            crumble(r, it, art);
+            return;
+        }
         if (it.still()) {
             String key = key(it, bounds);
             Sprite sp = SpriteCache.get(key);
@@ -132,6 +151,58 @@ public final class FrameComposer {
         r.offX = 0;
         r.offY = 0;
         r.extra = 0;
+    }
+
+    /** A person or hound: its picture for this pose and direction, drawn once with the foot at the origin and copied in. */
+    private void figure(TexelRaster r, DrawItem it, PixelArt art) {
+        Bounds3D b = it.box();
+        String key = it.sprite() + '|' + it.state() + '|' + it.facing() + '|' + (it.flags() & DrawItem.LOOK);
+        Sprite sp = FigureCache.get(key);
+        if (sp == null) {
+            DrawItem home = new DrawItem(it.kind(), Bounds3D.ofCentre(0, 0, 0, b.sizeX(), b.sizeY(), b.sizeZ()), it.sprite(), it.bodyId(),
+                it.facing(), it.state(), it.phase(), it.flags() & DrawItem.LOOK);
+            sp = bakeFigure(home, art);
+            FigureCache.put(key, sp);
+        }
+        double fx = b.centreX(), fy = b.centreY(), fz = b.minZ();
+        int dx = (int) Math.round(Projection.sx(fx, fy) / TEXEL), dy = (int) Math.round(Projection.sy(fx, fy, fz) / TEXEL);
+        r.extra = (it.flags() & DrawItem.PLAYER) != 0 ? TexelRaster.PLAYER : 0;
+        r.ownerId = r.slot == 0 ? ++owners : 0;
+        if (it.bodyId() >= 0 && it.bodyId() == focusBody && r.slot == 0) focusOwner = r.ownerId;
+        r.blitFigure(sp, dx, dy, (int) Math.round(fz * 32), (it.flags() & DrawItem.FLASH) != 0);
+        r.ownerId = 0;
+        r.extra = 0;
+    }
+
+    /** A figure falling apart into ash, from the top down, over the effect's life. */
+    private void crumble(TexelRaster r, DrawItem it, PixelArt art) {
+        String[] k = it.sprite().split(":");
+        String kind = k[1];
+        org.entos.fairlight.core.geom.Dir8 facing = org.entos.fairlight.core.geom.Dir8.valueOf(k[2]);
+        double[] size = "captain".equals(kind) ? new double[] { 0.6, 0.6, 1.25 } : "guard".equals(kind) ? new double[] { 0.5, 0.5, 1.1 }
+            : "hound".equals(kind) ? new double[] { 0.5, 0.5, 0.5 } : new double[] { 0.5, 0.5, 1.0 };
+        String key = kind + "|stagger:0|" + facing + "|0";
+        Sprite sp = FigureCache.get(key);
+        if (sp == null) {
+            sp = bakeFigure(new DrawItem(DrawItem.Kind.BODY, Bounds3D.ofCentre(0, 0, 0, size[0], size[1], size[2]), kind, -1, facing,
+                "stagger:0", 0, 0), art);
+            FigureCache.put(key, sp);
+        }
+        Bounds3D b = it.box();
+        double fx = b.centreX(), fy = b.centreY(), fz = b.minZ() + 0.05;
+        int dx = (int) Math.round(Projection.sx(fx, fy) / TEXEL), dy = (int) Math.round(Projection.sy(fx, fy, fz) / TEXEL);
+        double life = Math.max(1, Integer.parseInt(it.state()));
+        r.blitCrumble(sp, dx, dy, (int) Math.round(fz * 32), it.phase() / life);
+    }
+
+    private static Sprite bakeFigure(DrawItem it, PixelArt art) {
+        double reach = 0.9, top = it.box().sizeZ() + 0.45;
+        int x0 = (int) Math.floor(Projection.sx(-reach, reach) / TEXEL) - 3, x1 = (int) Math.ceil(Projection.sx(reach, -reach) / TEXEL) + 3;
+        int y0 = (int) Math.floor(Projection.sy(-reach, -reach, top) / TEXEL) - 3, y1 = (int) Math.ceil(Projection.sy(reach, reach, -0.1) / TEXEL) + 3;
+        int w = x1 - x0, h = y1 - y0;
+        int[] c = new int[w * h], a = new int[w * h];
+        art.paint(new TexelRaster(c, a, w, w, h, x0, y0), it, null);
+        return new Sprite(x0, y0, w, h, c, a);
     }
 
     static String key(DrawItem it, double[] bounds) {

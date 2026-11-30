@@ -306,97 +306,6 @@ public final class PixelArt {
 
     private static int walkFrame(DrawItem it, double speed) { return (int) Math.floorMod((long) (it.phase() / speed), 8); }
 
-    private void human(TexelRaster r, DrawItem it, Surface tunic, Surface legs, Surface boots, Surface skin, Surface hair,
-                       boolean armoured, Surface helm, Surface plume) {
-        String st = it.state();
-        double H = it.box().sizeZ();
-        List<Part> p = new ArrayList<>();
-        if ("dead".equals(st)) {
-            p.add(new Part(-0.45, -0.14, 0, 0.25, 0.14, 0.13, tunic));
-            p.add(new Part(0.25, -0.09, 0, 0.42, 0.09, 0.15, armoured ? helm : skin));
-            figure(r, it, p);
-            return;
-        }
-        boolean moving = st.equals("walk") || st.equals("run") || st.equals("chase") || st.equals("return") || st.equals("push");
-        double sw = moving ? SWING[walkFrame(it, st.equals("run") || st.equals("chase") ? 4 : 6)] * (st.equals("run") ? 1.3 : 1) : 0;
-        boolean attack = st.equals("attack");
-        boolean push = st.equals("push");
-        double lift = st.equals("jump") ? 0.06 : 0;
-        boolean hurt = st.equals("hurt");
-        Surface body = hurt ? cloth(CLOTH_RED, 0.75) : tunic;
-        // legs and boots
-        p.add(new Part(-0.05 + sw, -0.115, lift, 0.07 + sw, -0.025, 0.10 * H, boots));
-        p.add(new Part(-0.05 - sw, 0.025, lift, 0.07 - sw, 0.115, 0.10 * H, boots));
-        p.add(new Part(-0.045 + sw * 0.8, -0.11, 0.10 * H, 0.055 + sw * 0.8, -0.03, 0.43 * H, legs));
-        p.add(new Part(-0.045 - sw * 0.8, 0.03, 0.10 * H, 0.055 - sw * 0.8, 0.11, 0.43 * H, legs));
-        // body
-        p.add(new Part(-0.10, -0.145, 0.40 * H, 0.10, 0.145, 0.55 * H, body));
-        p.add(new Part(-0.09, -0.135, 0.55 * H, 0.09, 0.135, 0.77 * H, body));
-        p.add(new Part(-0.095, -0.14, 0.50 * H, 0.095, 0.14, 0.545 * H, wood(LEATHER, 0.45, true, 3)));
-        // arms
-        double armA = attack ? 0.18 : push ? 0.14 : -sw;
-        double armB = push ? 0.14 : sw;
-        p.add(new Part(-0.045 + armA * 0.5, -0.205, 0.50 * H, 0.045 + armA, -0.145, 0.76 * H, body));
-        p.add(new Part(-0.045 + armB * 0.5, 0.145, 0.50 * H, 0.045 + armB, 0.205, 0.76 * H, body));
-        p.add(new Part(-0.03 + armA, -0.2, 0.45 * H, 0.04 + armA, -0.15, 0.51 * H, armoured ? helm : skin));
-        p.add(new Part(-0.03 + armB, 0.15, 0.45 * H, 0.04 + armB, 0.2, 0.51 * H, armoured ? helm : skin));
-        if (attack) p.add(new Part(0.10, -0.19, 0.55 * H, 0.62, -0.16, 0.60 * H, metal(STEEL, 0.6, 0.05)));
-        else if (armoured) p.add(new Part(0.04, 0.21, 0.18 * H, 0.08, 0.24, 0.72 * H, metal(STEEL, 0.55, 0.7)));
-        // head
-        if (armoured) {
-            p.add(new Part(-0.09, -0.09, 0.77 * H, 0.09, 0.09, 1.0 * H, helm));
-            if (plume != null) p.add(new Part(-0.10, -0.02, 1.0 * H, 0.04, 0.02, 1.12 * H, plume));
-        } else {
-            p.add(new Part(-0.03, -0.04, 0.76 * H, 0.03, 0.04, 0.79 * H, skin));
-            p.add(new Part(-0.075, -0.075, 0.79 * H, 0.075, 0.075, 0.95 * H, skin));
-            p.add(new Part(-0.095, -0.085, 0.91 * H, 0.08, 0.085, 0.99 * H, hair));
-            p.add(new Part(-0.095, -0.085, 0.80 * H, -0.04, 0.085, 0.93 * H, hair));
-            p.add(new Part(-0.16, -0.03, 0.70 * H, -0.095, 0.03, 0.90 * H, hair));
-        }
-        figure(r, it, p);
-        // eyes: one pixel each on the face, when it faces the viewer
-        int fx = it.facing().cardinal().dx, fy = it.facing().cardinal().dy;
-        if (fx > 0 || fy > 0) {
-            Surface eye = armoured ? EMBER_EYE : EYE;
-            double ew = armoured ? 0.9 * H : 0.87 * H;
-            for (double v : new double[] { -0.04, 0.04 }) {
-                double[] e = at(it, armoured ? 0.092 : 0.078, v, ew);
-                r.dot(e[0], e[1], e[2], eye, fx > 0 ? TexelRaster.XF : TexelRaster.YF, 1);
-            }
-        }
-        if ("alert".equals(st)) {
-            double[] e = at(it, 0, 0, H + 0.18);
-            r.dot(e[0], e[1], e[2], emissive(GOLD, 0.9), TexelRaster.FLAT, 2);
-        }
-    }
-
-    private void hound(TexelRaster r, DrawItem it) {
-        String st = it.state();
-        boolean moving = st.equals("chase") || st.equals("return");
-        double sw = moving ? SWING[walkFrame(it, 3)] : 0;
-        Surface fur = strands(FUR, 0.5, 19), dark = strands(FUR, 0.3, 20);
-        List<Part> p = new ArrayList<>();
-        double s = 1.0;
-        p.add(new Part(-0.28 + sw, -0.13, 0, -0.18 + sw, -0.05, 0.3 * s, dark));
-        p.add(new Part(-0.28 - sw, 0.05, 0, -0.18 - sw, 0.13, 0.3 * s, dark));
-        p.add(new Part(0.12 - sw, -0.13, 0, 0.22 - sw, -0.05, 0.3 * s, dark));
-        p.add(new Part(0.12 + sw, 0.05, 0, 0.22 + sw, 0.13, 0.3 * s, dark));
-        p.add(new Part(-0.32, -0.14, 0.27, 0.26, 0.14, 0.58, fur));
-        p.add(new Part(0.22, -0.11, 0.40, 0.48, 0.11, 0.68, fur));
-        p.add(new Part(0.46, -0.07, 0.42, 0.56, 0.07, 0.55, dark));
-        p.add(new Part(0.24, -0.1, 0.66, 0.32, -0.05, 0.76, dark));
-        p.add(new Part(0.24, 0.05, 0.66, 0.32, 0.1, 0.76, dark));
-        p.add(new Part(-0.46, -0.04, 0.48, -0.32, 0.04, 0.66, dark));
-        figure(r, it, p);
-        int fx = it.facing().cardinal().dx, fy = it.facing().cardinal().dy;
-        if (fx > 0 || fy > 0) {
-            for (double v : new double[] { -0.06, 0.06 }) {
-                double[] e = at(it, 0.485, v, 0.6);
-                r.dot(e[0], e[1], e[2], EMBER_EYE, fx > 0 ? TexelRaster.XF : TexelRaster.YF, 1);
-            }
-        }
-    }
-
     private void dragon(TexelRaster r, DrawItem it) {
         String st = it.state();
         boolean dead = st.equals("dead"), asleep = st.equals("sleep");
@@ -468,13 +377,7 @@ public final class PixelArt {
         int frame = frame(it);
         long seed = (long) (cx * 13 + cy * 7);
         switch (it.sprite()) {
-            case "player" -> human(r, it, cloth(CLOTH_GREEN, 0.55), wood(LEATHER, 0.4, false, 5), wood(LEATHER, 0.25, false, 6),
-                flat(SKIN, 0.6, 0.1), strands(HAIR, 0.55, 3), false, null, null);
-            case "guard" -> human(r, it, plates(ARMOUR, 0.5), plates(ARMOUR, 0.42), plates(ARMOUR, 0.3), flat(SKIN, 0.5, 0.1), null, true,
-                plates(ARMOUR, 0.58), null);
-            case "captain" -> human(r, it, cloth(CLOTH_RED, 0.55), plates(ARMOUR, 0.42), plates(ARMOUR, 0.3), flat(SKIN, 0.5, 0.1), null,
-                true, plates(ARMOUR, 0.6), cloth(CLOTH_RED, 0.7));
-            case "hound" -> hound(r, it);
+            case "player", "guard", "captain", "hound" -> Figures.paint(r, it);
             case "dragon" -> dragon(r, it);
             case "dragonhead" -> dragonHead(r, it);
             case "barrel", "winetun" -> {

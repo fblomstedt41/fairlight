@@ -54,6 +54,8 @@ public final class Session {
     private void react(GameEvent e) {
         if (e instanceof GameEvent.Hit h) {
             Body t = world.bodies.get(h.target());
+            // a blow on the dragon lands on its head
+            if (t != null && "dragon".equals(t.kind) && t.brain != null && t.brain.headId >= 0) t = world.bodies.get(t.brain.headId);
             add("spark", t, 0.6, 10);
             if (t != null && t.id == world.playerId) director.shake(8, 2);
         } else if (e instanceof GameEvent.Blocked b) {
@@ -67,7 +69,10 @@ public final class Session {
         } else if (e instanceof GameEvent.Pushed p) {
             add("dust", world.bodies.get(p.target()), 0, 18);
         } else if (e instanceof GameEvent.Died d && !"player".equals(d.kind()) && !"dragon".equals(d.kind())) {
-            add("ash", world.bodies.get(d.body()), 0.2, 45);
+            Body b = world.bodies.get(d.body());
+            add("ash", b, 0.2, 45);
+            // the figure falls apart into ash where it stood
+            if (b != null && SceneBuilder.FIGURES.contains(b.kind)) add("crumble:" + b.kind + ":" + b.facing.name(), b, 0, 42);
         } else if (e instanceof GameEvent.Dragon d) {
             switch (d.what()) {
                 case "thud", "stunned" -> director.shake(20, 5);
