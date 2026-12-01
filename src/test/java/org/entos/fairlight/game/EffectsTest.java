@@ -32,13 +32,13 @@ class EffectsTest {
         Session s = new Session(b.build());
         s.world.inventory.hasSword = true;
         p.facing = org.entos.fairlight.core.geom.Dir8.E;
-        boolean spark = false, ash = false;
+        boolean puff = false, ash = false;
         for (int i = 0; i < 400 && hound.alive; i++) {
             s.step(i % 20 == 0 ? InputFrame.of(Button.ATTACK) : InputFrame.NONE);
-            spark |= effects(s, "spark") > 0;
+            puff |= effects(s, "puff:ash") > 0;
         }
         assertFalse(hound.alive, "hunden ska ha fallit");
-        assertTrue(spark, "träffar ska ge gnistor");
+        assertTrue(puff, "ett hugg i askhunden ska slå ut aska");
         ash = effects(s, "ash") > 0;
         assertTrue(ash, "en fallen fiende ska lämna aska");
         for (int i = 0; i < 60; i++) s.step(InputFrame.NONE);
@@ -49,7 +49,7 @@ class EffectsTest {
         p.z = 1.2;
         p.airPeakZ = 1.2;
         for (int i = 0; i < 40; i++) s.step(InputFrame.of(Button.DOWN));
-        assertTrue(s.effects().stream().anyMatch(fx -> fx.kind().equals("dust")), "ett fall ska ge damm");
+        assertTrue(s.effects().stream().anyMatch(fx -> fx.kind().startsWith("ring:")), "ett fall ska slå ut damm i en ring");
     }
 
     @Test
@@ -84,6 +84,9 @@ class EffectsTest {
         s.effects().add(new Session.Effect("spark", 2, 3, 0.6, "A", s.world.tick - 3, 10));
         s.effects().add(new Session.Effect("dust", 4, 4, 0, "A", s.world.tick - 6, 22));
         s.effects().add(new Session.Effect("ash", 4, 2, 0.2, "A", s.world.tick - 10, 45));
+        s.effects().add(new Session.Effect("ring:2", 1.5, 1.5, 0, "A", s.world.tick - 6, 30));
+        s.effects().add(new Session.Effect("chips", 4.5, 3.2, 0.6, "A", s.world.tick - 4, 20));
+        s.effects().add(new Session.Effect("puff:ash", 2.2, 4.5, 0.5, "A", s.world.tick - 3, 16));
         BufferedImage img = new BufferedImage(640, 360, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = img.createGraphics();
         new FrameComposer().draw(g, 640, 360, s.scene(), s.director.camera, new PixelArt());

@@ -118,6 +118,7 @@ public final class FrameComposer {
         LightPass.apply(color, aux, tw, th, tx0, ty0, scene);
         Outline.apply(color, aux, owner, tw, th, ty0, scene.env, scene.outdoors, focusOwner, scene.tick, figX0, figY0, figX1, figY1);
         FireFx.apply(color, aux, tw, th, tx0, ty0, scene);
+        SwingFx.apply(color, aux, tw, th, tx0, ty0, scene);
         if (post) {
             Particles.apply(color, aux, tw, th, tx0, ty0, scene, visTop, visBottom);
             Bloom.apply(color, aux, tw, th);
@@ -208,7 +209,7 @@ public final class FrameComposer {
         r.extra = (it.flags() & DrawItem.PLAYER) != 0 ? TexelRaster.PLAYER : 0;
         r.ownerId = r.slot == 0 ? ++owners : 0;
         if (it.bodyId() >= 0 && it.bodyId() == focusBody && r.slot == 0) focusOwner = r.ownerId;
-        r.blitFigure(sp, dx, dy, (int) Math.round(fz * 32), (it.flags() & DrawItem.FLASH) != 0);
+        r.blitFigure(sp, dx, dy, (int) Math.round(fz * 32), (it.flags() & DrawItem.TINT_MASK) >> DrawItem.TINT_SHIFT);
         if (r.ownerId > 0) {
             figX0 = Math.min(figX0, sp.x0() + dx - r.ox);
             figY0 = Math.min(figY0, sp.y0() + dy - r.oy);

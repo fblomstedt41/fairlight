@@ -8,7 +8,7 @@ import java.util.Map;
  * origin and copied in wherever the figure stands. The least recently used pictures are dropped first.
  */
 public final class FigureCache {
-    private static final int LIMIT = 1024;
+    private static final int LIMIT = 2048;
     private static final Map<String, Sprite> CACHE = new LinkedHashMap<>(256, 0.75f, true) {
         @Override
         protected boolean removeEldestEntry(Map.Entry<String, Sprite> e) { return size() > LIMIT; }

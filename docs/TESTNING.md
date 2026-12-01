@@ -1,8 +1,8 @@
 # Testning
 
 ```
-mvn test              # 149 snabba tester
-mvn verify -Pfull     # 152 tester: även långa slumpkörningar och fartmätning
+mvn test              # 158 snabba tester
+mvn verify -Pfull     # 161 tester: även långa slumpkörningar och fartmätning
 ```
 
 Testerna ligger under `src/test/java/org/entos/fairlight/`. De kör spelet utan fönster.
@@ -26,7 +26,8 @@ Testerna ligger under `src/test/java/org/entos/fairlight/`. De kör spelet utan 
 | Ljus och skugga | `render/LightingTest` | Figuren syns i varje utrymme mitt i natten under moln: tillräckligt ljus, och minst hälften av pixlarna i hennes kant skiljer sig tydligt från omgivningen. En fackla gör golvet en ruta bort minst dubbelt så ljust, och ljuset avtar. Ljus läcker inte till glimtar. En skugga på ett bord stannar på bordet. Skyddet mot drakelden täcker minst 95 % av den zon reglerna räknar som skyddad. Sparning i skymningen och antal trådar ändrar inte bilden. Marken i brända skogen och på askfältet är ljus och omväxlande nog att läsa mitt i natten under moln |
 | Ljud | `audio/AudioTest`, `SoundAnalysisTest`, `DspTest` | Varje händelse har ett ljud eller ett uttalat inget. Svärdet låter efter vad det träffar: trä, sten eller metall. Ljud hamnar på rätt sida och blir svagare på avstånd. Varje variant av varje ljud mäts och prövas mot sin kategori: ljushet, hur länge det klingar, längd, bas och styrka. Metall klingar längre än trä och sten. Filtren, efterklangen och begränsaren. Se [LJUD.md](LJUD.md) |
 | Editor | `editor/EditorStateTest`, `EditorPanelTest` | En bana byggd steg för steg i editorn är giltig och går att vinna. Ett torn med trappa går att gå upp i. Ångra och gör om. Varje knapp, lista och fält i panelen |
-| Effekter | `game/EffectsTest` | Gnistor, damm och aska följer händelserna och försvinner av sig själva. Bilden skakar när draken slår i en sten |
+| Effekter | `game/EffectsTest` | Gnistor, aska, flisor och damm följer händelserna och försvinner av sig själva. Bilden skakar när draken slår i en sten |
+| Rörelser | `game/MotionTest` | Benen följer sträckan, och den som går mot en vägg står still. Ett trappsteg glider upp över några steg och foten sjunker aldrig in i det. En vändning går en åttondel i taget. En träff ger en röd ton som tonar bort utan att blinka, och figuren ryggar bort från slaget. Ett långt fall ger en djup landning och en ring av damm. Upplockning böjer figuren och saken flyger till handen. Hugget har nio bildrutor och ett spår. Spår blir kvar i askan |
 | Lager | `arch/LayerRuleTest` | Regler, scen och lägen använder inga fönsterbibliotek |
 | Fart | `game/PerfTest`, `render/LightCostProbeTest` | Ett simuleringssteg under 0,5 ms, en bildruta under 8 ms (median i det långsammaste utrymmet). Mäter även draken vaken, draken som sprutar eld och vakter som går, på natten. Senast uppmätt: 0,12 ms och 5,1 ms med draken som sprutar eld. Ljuset i värsta fall: 4,4 ms på en tråd |
 
@@ -74,7 +75,7 @@ Varje testkörning skriver bilder till `target/gallery/`:
 - `space_<utrymme>_12.png`, `_19.png`, `_01.png`: varje utrymme i grundkartan mitt på dagen, i skymningen och på natten
 - `weather_C.png`, `weather_F2.png`: regn på borggården och morgondimma på granstigen
 - `things.png`: alla saker och figurer med namn och vikt
-- `figures.png`: Tyra, vakterna, hövdingen och hundarna i alla poser och åt alla håll
+- `figures.png`: Tyra, vakterna, hövdingen och hundarna i alla poser och åt alla håll: hugget i nio bildrutor, träff, landning, hopp, fall, upplockning, äta, dricka, brunnen, dörren, klättring, trappor, knuffa och dra
 - `dragon_poses.png`: drakens alla lägen, med klons och svansens varning och slag
 - `dragon_fire_day.png`, `dragon_fire_night.png`: elden som bryts mot en sten
 - `screen_*.png`: titel, spel och inventory

@@ -142,7 +142,7 @@ public final class Ui {
             g.setColor(new Color(0xd07030));
             g.fillRect(x, 72, bw * Math.max(0, b.actor.health) / b.actor.maxHealth, 12);
         }
-        slots(g, 24, h - 100, world, icons, false);
+        slots(g, 24, h - 100, world, icons, false, flow.session());
         // what E would do, above the slots on the right
         String prompt = flow.mode() == GameFlow.Mode.PLAY ? flow.session().usePrompt() : null;
         if (prompt != null) {
@@ -168,7 +168,8 @@ public final class Ui {
         message(g, w, h, flow);
     }
 
-    private static void slots(Graphics2D g, int x, int y, World world, java.util.function.Function<Body, java.awt.image.BufferedImage> icons, boolean names) {
+    private static void slots(Graphics2D g, int x, int y, World world, java.util.function.Function<Body, java.awt.image.BufferedImage> icons, boolean names,
+                              org.entos.fairlight.game.Session session) {
         Inventory inv = world.inventory;
         Rules rules = new Rules();
         int size = 72;
@@ -184,6 +185,15 @@ public final class Ui {
             int id = inv.slots[i];
             if (id < 0) continue;
             Body it = world.bodies.get(id);
+            // a thing just picked up is greeted by a warm glow round its slot that fades
+            int age = session == null ? -1 : session.pickedAge(id);
+            if (age >= 0) {
+                double t = age / 40.0, a = (1 - t) * (0.6 + 0.4 * Math.sin(age * 0.45));
+                for (int k = 0; k < 4; k++) {
+                    g.setColor(new Color(246, 220, 138, (int) Math.max(0, Math.min(255, a * (200 - k * 45)))));
+                    g.drawRect(sx - 2 - k, y - 2 - k, size + 3 + 2 * k, size + 3 + 2 * k);
+                }
+            }
             icon(g, icons, it, sx + size / 2, y + size / 2);
             String kg = num(it.massKg) + " kg";
             BitmapFont.draw(g, kg, sx + size - BitmapFont.width(kg, 1) - 5, y + size - 12, 1, INK);
@@ -214,7 +224,7 @@ public final class Ui {
         Inventory inv = world.inventory;
         panel(g, 60, 50, w - 120, h - 100);
         BitmapFont.draw(g, "INVENTORY", 90, 76, 4, GOLD);
-        slots(g, 90, 130, world, icons, true);
+        slots(g, 90, 130, world, icons, true, null);
         int y = 230;
         for (int i = 0; i < inv.slots.length; i++) {
             int id = inv.slots[i];

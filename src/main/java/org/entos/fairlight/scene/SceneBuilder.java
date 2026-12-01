@@ -115,10 +115,6 @@ public final class SceneBuilder {
             if (FIGURES.contains(b.kind) && b.actor != null) {
                 state = poseOf(b, world.tick);
                 if (b.actor.player && world.inventory.hasSword) flags |= DrawItem.SWORD;
-                // white for the first few ticks after a hit (the player's grace lasts 48 ticks, an enemy's stun 15)
-                if (b.actor.player ? b.actor.invulnerable > 43 : b.actor.stun > Rules.ticks(0.25) - 4) {
-                    flags |= DrawItem.FLASH;
-                }
             }
             // the dragon moves in steps of three ticks, so its picture can be kept between them
             long phase = "dragon".equals(b.kind) ? world.tick - Math.floorMod(world.tick, DRAGON_STEP) : world.tick;
@@ -168,14 +164,16 @@ public final class SceneBuilder {
     public static final java.util.Set<String> FIGURES = java.util.Set.of("player", "guard", "captain", "hound");
 
     /**
-     * A figure's pose and animation frame, as "pose:frame". The frame follows the tick while moving, and the
-     * strike's own timer while striking, so a picture can be kept per frame.
+     * A figure's pose and animation frame, as "pose:frame", from the rules' state alone. The frame follows the tick
+     * while moving, and the strike's own timer while striking, so a picture can be kept per frame. The game's
+     * session refines it with what it remembers of how the figure has moved (see game.Motion).
      */
-    static String poseOf(Body b, long tick) {
+    public static String poseOf(Body b, long tick) {
         org.entos.fairlight.core.model.Actor a = b.actor;
         if (a.health <= 0) return "dead:0";
-        if (a.climbTicks > 0) return "climb:" + Math.floorMod(tick / 8, 2);
-        if (a.attackTick >= 0) return "attack:" + Math.min(5, a.attackTick / 3);
+        if (a.climbTicks > 0) return "climb:" + Math.min(5, (CLIMB_TICKS - a.climbTicks) * 6 / CLIMB_TICKS);
+        // a stroke of nine frames over its first 18 ticks; the blow lands at frame 4
+        if (a.attackTick >= 0) return "attack:" + Math.min(8, a.attackTick / 2);
         double v = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
         if (b.brain != null) {
             org.entos.fairlight.core.model.Brain br = b.brain;
@@ -183,14 +181,15 @@ public final class SceneBuilder {
             org.entos.fairlight.core.def.Catalog.Enemy def = org.entos.fairlight.core.def.Catalog.enemy(b.kind);
             if (br.state == org.entos.fairlight.core.model.Brain.State.ATTACK && def != null) {
                 int w = Math.max(1, Rules.ticks(def.windup())), t = br.timer;
-                int f = t < w ? Math.min(2, t * 3 / w) : t < w + 5 ? 3 : t < w + 12 ? 4 : 5;
-                return "attack:" + f;
+                if ("hound".equals(b.kind)) return "attack:" + (t < w ? Math.min(2, t * 3 / w) : t < w + 5 ? 3 : t < w + 12 ? 4 : 5);
+                // the wind-up is drawn out over the first three frames, then the stroke runs at its own pace
+                return "attack:" + (t < w ? Math.min(2, t * 3 / w) : Math.min(8, 3 + (t - w) / 2));
             }
             if (v > 0.01) return (v > 2.6 ? "run:" : "walk:") + Math.floorMod(tick / (v > 2.6 ? 4 : 6), 8);
             if (br.state == org.entos.fairlight.core.model.Brain.State.ALERT) return "alert:0";
             return "idle:" + Math.floorMod(tick / 20, 4);
         }
-        if (!b.grounded) return "jump:" + (b.vz > 0 ? 0 : 1);
+        if (!b.grounded) return "jump:" + (b.vz > 1.2 ? 0 : b.vz < -1.2 ? 2 : 1);
         if (a.gripId >= 0) return "push:" + (v > 0.01 ? 1 + Math.floorMod(tick / 8, 7) : 0);
         if (v > 3) return "run:" + Math.floorMod(tick / 4, 8);
         if (v > 0.01) return "walk:" + Math.floorMod(tick / 6, 8);
@@ -216,13 +215,15 @@ public final class SceneBuilder {
             + (br.deathTimer < 0 ? -1 : br.deathTimer + lag) + '|' + br.phase;
     }
 
+    /** Ticks a climb takes with the default rules. */
+    private static final int CLIMB_TICKS = Rules.ticks(new Rules().climbSeconds);
+
     /** Ticks between two pictures of the dragon. */
     public static final int DRAGON_STEP = 3;
 
-    static String stateOf(Body b) {
+    public static String stateOf(Body b) {
         if (b.item != null && b.item.opens != null) return "key:" + b.item.opens;
         if (b.actor == null) return "";
-        if (b.actor.invulnerable > 0 && b.actor.player && b.actor.health > 0 && b.actor.invulnerable % 8 < 4) return "hurt";
         if (b.actor.health <= 0) return "dead";
         if (b.actor.climbTicks > 0) return "climb";
         if (b.actor.attackTick >= 0) return "attack";

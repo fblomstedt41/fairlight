@@ -12,8 +12,8 @@ public record DrawItem(Kind kind, Bounds3D box, String sprite, int bodyId, Dir8 
     public static final int STILL = 1;
     /** The item is the player. */
     public static final int PLAYER = 2;
-    /** A figure just hit: drawn white for a moment. */
-    public static final int FLASH = 4;
+    /** A figure just hurt is tinted red, fading: the strength 0..15 sits in these bits of the flags. */
+    public static final int TINT_SHIFT = 8, TINT_MASK = 15 << TINT_SHIFT;
     /** A figure carrying a lit lantern. */
     public static final int LANTERN = 8;
     /** The player carries the sword. */

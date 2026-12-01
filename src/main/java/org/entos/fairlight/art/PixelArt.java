@@ -1,6 +1,7 @@
 package org.entos.fairlight.art;
 
 import org.entos.fairlight.core.geom.Bounds3D;
+import org.entos.fairlight.core.geom.Dir8;
 import org.entos.fairlight.render.Solid;
 import org.entos.fairlight.render.Surface;
 import org.entos.fairlight.render.TexelRaster;
@@ -234,9 +235,68 @@ public final class PixelArt {
 
     private void effect(TexelRaster r, DrawItem it) {
         Bounds3D b = it.box();
+        String kind = it.sprite(), arg = "";
+        int colon = kind.indexOf(':');
+        if (colon > 0) {
+            arg = kind.substring(colon + 1);
+            kind = kind.substring(0, colon);
+        }
+        // the sword's trail is drawn after the light, by render.SwingFx
+        if (kind.equals("swing")) return;
+        double life = Math.max(1.0, it.state().isEmpty() ? 1 : Double.parseDouble(it.state())), age = Math.min(1, it.phase() / life);
+        double cx = b.centreX(), cy = b.centreY(), z0 = b.minZ();
+        switch (kind) {
+            case "puff" -> {
+                // a little cloud kicked up by a running foot or knocked out by a blow
+                int[] ramp = "ash".equals(arg) ? ASH : "dirt".equals(arg) ? DIRT : BONE;
+                Surface c = flat(ramp, "dirt".equals(arg) ? 0.8 : 0.5, 0.2);
+                int n = (int) Math.round(6 * (1 - age * 0.8));
+                for (int k = 0; k < n; k++) {
+                    double a = 2 * Math.PI * k / 6 + Noise.unit(k, 21, 3);
+                    double rad = 0.05 + 0.22 * age * (0.6 + 0.4 * Noise.unit(k, 23, 5));
+                    r.dot(cx + StrictMath.cos(a) * rad, cy + StrictMath.sin(a) * rad, z0 + 0.25 * age * Noise.unit(k, 25, 7), c, TexelRaster.FLAT, 1);
+                }
+                return;
+            }
+            case "chips", "grit" -> {
+                // splinters of wood or crumbs of stone thrown out from the blow, falling in arcs
+                boolean wood = "chips".equals(kind);
+                Surface c = flat(wood ? PLANK : STONE, wood ? 0.75 : 0.6, 0.2);
+                int n = wood ? 7 : 6;
+                for (int k = 0; k < n; k++) {
+                    double a = 2 * Math.PI * Noise.unit(k, 31, 3), sp = (wood ? 0.5 : 0.7) * (0.5 + 0.5 * Noise.unit(k, 33, 5));
+                    double up = 0.9 + 0.8 * Noise.unit(k, 35, 7), t = age * 0.6;
+                    double z = z0 + up * t - 2.6 * t * t;
+                    if (z < z0 - 0.6) continue;
+                    r.dot(cx + StrictMath.cos(a) * sp * t * 2, cy + StrictMath.sin(a) * sp * t * 2, z, c, TexelRaster.FLAT, 1);
+                }
+                return;
+            }
+            case "ring" -> {
+                // dust pushed out along the ground by a landing, wider for a harder fall
+                int power = arg.isEmpty() ? 1 : Integer.parseInt(arg);
+                int n = (int) Math.round((10 + 6 * power) * (1 - age * 0.75));
+                Surface c = flat(BONE, 0.45, 0.25);
+                for (int k = 0; k < n; k++) {
+                    double a = 2 * Math.PI * k / (10 + 6 * power) + 0.3 * Noise.unit(k, 41, 3);
+                    double rad = 0.18 + (0.35 + 0.25 * power) * Math.sqrt(age) * (0.8 + 0.2 * Noise.unit(k, 43, 5));
+                    r.dot(cx + StrictMath.cos(a) * rad, cy + StrictMath.sin(a) * rad, z0 + 0.04 + 0.12 * age * Noise.unit(k, 45, 7), c, TexelRaster.FLAT, 1);
+                }
+                return;
+            }
+            case "print" -> {
+                // a footprint pressed into the ash: a dark sole and heel, fading as the ash settles
+                if (age > 0.75 && Noise.unit((int) it.phase() / 30, 51, 3) < (age - 0.75) * 4) return;
+                Dir8 d = Dir8.valueOf(arg);
+                double l = Math.hypot(d.dx, d.dy), ux = d.dx / l, uy = d.dy / l;
+                Surface c = flat(CHAR, 0.3, 0.1);
+                for (double t : new double[] { -0.05, 0.0, 0.06 }) r.dot(cx + ux * t, cy + uy * t, z0 + 0.002, c, TexelRaster.TOP, 1);
+                return;
+            }
+            default -> { }
+        }
         switch (it.sprite()) {
             case "spark" -> {
-                double age = Math.min(1, it.phase() / Math.max(1.0, Double.parseDouble(it.state())));
                 double rad = 0.05 + 0.25 * age;
                 Surface hot = emissive(FLAME, 1 - age * 0.6);
                 for (int k = 0; k < 6; k++) {
@@ -247,7 +307,6 @@ public final class PixelArt {
             }
             case "dust", "ash" -> {
                 boolean ash = "ash".equals(it.sprite());
-                double age = Math.min(1, it.phase() / Math.max(1.0, Double.parseDouble(it.state())));
                 int n = (int) Math.round((ash ? 10 : 7) * (1 - age * 0.7));
                 Surface s = flat(ash ? ASH : DIRT, ash ? 0.2 : 0.85, 0.2);
                 for (int k = 0; k < n; k++) {

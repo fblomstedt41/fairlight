@@ -321,10 +321,10 @@ public final class TexelRaster {
 
     /**
      * Copies in a figure's picture drawn with its foot at the origin: moved by whole pixels (dx, dy), its heights
-     * raised by dz in aux units. Pixels behind something already nearer in the frame are left out. A flash
-     * draws the figure nearly white and unlit.
+     * raised by dz in aux units. Pixels behind something already nearer in the frame are left out. A tint from 1 to
+     * 15 turns the figure towards blood red, still lit, for a figure that has just been hurt.
      */
-    public void blitFigure(Sprite sp, int dx, int dy, int dz, boolean flash) {
+    public void blitFigure(Sprite sp, int dx, int dy, int dz, int tint) {
         int x0 = sp.x0() + dx, y0 = sp.y0() + dy;
         int sx0 = Math.max(0, ox - x0), sy0 = Math.max(0, oy - y0);
         int sx1 = Math.min(sp.w(), ox + w - x0), sy1 = Math.min(sp.h(), oy + h - y0);
@@ -341,10 +341,7 @@ public final class TexelRaster {
                 if (old != 0 && (old >> SLOT_SHIFT & 7) == slot && (old >> FACE_SHIFT & 3) != FLAT && (old & EMISSIVE) == 0
                     && (old & Z_MASK) > z + 1) continue;
                 int c = sp.color()[src + x];
-                if (flash) {
-                    c = Upscaler.mix(c, 0xfff2e6, 200);
-                    a |= EMISSIVE;
-                }
+                if (tint > 0) c = Upscaler.mix(c, 0xb02818, tint * 9);
                 color[i] = c;
                 aux[i] = (a & ~(SLOT_MASK | Z_MASK)) | z | slotBits | extra;
                 if (owner != null) owner[i] = ownerId;

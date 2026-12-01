@@ -11,9 +11,9 @@ Beroenden går bara nedåt i tabellen. Ett test (`LayerRuleTest`) läser källfi
 | `app` | `Main`, `Game` (det körande programmet), `SelfTest` (provkörning i riktigt fönster), `GameWindow`, `GameLoop`, `KeyboardInput`, `EditorController`, `Problems` (fellogg) |
 | `editor` | `EditorState` (alla ändringar, utan fönster), `EditorView`, `EditorPanel` |
 | `audio` | `SoundBank` (alla ljud, se [LJUD.md](LJUD.md)), `dsp.Dsp` (filter, brus, modalsyntes, formanter), `AudioDirector` (händelse till ljud, plats och avstånd), `JavaSoundSink` (mixer i stereo), `Reverb`, `Room`, `Sound`, `NullSink` |
-| `art` | `PixelArt` (saker, väggar och golv), `Figures` (människor och hundar), `DragonArt` (draken), `Rig` (en figurs egen ram), `Materials` (färgskalor och ytor), `Icons` (bilder i inventory), `BoxPainter` och `Palette` (enkla lådor för testernas kontrollbilder) |
-| `render` | `FrameComposer` (bildrutan), `TexelRaster`, `Solid` (runda och vridna former), `SpriteCache`, `FigureCache`, `LightPass`, `Outline`, `FireFx`, `ShadowPass`, `Particles`, `Bloom`, `Upscaler`, `Bands`, `BitmapFont`, `ui.Ui`. `Renderer` och `IdPainter` ritar testernas kontrollbilder |
-| `game` | `Session` (värld, regler, kamera), `GameFlow` (lägen och menyer) |
+| `art` | `PixelArt` (saker, väggar och golv), `Figures` (människor och hundar), `DragonArt` (draken), `Rig` (en figurs egen ram), `SwordPath` (svärdshuggets bana), `Materials` (färgskalor och ytor), `Icons` (bilder i inventory), `BoxPainter` och `Palette` (enkla lådor för testernas kontrollbilder) |
+| `render` | `FrameComposer` (bildrutan), `TexelRaster`, `Solid` (runda och vridna former), `SpriteCache`, `FigureCache`, `LightPass`, `Outline`, `FireFx`, `SwingFx` (svärdets spår), `ShadowPass`, `Particles`, `Bloom`, `Upscaler`, `Bands`, `BitmapFont`, `ui.Ui`. `Renderer` och `IdPainter` ritar testernas kontrollbilder |
+| `game` | `Session` (värld, regler, kamera, effekter), `Motion` (bildens minne av hur figurerna rör sig: stegfas, höjd i trappor, vändning, träff, landning, upplockning), `GameFlow` (lägen och menyer) |
 | `io` | `LevelIO`, `SaveIO`, `ReplayIO`, `Json` |
 | `scene` | `Projection`, `SceneBuilder`, `DepthSorter`, `WallPresentation`, `CameraDirector`, `Atmosphere` (ljus, skuggor och väder läggs till scenen), `LightBuilder`, `EnvironmentBuilder`, `FireGeometry` (vad som stoppar drakelden), `Noise` |
 | `core.sim` | `Simulation`, `MoveResolver`, `Actions`, `Combat`, `Ai`, `DragonReach` (klons och svansens räckvidd), `Mechanisms`, `Membership`, `Los`, `Invariants` |
