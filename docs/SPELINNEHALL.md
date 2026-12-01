@@ -143,22 +143,29 @@ Fiender lämnar aldrig sitt utrymme, klättrar inte och knuffar inte. De läker 
 | Askhund | 0,6 × 0,4 × 0,5 | 4 | 1 per bett, var 0,9 s | 3,4 | Märker figuren inom 6 rutor, jagar rakt på, går hem när figuren lämnar | F2 × 1, F3 × 2, CL × 2, F4 × 2 | Inget |
 | Askknekt | 0,5 × 0,5 × 1,1 | 8 | 2. Ansats 0,5 s, vila 1,2 s, räckvidd 0,9 | 2,0 | Ser 5 rutor i en kägla på 120 grader, eller 1,5 runt om. Jagar, ger upp vid dörren eller efter 6 s | C × 2 på rond, H, W0, W2, E0, AR × 2, WW på rond | En i C: bröd. AR: dryck var |
 | Askhövding | 0,6 × 0,6 × 1,25 | 16 | 3. Ansats 0,6 s, vila 1,0 s | 2,2 | Som knekt. Står framför torndörren | H | Rustnyckeln |
-| Askvinge | Kropp 5 × 2 × 2, hals 2 | 60 | Eld 3 per 0,5 s, rusning 5, svans 3 | Rusning 7 | Se nedan | FD (15; 6) | Seger |
+| Askvinge | Kropp 5 × 2 × 2, hals 2 | 60 | Eld 3 per 0,5 s, rusning 5, svans 3, landning 5 | Rusning 7, flygning 5 | Se nedan | FD (15; 6) | Seger |
 
 **Drakmötet**
 
 - **Sover.** Huvudet ligger vid (15; 8,2). Draken vaknar när Tyra kommer inom 3,0 från huvudet eller hugger det.
 - **Kroppen är fast och osårbar.** Bara det sänkta huvudet tar skada.
-- **Skede 1, eld (hälsa 60–31).** Draken står still och upprepar: sikta 1,5 s, andas in 0,5 s med låst riktning, spruta eld 1,5 s (kägla 7 lång, 15 graders halvvinkel), vila 2,5 s med huvudet mot marken. Vilan ger tid för 3–4 hugg.
+- **Skede 1, eld (hälsa 60–31).** Draken står still och upprepar: sikta 1,5 s, andas in 0,5 s med låst riktning, spruta eld 1,5 s (kägla 7 lång, 15 graders halvvinkel), vila 2,5 s med huvudet mot marken. Vilan ger tid för 3–4 hugg. Efter varannan vila flyger den i stället (se nedan).
+- **Flygning (båda skedena).**
+  - **Lyfta, 1,0 s:** draken stiger till höjden 2,6.
+  - **Sväva, 1,0 s:** draken väljer en linje genom platsen där Tyra står, som fortsätter 4 rutor förbi henne. Nära fältets kant följer linjen kanten. Draken svävar vänd längs linjen, och linjen glöder svagt på marken.
+  - **Överflygning:** draken flyger längs linjen med 5 rutor per sekund och sprutar eld snett nedåt. Elden når marken 2,2 rutor framför huvudet. Efter 0,2 s bränner den en cirkel med radien 1,1 framför munnen, med 3 i skada varannan halvsekund. Ett brinnande spår blir kvar.
+  - **Landa, 0,75 s:** draken landar vid linjens slut, där kroppen får plats. Den som står där får 5 i skada och kastas ut.
+  - **Vila, 2,0 s:** draken vilar med huvudet nere.
+  - I luften går huvudet inte att nå, och klo och svans används inte. Elden kommer ovanifrån, så en sten skyddar bara den som står tätt bakom den.
 - **Klo och svans (båda skedena).** Medan huvudet är uppe (sikta, andas in, spruta eld, vända):
   - Den som står inom 2,0 framför kroppen, högst 1,4 åt sidan, får klon. Tassen lyfts i 0,7 s, sedan river klon: 3 skada och en knuff på 1,5.
   - Den som står bakom kroppen inom 4,5 från dess mitt får svansen. Svansen spänns i 0,8 s, sedan sveper den: 3 skada och en knuff på 2,0.
   - Slaget träffar bara den som står kvar när varningen är slut.
   - Efter klon dröjer det 1,0 s innan nästa slag, efter svansen 1,5 s.
   - Inga slag kommer när draken vilar, är omtöcknad eller sover.
-- **Skede 2, raseri (hälsa 30–0).** Draken reser sig och upprepar: vänd 1,0 s (riktningen bestäms efter halva vändningen och syns medan den vänder), huka 0,7 s med låst riktning, rusa rakt fram upp till 10 rutor. Träffar den en rest sten eller ett block blir den omtöcknad i 4 s och tar dubbel skada. Annars vilar den 1,5 s. Sedan en eldstöt.
+- **Skede 2, raseri (hälsa 30–0).** Draken reser sig och upprepar: vänd 1,0 s (riktningen bestäms efter halva vändningen och syns medan den vänder), huka 0,7 s med låst riktning, rusa rakt fram upp till 10 rutor. Träffar den en rest sten eller ett block blir den omtöcknad i 4 s och tar dubbel skada. Annars vilar den 1,5 s. Sedan flyger den. Raseriet börjar med att den lyfter. Efter att ha varit omtöcknad sprutar den eld från marken.
 - **Död.** Draken faller ihop till aska, och segerskärmen visas efter 3 s.
-- **Så vinner man.** Ställ ett block cirka 3 rutor från huvudet innan draken väcks. Göm dig under elden och hugg under vilan, och gå ur vägen för klon när vilan är slut. I skede 2: ställ dig framför en sten och kliv undan.
+- **Så vinner man.** Ställ ett block cirka 3 rutor från huvudet innan draken väcks. Göm dig under elden och hugg under vilan, och gå ur vägen för klon när vilan är slut. När draken svävar: kliv minst två rutor åt sidan ur linjen och håll dig borta från linjens slut. I skede 2: ställ dig framför en sten och kliv undan.
 
 ## Spelarens tal
 

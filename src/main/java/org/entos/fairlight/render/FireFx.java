@@ -36,6 +36,7 @@ final class FireFx {
     }
 
     static void apply(int[] color, int[] aux, int w, int h, int ox, int oy, Scene scene) {
+        if (scene.airFire != null) air(new Ctx(color, aux, w, h, ox, oy), scene.airFire, scene);
         Scene.Breath b = scene.breath;
         if (b == null) return;
         Ctx c = new Ctx(color, aux, w, h, ox, oy);
@@ -125,6 +126,88 @@ final class FireFx {
             double size = 1.0 + s * 0.35;
             d.add(b.hx() + b.dx() * s - b.dy() * wob, b.hy() + b.dy() * s + b.dx() * wob, z, size, size, s < 0.8 ? 0.9 : 0.6, 0);
         }
+    }
+
+    /** Ticks for the fire from the air to fall from the mouth to the ground, and the ground fire's life along the trail. */
+    private static final int DROP = 14, TRAIL_LIFE = 220;
+
+    /**
+     * The fire from the air: a stream pouring forward and down from the mouth, billowing out where it meets the
+     * ground, and a trail of flames along the line behind it that burns down to embers and smoke. While the dragon
+     * hangs in the air before its pass, the line it has chosen glows faintly on the ground.
+     */
+    private static void air(Ctx c, Scene.AirFire f, Scene scene) {
+        Dabs d = new Dabs(c, (int) (scene.tick % 100000), f.seed(), playerDepth(scene));
+        double[] bounds = scene.bounds;
+        double floor = f.floorZ();
+        if (f.stage() == 0) {
+            // the warning: the chosen line smoulders faintly, pulsing
+            double pulse = 0.5 + 0.5 * Math.sin(scene.tick * 0.25);
+            for (double s = 0; s < f.along() + 3.5; s += 0.4) {
+                double x = f.x0() + f.ux() * s, y = f.y0() + f.uy() * s;
+                if (bounds != null && (x < bounds[0] + 0.3 || x > bounds[2] - 0.3 || y < bounds[1] + 0.3 || y > bounds[3] - 0.3)) continue;
+                d.add(x, y, floor + 0.01, 2.2, 1.1, 0.08 + 0.06 * pulse, 0);
+            }
+            d.lay();
+            return;
+        }
+        // the trail: flames where the fire has passed, hottest just behind it, burning down to embers
+        double speed = org.entos.fairlight.core.def.Catalog.Dragon.STRAFE_SPEED / 60.0;
+        int k = 0;
+        for (double s = 0; s <= f.along() + 1e-9; s += 0.25, k++) {
+            double x = f.x0() + f.ux() * s, y = f.y0() + f.uy() * s;
+            if (bounds != null && (x < bounds[0] + 0.3 || x > bounds[2] - 0.3 || y < bounds[1] + 0.3 || y > bounds[3] - 0.3)) continue;
+            double since = (f.along() - s) / speed + f.age();
+            double heat = since < 8 ? since / 8 : Math.max(0, 1 - (since - 8) / TRAIL_LIFE);
+            if (heat <= 0.02) continue;
+            double side = (Noise.unit(k, 1, f.seed() + 71) - 0.5) * 1.2;
+            double px = x - f.uy() * side, py = y + f.ux() * side;
+            d.add(px, py, floor + 0.02, 4.6, 2.3, 0.36 * heat, 0);
+            for (int j = 0; j < 3; j++) {
+                double tall = heat * (0.25 + 0.45 * Noise.smooth1(scene.tick / 9.0 + k * 3 + j * 1.7, f.seed() + 72));
+                double lean = 0.08 * (Noise.smooth1(scene.tick / 14.0 + k * 5 + j, f.seed() + 73) - 0.5);
+                double jx = px + (j - 1) * 0.2, jy = py - (j - 1) * 0.12;
+                for (int n = 0; n < 5; n++) {
+                    double q = n / 4.0;
+                    d.add(jx + lean * q, jy - lean * q, floor + 0.04 + tall * q, 2.0 - 0.8 * q, 2.3 - 0.9 * q, 0.34 * (1 - 0.5 * q) * heat, 0);
+                }
+            }
+            if (since > 60) {
+                // smoke rising from the burnt line
+                double age = ((since - 60) % 90) / 90.0;
+                d.add(px + age * 0.4, py - age * 0.2, floor + 0.2 + age * 1.4, 1.8 + age * 3, 1.8 + age * 3, 0, 0.28 * (1 - age) * Math.min(1, heat * 3));
+            }
+        }
+        if (f.stage() == 1) {
+            // the stream from the mouth down to the ground, billowing as it falls
+            double dx = f.gx() - f.mx(), dy = f.gy() - f.my(), dz = floor + 0.2 - f.mz();
+            for (int i = 0; i < 150; i++) {
+                double offset = i * (double) DROP / 150;
+                double since = scene.tick % 100000 - offset;
+                long gen = (long) Math.floor(since / DROP);
+                double age = (since - gen * DROP) / DROP;
+                double u = Noise.unit(i, gen, f.seed() + 81), v = Noise.unit(i, gen, f.seed() + 82), q = Noise.unit(i, gen, f.seed() + 83);
+                double t = Math.min(1, age * (0.9 + 0.2 * v));
+                double spread = 0.12 + 0.5 * t;
+                double side = (u - 0.5) * spread, up = (q - 0.5) * spread * 0.6;
+                // a curve: out of the mouth forward, then down onto the ground
+                double x = f.mx() + dx * t - f.uy() * side, y = f.my() + dy * t + f.ux() * side;
+                double z = f.mz() + dz * t * t + up + 0.12 * t * (1 - t);
+                double size = 1.3 + t * 3.6;
+                d.add(x, y, z, size, size, 0.38 * (1 - 0.45 * t) + 0.06, t > 0.85 ? (t - 0.85) * 0.8 : 0);
+            }
+            // where it lands it rolls out over the ground in a burning circle
+            for (int i = 0; i < 70; i++) {
+                long gen = (long) Math.floor((scene.tick + i * 3) / 18.0);
+                double age = ((scene.tick + i * 3) % 18) / 18.0;
+                double a = 2 * Math.PI * Noise.unit(i, gen, f.seed() + 91), r = org.entos.fairlight.core.def.Catalog.Dragon.STRAFE_RADIUS
+                    * Math.sqrt(Noise.unit(i, gen, f.seed() + 92)) * (0.6 + 0.4 * age);
+                double x = f.gx() + StrictMath.cos(a) * r, y = f.gy() + StrictMath.sin(a) * r;
+                double size = 1.6 + age * 3.4;
+                d.add(x, y, floor + 0.1 + age * 0.7, size, size, 0.5 * (1 - age) + 0.06, age > 0.7 ? (age - 0.7) * 1.2 : 0);
+            }
+        }
+        d.lay();
     }
 
     /** Places on the ground the stream sets alight, burning on after it and then smoking. */

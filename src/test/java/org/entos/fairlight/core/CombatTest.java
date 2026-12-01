@@ -373,4 +373,137 @@ class CombatTest {
         assertEquals(org.entos.fairlight.core.save.WorldSnapshot.take(a.world, 0).fingerprint(),
             org.entos.fairlight.core.save.WorldSnapshot.take(b.world, 0).fingerprint());
     }
+
+    // ---- the dragon in the air ---------------------------------------------------
+
+    /** The dragon awake in its first phase at (11, 5) facing south, resting, about to take off; the player at x, y. */
+    private static Harness aboutToFly(double x, double y, double... stone) {
+        WorldBuilder b = field();
+        b.player(x, y, 0);
+        if (stone.length == 2) b.thing("menhir", stone[0], stone[1], 0);
+        Body d = b.dragon("askvinge", 11, 5, 0);
+        Harness h = armed(b);
+        d.brain.phase = 1;
+        d.brain.state = Brain.State.REST;
+        d.brain.timer = 0;
+        d.brain.subStep = 1;
+        d.brain.rests = 1;
+        return h;
+    }
+
+    /** Steps until the dragon is in the given state, at most a few seconds. */
+    private static void until(Harness h, Brain.State st) {
+        Body d = dragonOf(h);
+        for (int i = 0; i < 600 && d.brain.state != st; i++) h.step(org.entos.fairlight.core.sim.InputFrame.NONE);
+        assertEquals(st, d.brain.state);
+    }
+
+    private static int fireHits(Harness h) {
+        return (int) h.all(GameEvent.Hurt.class).stream().filter(e -> e.cause().equals("fire")).count();
+    }
+
+    @Test
+    void theDragonRisesToItsFlyingHeightAndCannotBeStruckThere() {
+        Harness h = aboutToFly(11, 12);
+        Body d = dragonOf(h);
+        until(h, Brain.State.HOVER);
+        assertEquals(Catalog.Dragon.FLY_HEIGHT, d.z, 1e-9, "draken flyger på sin höjd");
+        Body head = h.world.bodies.get(d.brain.headId);
+        assertTrue(head.z > 2.5, "huvudet är uppe i luften");
+        assertTrue(h.all(GameEvent.Dragon.class).stream().anyMatch(e -> e.what().equals("takeoff")));
+        // standing right under the head and swinging: nothing to reach
+        h.player().x = head.x;
+        h.player().y = head.y + 0.8;
+        h.player().facing = Dir8.N;
+        h.clearEvents();
+        h.tap(Button.ATTACK).idle(20);
+        assertEquals(0, h.all(GameEvent.Hit.class).stream().filter(e -> e.target() == d.id).count(), "huvudet i luften går inte att skada");
+        assertFalse(d.bounds().intersects(h.player().bounds(), 1e-6), "kroppen flyger över henne");
+    }
+
+    @Test
+    void theFireFromTheAirBurnsAlongTheLineButNotBesideIt() {
+        Harness on = aboutToFly(11, 12);
+        until(on, Brain.State.LAND);
+        assertTrue(fireHits(on) >= 1, "den som står kvar i linjen bränns");
+
+        Harness beside = aboutToFly(11, 12);
+        until(beside, Brain.State.HOVER);
+        // the line is chosen; she steps 2.2 to the side of it
+        beside.player().x = 13.2;
+        until(beside, Brain.State.LAND);
+        assertEquals(0, fireHits(beside), "ett kliv åt sidan räcker");
+    }
+
+    @Test
+    void aStoneSheltersOnlyWhoeverStandsCloseBehindIt() {
+        Harness close = aboutToFly(11, 10.8, 11, 10);
+        until(close, Brain.State.LAND);
+        assertEquals(0, fireHits(close), "tätt bakom stenen skyddar den mot elden ovanifrån");
+
+        Harness far = aboutToFly(11, 12.6, 11, 10);
+        until(far, Brain.State.LAND);
+        assertTrue(fireHits(far) >= 1, "en bit bakom stenen når elden ovanifrån henne ändå");
+    }
+
+    @Test
+    void aLandingOnThePlayerStrikesHerAndThrowsHerClear() {
+        Harness h = aboutToFly(11, 12);
+        Body d = dragonOf(h);
+        until(h, Brain.State.LAND);
+        Body p = h.player();
+        p.x = d.brain.flyX1;
+        p.y = d.brain.flyY1;
+        p.actor.invulnerable = 0;
+        until(h, Brain.State.REST);
+        assertTrue(h.all(GameEvent.Hurt.class).stream().anyMatch(e -> e.cause().equals("land") && e.damage() == Catalog.Dragon.LAND_DAMAGE),
+            "landningen träffar henne");
+        assertFalse(d.bounds().intersects(p.bounds(), 1e-6), "hon kastas ut under draken");
+        assertEquals(d.brain.groundZ, d.z, 1e-9, "draken står på marken igen");
+        Body head = h.world.bodies.get(d.brain.headId);
+        assertTrue(head.z < d.z + 0.5, "och vilar med huvudet nere");
+    }
+
+    @Test
+    void theDragonFliesInBothPhasesAndTheTestPlayerStillWins() {
+        WorldBuilder b = field();
+        b.player(11, 12, 0);
+        Body d = b.dragon("askvinge", 11, 5, 0);
+        Harness h = armed(b);
+        DragonTactics t = new DragonTactics(h, d);
+        java.util.Set<Integer> phases = new java.util.TreeSet<>();
+        Brain.State last = null;
+        for (int i = 0; i < 60 * 60 * 6 && d.actor.health > 0; i++) {
+            t.fight(1);
+            if (d.brain.state == Brain.State.TAKEOFF && last != Brain.State.TAKEOFF) phases.add(d.brain.phase);
+            last = d.brain.state;
+        }
+        assertTrue(d.actor.health <= 0, "testspelaren besegrar den flygande draken");
+        assertEquals(java.util.Set.of(1, 2), phases, "draken flyger i båda skedena");
+        assertTrue(h.all(GameEvent.Dragon.class).stream().anyMatch(e -> e.what().equals("land")));
+    }
+
+    @Test
+    void savingDuringAFlightGivesTheSameFight() {
+        java.util.function.Supplier<Harness> make = () -> {
+            WorldBuilder b = field();
+            b.player(11, 12, 0);
+            b.dragon("askvinge", 11, 5, 0);
+            return armed(b);
+        };
+        Harness a = make.get();
+        Body d = dragonOf(a);
+        DragonTactics t = new DragonTactics(a, d);
+        while (d.brain.state != Brain.State.STRAFE || d.brain.timer < 20) t.fight(1);
+        int cut = a.recorded.size();
+        org.entos.fairlight.core.save.WorldSnapshot snap = org.entos.fairlight.core.save.WorldSnapshot.take(a.world, a.sim.previousInput().bits());
+        for (int i = 0; i < 400; i++) t.fight(1);
+        String expected = org.entos.fairlight.core.save.WorldSnapshot.take(a.world, 0).fingerprint();
+
+        Harness b = make.get();
+        snap.applyTo(b.world);
+        b.sim.setPreviousInput(new org.entos.fairlight.core.sim.InputFrame(snap.inputBits));
+        for (int i = cut; i < a.recorded.size(); i++) b.step(a.recorded.get(i));
+        assertEquals(expected, org.entos.fairlight.core.save.WorldSnapshot.take(b.world, 0).fingerprint(), "sparning mitt i en överflygning ändrar inget");
+    }
 }

@@ -55,7 +55,7 @@ class PerfTest {
             if (ms > worst) { worst = ms; worstSpace = id; }
         }
         // scenes with things in motion: the awake dragon, its fire against a stone, and a hall with walking guards
-        for (String scenario : new String[] { "dragon-aim", "dragon-fire", "hall-guards" }) {
+        for (String scenario : new String[] { "dragon-aim", "dragon-fire", "dragon-strafe", "hall-guards" }) {
             Scenario sc = scenario(scenario);
             for (int i = 0; i < 30; i++) { sc.advance(); composer.draw(g, 1280, 720, sc.session.scene(), sc.camera(), painter); }
             int frames = 90;
@@ -90,6 +90,14 @@ class PerfTest {
     /** A scene in motion at night, when the most light is in use. */
     private static Scenario scenario(String name) {
         switch (name) {
+            case "dragon-strafe" -> {
+                // the dragon flying its pass, breathing fire down onto a burning trail
+                org.entos.fairlight.render.DragonGalleryTest.Arena a = org.entos.fairlight.render.DragonGalleryTest.arena(1);
+                org.entos.fairlight.render.DragonGalleryTest.pose(a, "strafe", 50);
+                Session s = new Session(a.world());
+                s.director.camera.zoom = 0.5;
+                return new Scenario(a.world(), s, s.director.camera);
+            }
             case "dragon-aim", "dragon-fire" -> {
                 org.entos.fairlight.render.DragonGalleryTest.Arena a = org.entos.fairlight.render.DragonGalleryTest.arena(1);
                 if (name.equals("dragon-fire")) {

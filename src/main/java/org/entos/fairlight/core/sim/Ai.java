@@ -243,8 +243,12 @@ final class Ai {
             case REST -> {
                 placeHead(d, head, true);
                 if (br.timer >= br.subStep) {
-                    if (br.phase == 1) to(br, State.AIM);
-                    else if (br.afterRest == 0) startBreath(br, p, pl);
+                    br.rests++;
+                    // in the first phase the dragon takes to the air after every second rest; in the second, after every charge
+                    if (br.phase == 1) {
+                        if (br.rests % 2 == 0) takeOff(d);
+                        else to(br, State.AIM);
+                    } else if (br.afterRest == 0) takeOff(d);
                     else to(br, State.TURN);
                 }
             }
@@ -282,6 +286,76 @@ final class Ai {
             case CHARGE -> charge(d, head, p);
             case STUNNED -> {
                 if (br.timer >= Rules.ticks(Dragon.STUN)) startBreath(br, p, pl);
+            }
+            case TAKEOFF -> {
+                d.z = br.groundZ + Dragon.FLY_HEIGHT * ease(Math.min(1.0, br.timer / (double) Rules.ticks(Dragon.TAKEOFF)));
+                placeHeadFlying(d, head, br.faceX, br.faceY);
+                if (br.timer >= Rules.ticks(Dragon.TAKEOFF)) {
+                    // up in the air it chooses its line through where the player stands, and hangs a moment facing along it
+                    lockLine(d, p, pl);
+                    to(br, State.HOVER);
+                    sim.events.add(new GameEvent.Dragon("flap"));
+                }
+            }
+            case HOVER -> {
+                // hanging in the air facing along its line: the moment to get out of the way
+                double dx = br.flyX1 - br.flyX0, dy = br.flyY1 - br.flyY0, l = Math.hypot(dx, dy);
+                double ux = l > 1e-9 ? dx / l : br.faceX, uy = l > 1e-9 ? dy / l : br.faceY;
+                d.facing = Dir8.nearest(ux, uy, d.facing);
+                placeHeadFlying(d, head, ux, uy);
+                if (br.timer % 30 == 0) sim.events.add(new GameEvent.Dragon("flap"));
+                if (br.timer >= Rules.ticks(Dragon.HOVER)) {
+                    br.flown = 0;
+                    to(br, State.STRAFE);
+                    sim.events.add(new GameEvent.Dragon("strafe"));
+                }
+            }
+            case STRAFE -> {
+                double len = Math.hypot(br.flyX1 - br.flyX0, br.flyY1 - br.flyY0);
+                double ux = len > 1e-9 ? (br.flyX1 - br.flyX0) / len : br.faceX, uy = len > 1e-9 ? (br.flyY1 - br.flyY0) / len : br.faceY;
+                br.flown = Math.min(len, br.flown + Dragon.STRAFE_SPEED * Rules.DT);
+                d.x = br.flyX0 + ux * br.flown;
+                d.y = br.flyY0 + uy * br.flown;
+                d.facing = Dir8.nearest(ux, uy, d.facing);
+                placeHeadFlying(d, head, ux, uy);
+                // the fire takes a fifth of a second to reach the ground, then burns twice a second
+                int reach = Rules.ticks(Dragon.STRAFE_DELAY);
+                if (br.timer >= reach && (br.timer - reach) % Rules.ticks(Dragon.FIRE_EVERY) == 0 && pl) burnFromAir(d, head, p, ux, uy);
+                if (br.timer % 30 == 0) sim.events.add(new GameEvent.Dragon("flap"));
+                if (br.flown >= len - 1e-9) {
+                    to(br, State.LAND);
+                    br.landHit = false;
+                }
+            }
+            case LAND -> {
+                double q = Math.min(1.0, br.timer / (double) Rules.ticks(Dragon.LAND));
+                d.z = br.groundZ + Dragon.FLY_HEIGHT * (1 - q * q);
+                double len = Math.hypot(br.flyX1 - br.flyX0, br.flyY1 - br.flyY0);
+                double ux = len > 1e-9 ? (br.flyX1 - br.flyX0) / len : br.faceX, uy = len > 1e-9 ? (br.flyY1 - br.flyY0) / len : br.faceY;
+                placeHeadFlying(d, head, ux, uy);
+                // whoever stands where it comes down is struck once and thrown clear
+                if (alive(p) && d.bounds().intersects(p.bounds(), 1e-6)) {
+                    if (!br.landHit) {
+                        br.landHit = true;
+                        p.actor.invulnerable = 0;
+                        if (sim.hurt(p, Dragon.LAND_DAMAGE, "land") > 0) sim.events.add(new GameEvent.Hit(d.id, p.id, Dragon.LAND_DAMAGE, "player"));
+                    }
+                    ejectFrom(p, d);
+                }
+                if (br.timer >= Rules.ticks(Dragon.LAND)) {
+                    d.z = br.groundZ;
+                    // on the ground it faces along one of the four axes again, as its other moves need
+                    if (Math.abs(ux) >= Math.abs(uy)) { br.faceX = ux >= 0 ? 1 : -1; br.faceY = 0; }
+                    else { br.faceX = 0; br.faceY = uy >= 0 ? 1 : -1; }
+                    d.facing = Dir8.of(br.faceX, br.faceY, d.facing);
+                    sim.events.add(new GameEvent.Dragon("land"));
+                    to(br, State.REST);
+                    br.subStep = Rules.ticks(Dragon.REST_FLIGHT);
+                    br.afterRest = 2;
+                    chooseHeadSide(d, head, p);
+                    placeHead(d, head, true);
+                    sim.events.add(new GameEvent.Dragon("rest"));
+                }
             }
             default -> { }
         }
@@ -328,6 +402,120 @@ final class Ai {
             br.limb = 0;
             br.limbTimer = 0;
             br.limbCool = Rules.ticks(claw ? Dragon.CLAW_COOLDOWN : Dragon.TAIL_COOLDOWN);
+        }
+    }
+
+    private static double ease(double t) { return t * t * (3 - 2 * t); }
+
+    /** Rises from where it stands. */
+    private void takeOff(Body d) {
+        Brain br = d.brain;
+        br.groundZ = d.z;
+        br.headSide = 0;
+        br.limb = 0;
+        br.limbTimer = 0;
+        to(br, State.TAKEOFF);
+        sim.events.add(new GameEvent.Dragon("takeoff"));
+    }
+
+    /** In the air the neck stretches forward and the head flies level with the body. */
+    private void placeHeadFlying(Body d, Body head, double ux, double uy) {
+        double l = Math.hypot(ux, uy);
+        if (l < 1e-9) { ux = d.brain.faceX; uy = d.brain.faceY; l = 1; }
+        head.x = d.x + ux / l * Dragon.HEAD_OFFSET;
+        head.y = d.y + uy / l * Dragon.HEAD_OFFSET;
+        head.z = d.z + 0.4;
+        head.spaceId = d.spaceId;
+        head.facing = d.facing;
+    }
+
+    /**
+     * Chooses the line of the pass: from where the dragon hangs, through where the player stands, on past her, but
+     * not out of the field, and ending where its body has room to land.
+     */
+    private void lockLine(Body d, Body p, boolean pl) {
+        Brain br = d.brain;
+        Space s = world.spaces.get(d.spaceId);
+        double dx = pl ? p.x - d.x : br.faceX, dy = pl ? p.y - d.y : br.faceY, l = Math.hypot(dx, dy);
+        double want;
+        if (l < 2) {
+            // she is right under it: it flies on the way it faces
+            dx = br.faceX;
+            dy = br.faceY;
+            l = 1;
+            want = 8;
+        } else {
+            want = l + Dragon.STRAFE_PAST;
+        }
+        double ex = d.x + dx / l * want, ey = d.y + dy / l * want;
+        if (s != null) {
+            // the end is kept inside the field; near an edge the line bends along it
+            double m = d.sx / 2 + 0.3, cx = (s.minX + s.maxX) / 2, cy = (s.minY + s.maxY) / 2;
+            ex = Math.max(s.minX + m, Math.min(s.maxX - m, ex));
+            ey = Math.max(s.minY + m, Math.min(s.maxY - m, ey));
+            if (Math.hypot(ex - d.x, ey - d.y) < 3) {
+                // no room that way: it flies out over the middle of the field instead
+                double gx = cx - d.x, gy = cy - d.y, g = Math.max(1e-6, Math.hypot(gx, gy));
+                ex = Math.max(s.minX + m, Math.min(s.maxX - m, d.x + gx / g * 8));
+                ey = Math.max(s.minY + m, Math.min(s.maxY - m, d.y + gy / g * 8));
+            }
+        }
+        double len = Math.hypot(ex - d.x, ey - d.y), ux = len > 1e-9 ? (ex - d.x) / len : br.faceX, uy = len > 1e-9 ? (ey - d.y) / len : br.faceY;
+        while (len > 0.25 && !fitsOnGround(d, d.x + ux * len, d.y + uy * len)) len -= 0.25;
+        if (len <= 0.25) len = 0;
+        br.flyX0 = d.x;
+        br.flyY0 = d.y;
+        br.flyX1 = d.x + ux * len;
+        br.flyY1 = d.y + uy * len;
+        br.aimX = br.flyX1 + ux * 3;
+        br.aimY = br.flyY1 + uy * 3;
+    }
+
+    /** True if the dragon's body has room to stand on the ground at (x, y). */
+    private boolean fitsOnGround(Body d, double x, double y) {
+        Space s = world.spaces.get(d.spaceId);
+        Bounds3D box = Bounds3D.ofCentre(x, y, d.brain.groundZ, d.sx, d.sy, d.sz);
+        if (s != null && (box.minX() < s.minX + 0.25 || box.maxX() > s.maxX - 0.25 || box.minY() < s.minY + 0.25 || box.maxY() > s.maxY - 0.25)) {
+            return false;
+        }
+        for (var piece : world.statics()) {
+            if (piece.part() != org.entos.fairlight.core.model.Piece.Part.FLOOR && box.intersects(piece.box(), 1e-6)) return false;
+        }
+        for (Body b : world.bodies.values()) {
+            if (b == d || b.id == d.brain.headId || !b.solidNow() || b.actor != null || b.layer != org.entos.fairlight.core.model.Layer.SOLID) continue;
+            if (box.intersects(b.bounds(), 1e-6)) return false;
+        }
+        return true;
+    }
+
+    /**
+     * Fire from the air: it meets the ground a little ahead of the head and burns a circle there, in front of the
+     * mouth. A stone shelters only whoever stands close behind it, since the fire comes from above.
+     */
+    private void burnFromAir(Body d, Body head, Body p, double ux, double uy) {
+        double[] g = DragonReach.strafeGround(head, new double[] { ux, uy });
+        double gx = g[0], gy = g[1];
+        if (Math.hypot(p.x - gx, p.y - gy) > Dragon.STRAFE_RADIUS + p.sx / 2) return;
+        // the fire pours forward and down from the mouth: whoever the head has already passed is behind it
+        if ((p.x - head.x) * ux + (p.y - head.y) * uy < 0) return;
+        double z = d.z + 0.5;
+        if (Los.covered(world, head.x, head.y, z, p.x, p.y, p.z + 0.5, Dragon.COVER_HEIGHT, d, head)) return;
+        if (!Los.clear(world, head.x, head.y, z, p.x, p.y, p.z + 0.5)) return;
+        if (sim.hurt(p, Dragon.FIRE_DAMAGE, "fire") > 0) sim.events.add(new GameEvent.Hit(d.id, p.id, Dragon.FIRE_DAMAGE, "player"));
+    }
+
+    /** Moves the player out from under a landing dragon, the shortest way that is free. */
+    private void ejectFrom(Body p, Body d) {
+        Bounds3D db = d.bounds();
+        double[][] tries = { { db.minX() - p.sx / 2 - 0.01, p.y }, { db.maxX() + p.sx / 2 + 0.01, p.y }, { p.x, db.minY() - p.sy / 2 - 0.01 },
+            { p.x, db.maxY() + p.sy / 2 + 0.01 } };
+        java.util.Arrays.sort(tries, java.util.Comparator.comparingDouble(t -> Math.hypot(t[0] - p.x, t[1] - p.y)));
+        for (double[] t : tries) {
+            if (sim.mover.free(p, Bounds3D.ofCentre(t[0], t[1], p.z, p.sx, p.sy, p.sz))) {
+                p.x = t[0];
+                p.y = t[1];
+                return;
+            }
         }
     }
 
@@ -529,9 +717,10 @@ final class Ai {
         if (br.state == State.SLEEP) {
             wake(d);
         } else if (br.phase == 1 && a.health <= Dragon.PHASE_TWO_AT) {
+            // its fury: it roars and takes to the air at once
             br.phase = 2;
-            to(br, State.TURN);
             sim.events.add(new GameEvent.Dragon("rage"));
+            takeOff(d);
         }
     }
 }

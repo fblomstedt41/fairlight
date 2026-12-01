@@ -13,7 +13,8 @@ import java.util.List;
 
 /**
  * Testspelarens sätt att slåss mot draken: hugg det sänkta huvudet, kliv åt sidan när
- * draken andas in, och spring ur vägen när den hukar inför en rusning.
+ * draken andas in, spring ur vägen när den hukar inför en rusning, och spring tvärs ut ur
+ * linjen när den flyger över, bort från platsen där den landar.
  */
 public final class DragonTactics {
     private final Harness h;
@@ -59,6 +60,16 @@ public final class DragonTactics {
                 runTo();
             }
             case FIRE, CHARGE -> runTo();
+            case TAKEOFF -> {
+                // stand still while it rises: its line will run through where she stands
+                hasTarget = false;
+                if (nearBody(p().x, p().y)) step(p().x + (p().x >= d.x ? 1 : -1) * 2, p().y, true);
+                else h.step(InputFrame.NONE);
+            }
+            case HOVER, STRAFE, LAND -> {
+                if (entered && br.state == Brain.State.HOVER || !hasTarget) outOfLine(s);
+                runTo();
+            }
             case CROUCH -> {
                 if (entered || !hasTarget) {
                     // ur drakens bana: tvärs mot den riktning draken vänder sig
@@ -86,6 +97,30 @@ public final class DragonTactics {
             }
             default -> h.step(InputFrame.NONE);
         }
+    }
+
+    /** Out of the line of the pass, sideways by at least 1.8, on a side with room and away from where it lands. */
+    private void outOfLine(Space s) {
+        Brain br = d.brain;
+        double lx = br.flyX1 - br.flyX0, ly = br.flyY1 - br.flyY0, l = Math.max(1e-6, Math.hypot(lx, ly));
+        double nx = -ly / l, ny = lx / l;
+        double off = (p().x - br.flyX0) * nx + (p().y - br.flyY0) * ny, sign = off >= 0 ? 1 : -1;
+        double need = 2.3 - Math.abs(off);
+        double best = Double.MAX_VALUE;
+        for (double sg : new double[] { sign, -sign }) {
+            double go = sg == sign ? Math.max(0.3, need) : 2.3 + Math.abs(off);
+            double x = p().x + nx * sg * go, y = p().y + ny * sg * go;
+            boolean landing = Math.abs(x - br.flyX1) < d.sx / 2 + 0.9 && Math.abs(y - br.flyY1) < d.sy / 2 + 0.9;
+            if (!inside(x, y, s) || landing) continue;
+            double cost = go + (sg == sign ? 0 : 0.5);
+            if (cost < best) { best = cost; tx = x; ty = y; }
+        }
+        if (best == Double.MAX_VALUE) {
+            // no room to the sides: run back along the line, away from the landing
+            tx = br.flyX0 - lx / l * 1.5;
+            ty = br.flyY0 - ly / l * 1.5;
+        }
+        hasTarget = true;
     }
 
     private void side(double px, double py, double dist, Space s) {

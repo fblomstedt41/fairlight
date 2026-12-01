@@ -141,6 +141,13 @@ public final class Session {
                 case "thud", "stunned" -> director.shake(20, 5);
                 case "wake", "rage" -> director.shake(30, 3);
                 case "claw" -> director.shake(8, 2);
+                case "takeoff", "land" -> {
+                    // the wings drive the dust out across the ground; the landing shakes it
+                    director.shake("land".equals(d.what()) ? 22 : 12, "land".equals(d.what()) ? 4 : 2);
+                    for (Body b : world.bodies.values()) if ("dragon".equals(b.kind) && b.brain != null) {
+                        effects.add(new Effect("ring:4", b.x, b.y, b.brain.groundZ, b.spaceId, world.tick, 36));
+                    }
+                }
                 case "tail" -> director.shake(10, 3);
                 case "death" -> {
                     director.shake(45, 4);

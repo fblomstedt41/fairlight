@@ -31,6 +31,14 @@ public final class CameraDirector {
         double visible = s.kind.outdoors ? Math.min(s.height, 2.5) : s.height;
         double[] r = Projection.screenRect(new Bounds3D(s.minX, s.minY, s.floorZ, s.maxX, s.maxY, s.floorZ + visible));
         r[0] -= PAD; r[1] -= PAD; r[2] += PAD; r[3] += PAD;
+        // a creature flying above the space is part of what must be seen, wings and all
+        for (Body b : w.bodies.values()) {
+            if (!b.present() || b.brain == null || !s.id.equals(b.spaceId) || Math.max(b.sx, b.sy) < LARGE) continue;
+            if (!org.entos.fairlight.core.sim.DragonReach.flying(b.brain)) continue;
+            Bounds3D bb = b.bounds();
+            double[] up = Projection.screenRect(new Bounds3D(bb.minX(), bb.minY(), bb.minZ(), bb.maxX(), bb.maxY(), bb.maxZ() + 2.2));
+            r[1] = Math.min(r[1], up[1] - PAD);
+        }
         double zoom = s.kind.zoom;
         if (!s.kind.follows) zoom = Math.min(zoom, fit(r));
 

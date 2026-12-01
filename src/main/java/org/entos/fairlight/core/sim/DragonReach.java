@@ -28,6 +28,25 @@ public final class DragonReach {
 
     public static boolean inClaw(Body d, Body p) { return clawZone(d).intersects(p.bounds(), 1e-6); }
 
+    /** True while the dragon is in the air or on its way up or down. */
+    public static boolean flying(Brain br) {
+        return br.state == State.TAKEOFF || br.state == State.HOVER || br.state == State.STRAFE || br.state == State.LAND;
+    }
+
+    /** The direction of the dragon's flight line, as a unit vector; its facing when the line has no length. */
+    public static double[] flightDirection(Brain br) {
+        double dx = br.flyX1 - br.flyX0, dy = br.flyY1 - br.flyY0, l = Math.hypot(dx, dy);
+        return l > 1e-9 ? new double[] { dx / l, dy / l } : new double[] { br.faceX, br.faceY };
+    }
+
+    /**
+     * Where the fire from the air meets the ground: a little ahead of the head along the line. The rules burn a circle
+     * of Dragon.STRAFE_RADIUS round it, and the picture draws the fire landing there.
+     */
+    public static double[] strafeGround(Body head, double[] dir) {
+        return new double[] { head.x + dir[0] * Dragon.STRAFE_AHEAD, head.y + dir[1] * Dragon.STRAFE_AHEAD };
+    }
+
     /** True if the player stands behind the body, within reach of the tail. */
     public static boolean inTail(Body d, Body p) {
         Brain br = d.brain;

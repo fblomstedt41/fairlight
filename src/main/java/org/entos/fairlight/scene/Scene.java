@@ -52,6 +52,17 @@ public final class Scene {
                          long seed, FireGeometry geo) { }
 
     public Breath breath;
+
+    /**
+     * The dragon's fire from the air: the mouth, where the fire meets the ground now, the direction of the flight,
+     * the ground's height, where the burning trail began and how long it is, the stage (0 hanging in the air with
+     * its line chosen, 1 the pass, 2 the trail burning down afterwards), ticks since the end of the trail was lit,
+     * and a seed.
+     */
+    public record AirFire(double mx, double my, double mz, double gx, double gy, double ux, double uy, double floorZ, double x0, double y0,
+                          double along, int stage, int age, long seed) { }
+
+    public AirFire airFire;
     /** The body the player would act on with E, outlined in gold; -1 for none. */
     public int focusBodyId = -1;
     public final List<Glimpse> glimpses = new ArrayList<>();

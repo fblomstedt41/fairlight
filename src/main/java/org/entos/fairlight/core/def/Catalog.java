@@ -136,6 +136,13 @@ public final class Catalog {
         /** A turning dragon chooses its new direction this far into the turn, so the turn can be seen. */
         public static final double TURN_DECIDE = 0.5;
         public static final double DEATH = 3.0;
+        /** Flight: rising, hovering while it picks its line, the pass along it breathing fire, landing, and resting after. */
+        public static final double TAKEOFF = 1.0, HOVER = 1.0, LAND = 0.75, REST_FLIGHT = 2.0;
+        /** How high it flies, how fast it passes, how far past the player the line runs. */
+        public static final double FLY_HEIGHT = 2.6, STRAFE_SPEED = 5, STRAFE_PAST = 4;
+        /** The fire from the air meets the ground this far ahead of the head and burns a circle this wide. */
+        public static final double STRAFE_AHEAD = 2.2, STRAFE_RADIUS = 1.1, STRAFE_DELAY = 0.2;
+        public static final int LAND_DAMAGE = 5;
 
         private Dragon() { }
     }

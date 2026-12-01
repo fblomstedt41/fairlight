@@ -44,6 +44,7 @@ public final class Atmosphere {
             if (br.state == org.entos.fairlight.core.model.Brain.State.FIRE) {
                 scene.fireOrigin = new double[] { head.x, head.y, d.z, ax / al, ay / al };
             }
+            airFire(world, scene, d, head);
             int stage = br.state == org.entos.fairlight.core.model.Brain.State.INHALE ? 0
                 : br.state == org.entos.fairlight.core.model.Brain.State.FIRE ? 1
                 : br.state == org.entos.fairlight.core.model.Brain.State.REST && br.afterRest == 1 && br.timer < 150 ? 2 : -1;
@@ -54,6 +55,28 @@ public final class Atmosphere {
             scene.breath = new Scene.Breath(head.x, head.y, head.x + ux * 0.95, head.y + uy * 0.95, mz, ux, uy, d.z, stage, br.timer, d.id,
                 FireGeometry.of(world, d, head));
         }
+    }
+
+    /** The fire from the air, while the dragon flies its pass and while the trail burns down after it. */
+    private static void airFire(World world, Scene scene, Body d, Body head) {
+        org.entos.fairlight.core.model.Brain br = d.brain;
+        org.entos.fairlight.core.model.Brain.State st = br.state;
+        boolean after = st == org.entos.fairlight.core.model.Brain.State.REST && br.afterRest == 2 && br.timer < 240;
+        if (st != org.entos.fairlight.core.model.Brain.State.HOVER && st != org.entos.fairlight.core.model.Brain.State.STRAFE
+            && st != org.entos.fairlight.core.model.Brain.State.LAND && !after) return;
+        if (d.actor == null || d.actor.health <= 0) return;
+        double[] u = org.entos.fairlight.core.sim.DragonReach.flightDirection(br);
+        double len = Math.hypot(br.flyX1 - br.flyX0, br.flyY1 - br.flyY0);
+        int stage = st == org.entos.fairlight.core.model.Brain.State.HOVER ? 0 : st == org.entos.fairlight.core.model.Brain.State.STRAFE ? 1 : 2;
+        double along = stage == 0 ? len : stage == 1 ? br.flown : len;
+        int age = stage == 2 ? (st == org.entos.fairlight.core.model.Brain.State.LAND ? br.timer
+            : org.entos.fairlight.core.def.Rules.ticks(org.entos.fairlight.core.def.Catalog.Dragon.LAND) + br.timer) : 0;
+        // where the fire met the ground when the pass began, and where it meets it now
+        double lead = org.entos.fairlight.core.def.Catalog.Dragon.HEAD_OFFSET + org.entos.fairlight.core.def.Catalog.Dragon.STRAFE_AHEAD;
+        double[] g = org.entos.fairlight.core.sim.DragonReach.strafeGround(head, u);
+        double mz = head.z + 0.42 - 0.12;
+        scene.airFire = new Scene.AirFire(head.x + u[0] * 0.95, head.y + u[1] * 0.95, mz, g[0], g[1], u[0], u[1], br.groundZ,
+            br.flyX0 + u[0] * lead, br.flyY0 + u[1] * lead, along, stage, age, d.id);
     }
 
     private static boolean casts(Body b) {
@@ -70,6 +93,14 @@ public final class Atmosphere {
             if (it.kind() != DrawItem.Kind.BODY || it.bodyId() < 0) continue;
             Body b = world.bodies.get(it.bodyId());
             if (b == null || !casts(b)) continue;
+            if ("dragon".equals(b.kind) && b.brain != null && org.entos.fairlight.core.sim.DragonReach.flying(b.brain)) {
+                // a great shadow on the ground under the flying dragon, wider and fainter the higher it flies
+                double lift = Math.max(0, b.z - b.brain.groundZ);
+                float strength = (float) (0.5 * Math.max(0.45, 1 - lift / 5));
+                double size = 0.75 + lift * 0.12;
+                scene.shadows.add(new Shadow(b.x, b.y, b.brain.groundZ, b.sx * size, b.sy * size, strength));
+                continue;
+            }
             double zs = b.grounded || b.fixed ? b.z : below(world, b);
             double lift = b.z - zs;
             float strength = (float) (0.55 * Math.max(0, 1 - lift / 2.5));

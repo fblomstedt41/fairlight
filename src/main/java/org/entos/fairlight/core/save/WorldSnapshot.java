@@ -56,9 +56,9 @@ public final class WorldSnapshot {
         public boolean hasBrain;
         public String state;
         public int timer, patrolIndex, blocked, lostFor, phase, subStep, faceX, faceY, sidestep, afterRest, headSide, deathTimer;
-        public int limb, limbTimer, limbCool, turnX, turnY;
-        public double aimX, aimY, chargeLeft, lastX, lastY;
-        public boolean preferY, chargeHit;
+        public int limb, limbTimer, limbCool, turnX, turnY, rests;
+        public double aimX, aimY, chargeLeft, lastX, lastY, flyX0, flyY0, flyX1, flyY1, groundZ, flown;
+        public boolean preferY, chargeHit, landHit;
     }
 
     public static WorldSnapshot take(World w, int inputBits) {
@@ -109,6 +109,8 @@ public final class WorldSnapshot {
                 o.aimX = br.aimX; o.aimY = br.aimY; o.chargeLeft = br.chargeLeft; o.lastX = br.lastX; o.lastY = br.lastY;
                 o.preferY = br.preferY; o.chargeHit = br.chargeHit;
                 o.limb = br.limb; o.limbTimer = br.limbTimer; o.limbCool = br.limbCool; o.turnX = br.turnX; o.turnY = br.turnY;
+                o.flyX0 = br.flyX0; o.flyY0 = br.flyY0; o.flyX1 = br.flyX1; o.flyY1 = br.flyY1; o.groundZ = br.groundZ; o.flown = br.flown;
+                o.rests = br.rests; o.landHit = br.landHit;
             }
             s.bodies.add(o);
         }
@@ -166,6 +168,8 @@ public final class WorldSnapshot {
                 br.chargeLeft = o.chargeLeft; br.lastX = o.lastX; br.lastY = o.lastY; br.preferY = o.preferY;
                 br.chargeHit = o.chargeHit;
                 br.limb = o.limb; br.limbTimer = o.limbTimer; br.limbCool = o.limbCool; br.turnX = o.turnX; br.turnY = o.turnY;
+                br.flyX0 = o.flyX0; br.flyY0 = o.flyY0; br.flyX1 = o.flyX1; br.flyY1 = o.flyY1; br.groundZ = o.groundZ; br.flown = o.flown;
+                br.rests = o.rests; br.landHit = o.landHit;
             }
         }
     }
@@ -183,7 +187,8 @@ public final class WorldSnapshot {
                 .append(',').append(o.spaceId).append(',').append(o.facing).append(',').append(o.open).append(o.locked)
                 .append(',').append(o.health).append(',').append(o.attackTick).append(',').append(o.invulnerable)
                 .append(',').append(o.state).append(',').append(o.timer).append(',').append(o.phase)
-                .append(',').append(o.limb).append(',').append(o.limbTimer).append(',').append(o.limbCool);
+                .append(',').append(o.limb).append(',').append(o.limbTimer).append(',').append(o.limbCool)
+                .append(',').append(Double.doubleToLongBits(o.flown)).append(',').append(o.rests);
         }
         return sb.toString();
     }

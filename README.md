@@ -52,6 +52,7 @@ Piltangenterna följer världens axlar: upp går uppåt höger på skärmen, hö
 - **Fiender stannar i sitt utrymme.** En dörr är en flyktväg.
 - **Bröd ger 5 i hälsa, dryck 8.** Brunnen på gården fyller alltid upp till 10.
 - **Draken tar bara skada när huvudet ligger mot marken.** Medan huvudet är uppe slår den med klon mot den som står framför och med svansen mot den som står bakom. Varje slag varnar först: tassen lyfts eller svansen spänns.
+- **Draken flyger.** Den lyfter och svävar en sekund vänd längs en linje genom där du står; linjen glöder svagt på marken. Sedan flyger den över och bränner linjen ovanifrån. Kliv åt sidan. En sten skyddar bara den som står tätt bakom den. Efter landningen vilar den med huvudet nere.
 
 Hela innehållet, med karta, lås, föremål och tal, står i [docs/SPELINNEHALL.md](docs/SPELINNEHALL.md).
 

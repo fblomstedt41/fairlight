@@ -30,7 +30,7 @@ public class DragonGalleryTest {
         { "sleep", "0" }, { "aim", "40" }, { "inhale", "20" }, { "fire", "40" }, { "rest", "60" },
         { "turn", "45" }, { "crouch", "30" }, { "charge", "10" }, { "stunned", "60" }, { "dead", "60" },
         { "aim", "20", "claw", "36" }, { "aim", "20", "claw", "45" }, { "aim", "20", "tail", "40" }, { "aim", "20", "tail", "54" },
-        { "turn", "50", "turn", "0" } };
+        { "turn", "50", "turn", "0" }, { "takeoff", "40" }, { "hover", "30" }, { "hover", "42" }, { "strafe", "24" }, { "land", "24" } };
 
     public record Arena(World world, Body dragon, Body player, Body stone) {}
 
@@ -64,6 +64,32 @@ public class DragonGalleryTest {
         head.y = d.y + br.faceY * Catalog.Dragon.HEAD_OFFSET;
         head.z = d.z + (lowered ? 0 : Catalog.Dragon.HEAD_RAISED_Z);
         head.facing = d.facing;
+        if (org.entos.fairlight.core.sim.DragonReach.flying(br)) {
+            // in the air over a line south past the player, as the rules fly it
+            double fly = Catalog.Dragon.FLY_HEIGHT;
+            br.groundZ = 0;
+            br.flyX0 = 11;
+            br.flyY0 = 5;
+            br.flyX1 = 11;
+            br.flyY1 = 13;
+            br.flown = "strafe".equals(state) ? timer * Catalog.Dragon.STRAFE_SPEED / 60.0 : 0;
+            d.y = 5 + br.flown;
+            d.z = switch (state) {
+                case "takeoff" -> fly * ease(timer / 60.0);
+                case "land" -> fly * (1 - Math.pow(timer / 45.0, 2));
+                default -> fly;
+            };
+            head.x = d.x;
+            head.y = d.y + Catalog.Dragon.HEAD_OFFSET;
+            head.z = d.z + 0.4;
+            br.aimX = 11;
+            br.aimY = 16;
+        }
+    }
+
+    private static double ease(double t) {
+        t = Math.max(0, Math.min(1, t));
+        return t * t * (3 - 2 * t);
     }
 
     /** The window's picture with the camera on the dragon, cut to w x h around it. */
@@ -72,7 +98,7 @@ public class DragonGalleryTest {
         Body d = a.dragon();
         Camera cam = new Camera();
         cam.cx = Projection.sx(d.x + 0.8, d.y + 0.8);
-        cam.cy = Projection.sy(d.x + 0.8, d.y + 0.8, 1.0);
+        cam.cy = Projection.sy(d.x + 0.8, d.y + 0.8, 1.0 + d.z * 0.8);
         cam.zoom = 0.6;
         BufferedImage full = new BufferedImage(1280, 720, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = full.createGraphics();
@@ -86,7 +112,7 @@ public class DragonGalleryTest {
         Path dir = Path.of("target/gallery");
         Files.createDirectories(dir);
         int cw = 420, ch = 330, cols = 5;
-        BufferedImage sheet = new BufferedImage(cw * cols, ch * 3, BufferedImage.TYPE_INT_RGB);
+        BufferedImage sheet = new BufferedImage(cw * cols, ch * ((POSES.length + cols - 1) / cols), BufferedImage.TYPE_INT_RGB);
         Graphics2D g = sheet.createGraphics();
         for (int i = 0; i < POSES.length; i++) {
             Arena a = arena(13);
@@ -117,6 +143,12 @@ public class DragonGalleryTest {
             a.player().y = 13.2;
             pose(a, "fire", 40);
             ImageIO.write(picture(a, 900, 600), "png", dir.resolve(hour > 6 ? "dragon_fire_day.png" : "dragon_fire_night.png").toFile());
+            // the fire from the air, halfway along its pass, with the trail burning behind it
+            Arena air = arena(hour);
+            air.player().x = 13.4;
+            air.player().y = 11;
+            pose(air, "strafe", 60);
+            ImageIO.write(picture(air, 900, 600), "png", dir.resolve(hour > 6 ? "dragon_fire_air_day.png" : "dragon_fire_air_night.png").toFile());
         }
         assertTrue(Files.size(dir.resolve("dragon_poses.png")) > 5000);
     }

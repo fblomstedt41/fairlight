@@ -40,4 +40,34 @@ class FireTest {
         }
         assertTrue(blocked > 100 && open > 1000, "both kinds of ground should be tested: " + blocked + " behind cover, " + open + " open");
     }
+
+    /** The fire from the air is drawn landing exactly where the rules burn, at every moment of the pass. */
+    @Test
+    void theFireFromTheAirLandsWhereTheRulesBurn() {
+        WorldBuilder b = new WorldBuilder();
+        b.room("F", SpaceKind.FIELD, 0, 0, 22, 16, 0, 6, 2.5);
+        b.player(11, 12, 0);
+        Body d = b.dragon("askvinge", 11, 5, 0);
+        World w = b.build();
+        d.brain.phase = 1;
+        d.brain.state = org.entos.fairlight.core.model.Brain.State.REST;
+        d.brain.subStep = 1;
+        d.brain.rests = 1;
+        org.entos.fairlight.game.Session s = new org.entos.fairlight.game.Session(w);
+        int seen = 0;
+        for (int i = 0; i < 400; i++) {
+            s.step(org.entos.fairlight.core.sim.InputFrame.NONE);
+            if (d.brain.state != org.entos.fairlight.core.model.Brain.State.STRAFE) continue;
+            org.entos.fairlight.scene.Scene sc = s.scene();
+            assertNotNull(sc.airFire, "elden från luften ska synas under hela överflygningen");
+            Body head = w.bodies.get(d.brain.headId);
+            double[] g = org.entos.fairlight.core.sim.DragonReach.strafeGround(head, org.entos.fairlight.core.sim.DragonReach.flightDirection(d.brain));
+            assertEquals(g[0], sc.airFire.gx(), 1e-9);
+            assertEquals(g[1], sc.airFire.gy(), 1e-9);
+            assertEquals(d.brain.groundZ, sc.airFire.floorZ(), 1e-9, "elden når marken, inte drakens höjd");
+            assertTrue(sc.airFire.mz() > d.brain.groundZ + 2, "och kommer ur munnen uppe i luften");
+            seen++;
+        }
+        assertTrue(seen > 30, "överflygningen ska ha setts: " + seen);
+    }
 }

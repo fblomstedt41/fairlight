@@ -93,6 +93,20 @@ public final class LightBuilder {
             double z = d.z + 0.6;
             out.add(new Light(head.x, head.y, z, head.x + ax / al * len, head.y + ay / al * len, z, 1f, 0.55f, 0.22f, 2.6f, 2.8f,
                 slot, d.id, true));
+        } else if (br.state == Brain.State.STRAFE) {
+            // the fire from the air lights the ground where it lands, and the stream down to it
+            double[] u = org.entos.fairlight.core.sim.DragonReach.flightDirection(br), g = org.entos.fairlight.core.sim.DragonReach.strafeGround(head, u);
+            out.add(new Light(head.x + u[0], head.y + u[1], head.z, g[0], g[1], br.groundZ + 0.4, 1f, 0.55f, 0.22f, 2.4f, 2.8f, slot, d.id, false));
+            out.add(Light.point(g[0], g[1], br.groundZ + 0.3, 0xff8030, 1.4f, 3.2f, slot, d.id + 1));
+        } else if ((br.state == Brain.State.LAND || br.state == Brain.State.REST && br.afterRest == 2) && d.actor != null && d.actor.health > 0) {
+            // the burning trail glows on for a while
+            int t = br.state == Brain.State.LAND ? br.timer : 45 + br.timer;
+            if (t < 200) {
+                double mx = (br.flyX0 + br.flyX1) / 2, my = (br.flyY0 + br.flyY1) / 2;
+                double[] u = org.entos.fairlight.core.sim.DragonReach.flightDirection(br);
+                float f = (float) (1.2 * (1 - t / 200.0));
+                out.add(Light.point(mx + u[0] * 3.5, my + u[1] * 3.5, br.groundZ + 0.3, 0xff7028, f, 3.4f, slot, d.id + 1));
+            }
         } else if (br.state == Brain.State.INHALE) {
             out.add(Light.point(head.x, head.y, head.z + 0.5, 0xff5010, 1.2f, 2.2f, slot, d.id));
         } else if (br.state == Brain.State.REST && br.afterRest == 1 && br.timer < 90 && d.actor != null && d.actor.health > 0) {

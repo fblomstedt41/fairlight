@@ -4,7 +4,9 @@ package org.entos.fairlight.core.model;
 public final class Brain {
     public enum State { IDLE, ALERT, CHASE, ATTACK, RETURN, DEAD,
                         // drakens egna tillstånd
-                        SLEEP, AIM, INHALE, FIRE, REST, TURN, CROUCH, CHARGE, STUNNED }
+                        SLEEP, AIM, INHALE, FIRE, REST, TURN, CROUCH, CHARGE, STUNNED,
+                        // drakens flygning: lyfter, svävar och väljer linje, flyger över och bränner, landar
+                        TAKEOFF, HOVER, STRAFE, LAND }
 
     public State state = State.IDLE;
     /** Steg i nuvarande tillstånd. */
@@ -45,6 +47,12 @@ public final class Brain {
     public int limbCool;
     /** The direction a turning dragon has chosen halfway through the turn; 0, 0 while undecided. */
     public int turnX, turnY;
+    /** The dragon's flight: the line it flies along (from, to), the ground it rose from, and how far along the line it is. */
+    public double flyX0, flyY0, flyX1, flyY1, groundZ, flown;
+    /** Rests since waking; in its first phase the dragon flies after every second one. */
+    public int rests;
+    /** True once a landing has struck the player, so it strikes only once. */
+    public boolean landHit;
 
     public Brain(double homeX, double homeY) {
         this.homeX = homeX;
