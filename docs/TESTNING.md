@@ -1,8 +1,8 @@
 # Testning
 
 ```
-mvn test              # 165 snabba tester
-mvn verify -Pfull     # 168 tester: även långa slumpkörningar och fartmätning
+mvn test              # 166 snabba tester
+mvn verify -Pfull     # 169 tester: även långa slumpkörningar och fartmätning
 ```
 
 Testerna ligger under `src/test/java/org/entos/fairlight/`. De kör spelet utan fönster.
@@ -80,6 +80,10 @@ Varje testkörning skriver bilder till `target/gallery/`:
 - `dragon_fire_day.png`, `dragon_fire_night.png`: elden som bryts mot en sten
 - `dragon_fire_air_day.png`, `dragon_fire_air_night.png`: elden från luften och det brinnande spåret
 - `screen_*.png`: titel, spel och inventory
+
+## Lyssningssida
+
+Varje testkörning skriver `target/sounds/index.html`. Där finns varje ljud i spelet med vad det föreställer, kategori och mätvärden. Det går att spela varje variant av ljudet och, bredvid, ljudet som spelades före omgörningen. Ljuden ligger som WAV-filer i `target/sounds/new/` och `target/sounds/old/`. Analysen av varje ljud står i [LJUD.md](LJUD.md).
 
 ## Se spelet spelas
 

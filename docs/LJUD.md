@@ -2,6 +2,8 @@
 
 Alla ljud i spelet räknas fram i koden när spelet startar, i `audio/SoundBank`, med byggstenarna i `audio/dsp/Dsp`. Det finns inga inspelningar och inga bibliotek. Ett ljud blir likadant varje gång.
 
+Lyssna på alla ljud, före och efter, på `target/sounds/index.html`, som skrivs av varje testkörning (`audio/SoundPageTest`).
+
 ## Så görs ett ljud
 
 Varje ljud byggs utifrån det som låter i verkligheten.
