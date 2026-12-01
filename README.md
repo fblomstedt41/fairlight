@@ -79,7 +79,7 @@ Prövat genom automatiska tester (135 snabba, 138 med de långa; alla gröna vid
 - att sparning och omspelning ger exakt samma spel,
 - att varje utrymme ritas utan fel i djupordningen och att figuren aldrig skyms av en främre vägg,
 - att figuren syns i varje utrymme mitt i natten, att ljus inte läcker mellan utrymmen, att skyddet mot drakelden syns där reglerna säger, och att kameran aldrig får pixlarna att glida,
-- att varje händelse har ett ljud och att varje ljud är hörbart och fritt från klipp,
+- att varje händelse har ett ljud, att svärdet låter efter vad det träffar, och att varje ljud håller måttet för vad det föreställer: ljushet, klang, längd och styrka (se [docs/LJUD.md](docs/LJUD.md)),
 - varje knapp, lista och fält i editorns panel, och att ett torn byggt i editorn går att gå upp i.
 
 Prövat i det riktiga fönstret med `--selftest`:

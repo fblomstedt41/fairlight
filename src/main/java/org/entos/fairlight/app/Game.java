@@ -210,11 +210,14 @@ final class Game {
             return;
         }
         var world = flow.session().world;
-        audio.handle(flow.events(), world.playerId, world.tick);
+        audio.handle(flow.events(), world);
         for (GameEvent e : flow.events()) {
             if (e instanceof GameEvent.DoorOpened d && "key".equals(d.how())) audio.play("music_key");
         }
         Space s = world.spaces.get(world.player().spaceId);
-        audio.ambience(s == null || mode == GameFlow.Mode.WON ? null : AudioDirector.ambienceFor(s.kind, s.floor));
+        if (s != null) audio.room(s.kind);
+        double hour = world.day.hour(world.tick);
+        boolean night = hour < 5 || hour > 20.5;
+        audio.ambience(s == null || mode == GameFlow.Mode.WON ? null : AudioDirector.ambienceFor(s.kind, s.floor, night));
     }
 }

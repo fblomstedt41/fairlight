@@ -1,7 +1,7 @@
-package org.entos.fairlight.audio;
+package org.entos.fairlight.audio.legacy;
 
 /** Ljudsyntes: korta ljud byggs av toner och brus som räknas fram, lika varje gång. */
-public final class Synth {
+public final class OldSynth {
     public static final int RATE = 22050;
 
     public enum Wave { SINE, SQUARE, SAW, TRI, NOISE }
@@ -16,7 +16,7 @@ public final class Synth {
         public static Seg rest(double ms) { return new Seg(Wave.SINE, 0, 0, ms, 0, 0, 0, 0); }
     }
 
-    private Synth() { }
+    private OldSynth() { }
 
     public static short[] render(long seed, Seg... segs) {
         int total = 0;

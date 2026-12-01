@@ -22,6 +22,8 @@ public sealed interface GameEvent {
     record Swing(int body) implements GameEvent { }
     record Hit(int attacker, int target, int damage, String targetKind) implements GameEvent { }
     record Blocked(int attacker, int target) implements GameEvent { }
+    /** The sword struck something that is not a creature: target is its body, or -1 for a wall; material is wood, stone or metal. */
+    record Struck(int attacker, int target, String material) implements GameEvent { }
     record Hurt(int body, int damage, String cause) implements GameEvent { }
     record Died(int body, String kind) implements GameEvent { }
     record Noticed(int body) implements GameEvent { }

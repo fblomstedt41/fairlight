@@ -10,7 +10,7 @@ Beroenden går bara nedåt i tabellen. Ett test (`LayerRuleTest`) läser källfi
 |---|---|
 | `app` | `Main`, `Game` (det körande programmet), `SelfTest` (provkörning i riktigt fönster), `GameWindow`, `GameLoop`, `KeyboardInput`, `EditorController`, `Problems` (fellogg) |
 | `editor` | `EditorState` (alla ändringar, utan fönster), `EditorView`, `EditorPanel` |
-| `audio` | `Synth`, `SoundBank`, `AudioDirector`, `JavaSoundSink`, `NullSink` |
+| `audio` | `SoundBank` (alla ljud, se [LJUD.md](LJUD.md)), `dsp.Dsp` (filter, brus, modalsyntes, formanter), `AudioDirector` (händelse till ljud, plats och avstånd), `JavaSoundSink` (mixer i stereo), `Reverb`, `Room`, `Sound`, `NullSink` |
 | `art` | `PixelArt` (saker, väggar och golv), `Figures` (människor och hundar), `DragonArt` (draken), `Rig` (en figurs egen ram), `Materials` (färgskalor och ytor), `Icons` (bilder i inventory), `BoxPainter` och `Palette` (enkla lådor för testernas kontrollbilder) |
 | `render` | `FrameComposer` (bildrutan), `TexelRaster`, `Solid` (runda och vridna former), `SpriteCache`, `FigureCache`, `LightPass`, `Outline`, `FireFx`, `ShadowPass`, `Particles`, `Bloom`, `Upscaler`, `Bands`, `BitmapFont`, `ui.Ui`. `Renderer` och `IdPainter` ritar testernas kontrollbilder |
 | `game` | `Session` (värld, regler, kamera), `GameFlow` (lägen och menyer) |

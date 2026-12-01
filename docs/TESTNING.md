@@ -1,8 +1,8 @@
 # Testning
 
 ```
-mvn test              # 135 snabba tester
-mvn verify -Pfull     # 138 tester: även långa slumpkörningar och fartmätning
+mvn test              # 149 snabba tester
+mvn verify -Pfull     # 152 tester: även långa slumpkörningar och fartmätning
 ```
 
 Testerna ligger under `src/test/java/org/entos/fairlight/`. De kör spelet utan fönster.
@@ -24,7 +24,7 @@ Testerna ligger under `src/test/java/org/entos/fairlight/`. De kör spelet utan 
 | Former | `render/SolidsTest` | Varje rund form hittar samma yta som en långsam sökning längs synlinjen. Tabellen med riktningar, grundljuset för varje riktning, och att delar av en figur möts lika oavsett ordning |
 | Elden | `render/FireTest` | Det som stoppar elden i bilden är exakt det som skyddar i reglerna, på ett rutnät av punkter |
 | Ljus och skugga | `render/LightingTest` | Figuren syns i varje utrymme mitt i natten under moln: tillräckligt ljus, och minst hälften av pixlarna i hennes kant skiljer sig tydligt från omgivningen. En fackla gör golvet en ruta bort minst dubbelt så ljust, och ljuset avtar. Ljus läcker inte till glimtar. En skugga på ett bord stannar på bordet. Skyddet mot drakelden täcker minst 95 % av den zon reglerna räknar som skyddad. Sparning i skymningen och antal trådar ändrar inte bilden. Marken i brända skogen och på askfältet är ljus och omväxlande nog att läsa mitt i natten under moln |
-| Ljud | `audio/AudioTest` | Varje händelse har ett ljud eller ett uttalat inget. Varje ljud är hörbart, klipper inte och blir lika varje gång |
+| Ljud | `audio/AudioTest`, `SoundAnalysisTest`, `DspTest` | Varje händelse har ett ljud eller ett uttalat inget. Svärdet låter efter vad det träffar: trä, sten eller metall. Ljud hamnar på rätt sida och blir svagare på avstånd. Varje variant av varje ljud mäts och prövas mot sin kategori: ljushet, hur länge det klingar, längd, bas och styrka. Metall klingar längre än trä och sten. Filtren, efterklangen och begränsaren. Se [LJUD.md](LJUD.md) |
 | Editor | `editor/EditorStateTest`, `EditorPanelTest` | En bana byggd steg för steg i editorn är giltig och går att vinna. Ett torn med trappa går att gå upp i. Ångra och gör om. Varje knapp, lista och fält i panelen |
 | Effekter | `game/EffectsTest` | Gnistor, damm och aska följer händelserna och försvinner av sig själva. Bilden skakar när draken slår i en sten |
 | Lager | `arch/LayerRuleTest` | Regler, scen och lägen använder inga fönsterbibliotek |

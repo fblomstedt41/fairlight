@@ -1,12 +1,18 @@
 package org.entos.fairlight.audio;
 
-/** Dit ljuden skickas. Spelet känner bara det här gränssnittet. */
+/** Where sounds go. The game knows only this. */
 public interface AudioSink {
-    /** Spelar ett ljud en gång. */
+    /** Plays a sound once, in the middle. */
     void play(String cue, double volume);
 
-    /** Byter bakgrundsljud. Null tystar bakgrunden. */
+    /** Plays a sound once, placed and pitched. */
+    default void play(Sound s) { play(s.cue(), s.volume()); }
+
+    /** Changes the background sound, fading from the old to the new. Null silences it. */
     void loop(String cue);
+
+    /** Changes how the room sounds. */
+    default void room(Room room) { }
 
     void setMuted(boolean muted);
 

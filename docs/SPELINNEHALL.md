@@ -225,7 +225,7 @@ Fiender lämnar aldrig sitt utrymme, klättrar inte och knuffar inte. De läker 
 - **Saker:** allt i föremålstabellen, samt tryckplatta, korg, nisch, krok, stubbe, stock, källa, spis, ässja, fackla, vapenställ, askhög.
 - **Figurer i fyra riktningar** (två ritade, två speglade): Tyra (stå, gå, springa, hoppa, klättra, hugga, knuffa, äta, träffad, dö), knekt, hövding (knekt i annan färg och storlek), hund, drake i delar (kropp, huvud i åtta riktningar, svans, eldkägla).
 - **Effekter:** gnista vid träff, askmoln, damm vid landning och knuff, glimt på nyckel, eldsken, skakning vid drakens stöt.
-- **Ljud:** steg på sju underlag, hopp och landning, svärd mot rustning, hund, fjäll och drakhuvud, dörrar, lås, regel, kedja, platta, korg, lucka, skrap mot trä och sten, plocka upp, släppa, "för tungt", äta, dricka, brunn, rulle, klocka, drakens tio ljud, bakgrund per utrymmestyp, korta musikslingor för titel, strid, drake, förlust och seger.
+- **Ljud** (se [LJUD.md](LJUD.md)): steg på sju underlag och fienders steg, hopp och landning, svärd mot trä, sten och metall, svärd mot rustning, hund, fjäll och drakhuvud, dörrar, lås, regel, kedja, platta, korg, lucka, skrap mot trä och sten, plocka upp, släppa, "för tungt", äta, dricka, brunn, rulle, klocka, drakens tio ljud, bakgrund per utrymmestyp, korta musikslingor för titel, strid, drake, förlust och seger.
 
 ## Genomspelning (manus för testspelaren)
 

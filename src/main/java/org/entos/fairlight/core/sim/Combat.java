@@ -51,6 +51,7 @@ final class Combat {
     private void strike(Body p) {
         Bounds3D hb = hitBox(p);
         Actor a = p.actor;
+        int before = a.hitThisSwing.size();
         for (Body t : world.bodies.values()) {
             if (t == p || !t.present() || a.hitThisSwing.contains(t.id)) continue;
             if (!hb.intersects(t.bounds(), 1e-6)) continue;
@@ -67,6 +68,47 @@ final class Combat {
                 hitEnemy(p, t, rules.attackDamage);
             }
         }
+        if (a.hitThisSwing.size() == before && !a.hitThisSwing.contains(STRUCK)) struckThing(p, hb);
+    }
+
+    /** Marks a swing that has already struck a thing, so it is heard once. */
+    private static final int STRUCK = -2;
+
+    /**
+     * A swing that met no creature may still strike something solid: wood, stone or iron. Only an event for sound
+     * and sparks; nothing in the world changes.
+     */
+    private void struckThing(Body p, Bounds3D hb) {
+        Body best = null;
+        double bestD = Double.MAX_VALUE;
+        for (Body t : world.bodies.values()) {
+            if (t == p || !t.present() || t.actor != null || "dragonhead".equals(t.kind)) continue;
+            boolean solid = t.layer == org.entos.fairlight.core.model.Layer.SOLID || (t.door != null && t.solidNow());
+            if (!solid || !hb.intersects(t.bounds(), 1e-6)) continue;
+            double d = Math.hypot(t.x - p.x, t.y - p.y);
+            if (d < bestD) { bestD = d; best = t; }
+        }
+        if (best != null) {
+            p.actor.hitThisSwing.add(STRUCK);
+            sim.events.add(new GameEvent.Struck(p.id, best.id, materialOf(best)));
+            return;
+        }
+        for (org.entos.fairlight.core.model.Piece piece : world.statics()) {
+            if (piece.part() == org.entos.fairlight.core.model.Piece.Part.FLOOR || !hb.intersects(piece.box(), 1e-6)) continue;
+            p.actor.hitThisSwing.add(STRUCK);
+            sim.events.add(new GameEvent.Struck(p.id, -1, piece.part() == org.entos.fairlight.core.model.Piece.Part.BARS ? "metal" : "stone"));
+            return;
+        }
+    }
+
+    /** What a thing is made of, as the sword hears it. */
+    public static String materialOf(Body t) {
+        if (t.door != null) return t.door.grille ? "metal" : "wood";
+        return switch (t.kind) {
+            case "crate", "barrel", "flourcrate", "table", "longtable", "pew", "stool", "cart", "rack", "log", "stump", "basket", "winetun" -> "wood";
+            case "anvil", "weight", "ingot", "bell", "brazier", "hook", "lantern" -> "metal";
+            default -> "stone";
+        };
     }
 
     void hitEnemy(Body p, Body t, int damage) {
