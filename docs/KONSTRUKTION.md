@@ -62,7 +62,7 @@ Steget lämnar ut en lista händelser. Ljud, gränssnitt och tester läser samma
 - **Figurer:** människor och hundar byggs i `art/Figures` av runda former i figurens egen ram (`art/Rig`), åt åtta håll, och ställs i en pose per bildruta. Läget och bildrutan kommer från `SceneBuilder` som till exempel `walk:3`. Varje pose ritas en gång med foten i origo och sparas i `render/FigureCache`, och kopieras sedan in där figuren står.
 - **Draken:** `art/DragonArt` ritar hela draken som en bild: kropp, hals till huvudet, käke, svans, ben och vingar. Bilden ritas om i steg om tre steg och sparas däremellan. Siktet avrundas till fyra grader.
 - **Kontur och kantljus:** `render/Outline` ljusar figurers kanter mot sol eller måne och mörknar dem lite på dagen. Det som E påverkar får en guldkant.
-- **Drakelden:** `render/FireFx` ritar inandningens gnistor, strålen, lågorna på marken, sotet och röken, utan eget tillstånd, ur stegnumret. `scene/FireGeometry` avgör var elden stoppas, med samma regel som spelet (`core.sim.Los`); ett test kräver att de stämmer överens.
+- **Drakelden:** `render/FireFx` ritar inandningens gnistor, strålen, lågorna på marken, sotet och röken, utan eget tillstånd, ur stegnumret. Varje låga är en mjuk fläck av värme (och rök när den dör) som läggs i en buffert över eldens område. Där lågor överlappar blir elden hetare. Ett virvlande brusfält ger tungor och bolmande moln. Värmen färgas från mörkrött till vitt och läggs över bilden som ljus. En låga längre in i bilden än figuren döljs av henne. `scene/FireGeometry` avgör var elden stoppas, med samma regel som spelet (`core.sim.Los`); ett test kräver att de stämmer överens.
 - **Färdiga bilder:** stilla saker ritas en gång och sparas i `render/SpriteCache`, per slag, läge och bildruta i animationen. Ett test kräver att bilden blir densamma med och utan förråden.
 - **Fönstret:** varje bildruta ritas i en bild i minnet, och fönstret visar den senast färdiga. Spelslingan väntar alltså aldrig på skärmen. Ett tidigare sätt, att rita direkt i fönstrets skärmbuffert, gav på macOS frysningar på en hel sekund då och då.
 - **Effekter:** `Session` gör gnistor, damm och aska av stegets händelser och lägger dem sist i scenen. De påverkar inte spelet. Kameran skakar när draken slår i en sten.
@@ -78,9 +78,9 @@ En bildruta byggs i den här ordningen:
 | 3 | `FrameComposer.sky` | Himmel med övertoning, stjärnor och moln, eller mörker inomhus, där inget annat ritats |
 | 4 | `ShadowPass` | Skuggor under saker, från sol och måne, och skyddet bakom sten mot drakelden |
 | 5 | `LightPass` | Ljus per pixel: grundljus för utrymmet och ytans riktning, ljuskällor, markdimma och grässvaj |
-| 5b | `Outline`, `FireFx` | Figurers kanter, och drakens eld |
+| 5b | `Outline`, `FireFx`, `SwingFx` | Figurers kanter, drakens eld och svärdets spår |
 | 6 | `Particles` | Regn och stänk, aska, glöd, damm, gnistor och fåglar |
-| 7 | `Bloom` | Glöd kring eld, i kvarts upplösning |
+| 7 | `Bloom` | Glöd kring eld, räknad i kvarts upplösning och lagd tillbaka med jämn övergång (bilinjärt), så att den inte syns som rutor. Bilden ritas 12 pixlar utanför det som visas, så att glöden vid kanten aldrig beror på var bilden slutar |
 | 8 | `Upscaler` | Förstoring till fönstret |
 
 - **Klockan** räknas ur stegnumret och kartans `day` (`core/model/DaySettings`). Sparade spel och inspelningar får därför rätt tid utan egna fält. Grundkartan börjar klockan 15, och ett dygn tar 72 minuter.

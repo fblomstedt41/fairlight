@@ -23,8 +23,8 @@ import java.awt.image.DataBufferInt;
 public final class FrameComposer {
     /** Art pixels per pixel. */
     public static final int TEXEL = 2;
-    /** Pixels drawn outside what is shown. */
-    public static final int MARGIN = 4;
+    /** Pixels drawn outside what is shown: as far as the glow round a flame reaches, so a glow never depends on where the frame ends. */
+    public static final int MARGIN = 12;
     /** The frame's corner is locked to a grid with this step. */
     public static final int GRID = 16;
 
