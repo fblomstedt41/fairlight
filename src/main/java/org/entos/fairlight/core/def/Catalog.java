@@ -7,13 +7,13 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.TreeMap;
 
-/** Spelets arketyper: mått, vikt och verkan för varje slags sak, och talen för varje slags fiende. */
+/** The game's archetypes: size, weight and effect for each kind of thing, and the numbers for each kind of enemy. */
 public final class Catalog {
-    /** En sak eller möbel. */
+    /** A thing or piece of furniture. */
     public record Archetype(String kind, String label, double sx, double sy, double sz, double kg, Layer layer,
                             boolean fixed, Item.Type item, int heal) { }
 
-    /** En fiende. Tider i sekunder. */
+    /** An enemy. Times in seconds. */
     public record Enemy(String kind, String label, double sx, double sy, double sz, double kg, int health, int damage,
                         double speed, double windup, double cooldown, double reach, double notice, double cone,
                         double closeNotice) { }
@@ -35,7 +35,7 @@ public final class Catalog {
     }
 
     static {
-        // föremål
+        // items
         thing("sword", "Sword", 0.2, 0.2, 0.6, 2, Layer.ITEM, false, Item.Type.SWORD, 0);
         thing("key", "Key", 0.2, 0.2, 0.1, 0.2, Layer.ITEM, false, Item.Type.KEY, 0);
         thing("scroll", "Scroll", 0.25, 0.25, 0.1, 0.1, Layer.ITEM, false, Item.Type.SCROLL, 0);
@@ -43,7 +43,7 @@ public final class Catalog {
         thing("flask", "Flask", 0.2, 0.2, 0.3, 1, Layer.ITEM, false, Item.Type.FOOD, 8);
         thing("weight", "Iron weight", 0.3, 0.3, 0.3, 8, Layer.ITEM, false, Item.Type.PLAIN, 0);
         thing("ingot", "Iron ingot", 0.4, 0.2, 0.2, 9, Layer.ITEM, false, Item.Type.PLAIN, 0);
-        // flyttbara möbler
+        // movable furniture
         thing("stool", "Stool", 0.5, 0.5, 0.45, 8, Layer.SOLID, false, Item.Type.PLAIN, 0);
         furniture("table", "Kitchen table", 1.5, 1.0, 0.5, 40);
         furniture("crate", "Crate", 1.0, 1.0, 0.5, 40);
@@ -51,7 +51,7 @@ public final class Catalog {
         furniture("flourcrate", "Flour crate", 1.0, 1.0, 0.6, 50);
         furniture("barrel", "Ale barrel", 0.8, 0.8, 0.6, 60);
         furniture("stoneblock", "Stone block", 1.0, 1.0, 1.0, 90);
-        // orubbligt
+        // fixed
         fixture("longtable", "Long table", 1.0, 3.0, 0.5);
         fixture("winetun", "Wine tun", 0.9, 0.8, 0.9);
         fixture("anvil", "Anvil", 0.6, 0.4, 0.5);
@@ -69,7 +69,7 @@ public final class Catalog {
         fixture("tree", "Spruce", 0.8, 0.8, 2.5);
         fixture("spring", "Spring", 1.0, 1.0, 0.2);
         fixture("basket", "Basket", 0.7, 0.7, 0.4);
-        // plattan ligger i golvet och ska inte stå i vägen för det som knuffas upp på den
+        // the plate lies in the floor and must not block what is pushed onto it
         thing("plate", "Pressure plate", 1.0, 1.0, 0.05, 1000, Layer.ITEM, true, null, 0);
         thing("embers", "Smouldering pit", 0.9, 0.9, 0.03, 1000, Layer.ITEM, true, null, 0);
         fixture("step", "Step", 0.5, 1.0, 0.25);
@@ -105,7 +105,7 @@ public final class Catalog {
 
     public static Map<String, Enemy> enemies() { return Collections.unmodifiableMap(ENEMIES); }
 
-    /** Visningsnamn för en arketyp, eller arketypens eget namn om den saknas här. */
+    /** Display name for an archetype, or the archetype's own name if it is not listed here. */
     public static String label(String kind) {
         if ("player".equals(kind)) return "Tyra";
         if ("dragonhead".equals(kind)) return "Askvinge";
@@ -115,7 +115,7 @@ public final class Catalog {
         return e != null ? e.label() : kind;
     }
 
-    /** Drakens tal, samlade här så att striden går att väga av på ett ställe. */
+    /** The dragon's numbers, gathered here so the fight can be balanced in one place. */
     public static final class Dragon {
         public static final double WAKE_RANGE = 3.0;
         public static final double HEAD_OFFSET = 2.5, HEAD_RAISED_Z = 2.0;

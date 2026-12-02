@@ -1,20 +1,20 @@
 package org.entos.fairlight.core.model;
 
-/** Det som gör en låda till en dörr, ett galler eller en lucka. */
+/** What makes a body a door, a grille or a hatch. */
 public final class Door {
     public boolean open;
-    /** Sant om dörren kräver nyckel. Nyckelns fält opens ska då bära dörrens namn. */
+    /** True if the door needs a key. The key's opens field must then hold the door's name. */
     public boolean locked;
     /**
-     * Regel på ena sidan: dörren kan bara öppnas av någon som står på den sidan.
-     * +1 betyder sidan med högre koordinat tvärs väggen, -1 den lägre, 0 ingen regel.
+     * Bolt on one side: the door can only be opened by someone standing on that side.
+     * +1 means the side with the higher coordinate across the wall, -1 the lower, 0 no bolt.
      */
     public int boltSide;
-    /** Sant om dörren bara styrs av en mekanism och inte kan öppnas för hand. */
+    /** True if the door is worked only by a mechanism and cannot be opened by hand. */
     public boolean mechanical;
-    /** Sant om dörren går att se igenom när den är stängd (galler). */
+    /** True if the door can be seen through when closed (a grille). */
     public boolean grille;
-    /** Sant om dörren ligger i golvet (lucka). */
+    /** True if the door lies in the floor (a hatch). */
     public boolean hatch;
 
     public Door() { }

@@ -11,7 +11,7 @@ import org.entos.fairlight.core.model.World;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Bygger en spelbar värld av en kartbeskrivning. Samma beskrivning ger alltid samma värld. */
+/** Builds a playable world from a level description. The same description always gives the same world. */
 public final class WorldFactory {
     private WorldFactory() { }
 
@@ -20,8 +20,8 @@ public final class WorldFactory {
     public static World build(LevelDef def, Rules rules) { return build(def, rules, null); }
 
     /**
-     * @param index fylls, om den inte är null, med vilken beskrivning varje låda kom ifrån.
-     *              Editorn använder det för att veta vad som ligger under muspekaren.
+     * @param index if not null, filled with the description each body came from.
+     *              The editor uses it to know what lies under the mouse pointer.
      */
     public static World build(LevelDef def, Rules rules, Map<Integer, LevelDef.ThingDef> index) {
         WorldBuilder b = new WorldBuilder(rules);

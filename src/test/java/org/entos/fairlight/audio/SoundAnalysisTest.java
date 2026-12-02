@@ -11,14 +11,14 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Mäter varje ljud och prövar det mot det som låter så i verkligheten. Varje ljud hör till en kategori med
- * gränser för ljushet (spektral tyngdpunkt), efterklingning, längd och bas. Gränserna och skälen till dem står i
- * docs/LJUD.md. Varje variant prövas, inte bara den första.
+ * Measures every sound and checks it against what such a sound is like in reality. Each sound belongs to a kind with
+ * limits for brightness (spectral centroid), ring-out, length and bass. The limits and the reasons for them are in
+ * docs/SOUND.md. Every variant is checked, not just the first.
  */
 class SoundAnalysisTest {
     private static final SoundBank BANK = new SoundBank();
 
-    /** Gränser för en kategori: ljushet i Hz, efterklingning till -20 dB i ms, längd i ms, andel bas under 250 Hz. */
+    /** Limits for a kind: brightness in Hz, ring-out to -20 dB in ms, length in ms, share of bass below 250 Hz. */
     record Limits(double brightLo, double brightHi, double ringLo, double ringHi, double msLo, double msHi, double bassLo, double bassHi, double attackLo, double attackHi) {
         static Limits of(double brightLo, double brightHi) { return new Limits(brightLo, brightHi, 0, 1e9, 0, 1e9, 0, 1, 0, 1e9); }
         Limits ring(double lo, double hi) { return new Limits(brightLo, brightHi, lo, hi, msLo, msHi, bassLo, bassHi, attackLo, attackHi); }
@@ -78,24 +78,24 @@ class SoundAnalysisTest {
         for (String name : BANK.all().keySet()) {
             SoundBank.Info in = BANK.info(name);
             assertNotNull(in, name);
-            assertFalse(in.what().isBlank(), name + " saknar beskrivning");
+            assertFalse(in.what().isBlank(), name + " has no description");
             Limits l = LIMITS.get(in.kind());
             short[][] all = BANK.variants(name);
             for (int v = 0; v < all.length; v++) {
                 SoundAnalysis a = measure(all[v]);
                 String id = name + (all.length > 1 ? "#" + v : "") + " (" + in.kind() + ")";
                 if (a.centroidHz() < l.brightLo() || a.centroidHz() > l.brightHi()) {
-                    wrong.add(String.format("%s ljushet %.0f Hz, ska vara %.0f-%.0f", id, a.centroidHz(), l.brightLo(), l.brightHi()));
+                    wrong.add(String.format("%s brightness %.0f Hz, should be %.0f-%.0f", id, a.centroidHz(), l.brightLo(), l.brightHi()));
                 }
                 if (a.decayMs() < l.ringLo() || a.decayMs() > l.ringHi()) {
-                    wrong.add(String.format("%s klingar %.0f ms, ska vara %.0f-%.0f", id, a.decayMs(), l.ringLo(), l.ringHi()));
+                    wrong.add(String.format("%s rings %.0f ms, should be %.0f-%.0f", id, a.decayMs(), l.ringLo(), l.ringHi()));
                 }
-                if (a.ms() < l.msLo() || a.ms() > l.msHi()) wrong.add(String.format("%s är %.0f ms långt, ska vara %.0f-%.0f", id, a.ms(), l.msLo(), l.msHi()));
+                if (a.ms() < l.msLo() || a.ms() > l.msHi()) wrong.add(String.format("%s is %.0f ms long, should be %.0f-%.0f", id, a.ms(), l.msLo(), l.msHi()));
                 if (a.lowShare() < l.bassLo() || a.lowShare() > l.bassHi()) {
-                    wrong.add(String.format("%s har %.0f %% bas, ska vara %.0f-%.0f", id, a.lowShare() * 100, l.bassLo() * 100, l.bassHi() * 100));
+                    wrong.add(String.format("%s has %.0f %% bass, should be %.0f-%.0f", id, a.lowShare() * 100, l.bassLo() * 100, l.bassHi() * 100));
                 }
                 if (a.attackMs() < l.attackLo() || a.attackMs() > l.attackHi()) {
-                    wrong.add(String.format("%s når toppen efter %.0f ms, ska vara %.0f-%.0f", id, a.attackMs(), l.attackLo(), l.attackHi()));
+                    wrong.add(String.format("%s peaks after %.0f ms, should be %.0f-%.0f", id, a.attackMs(), l.attackLo(), l.attackHi()));
                 }
             }
         }
@@ -111,7 +111,7 @@ class SoundAnalysisTest {
                 // a sound whose peak reached the ceiling may stay a little under its level, never over it
                 boolean ceiling = a.peakDb() > -1;
                 assertTrue(a.loudDb() <= meant + 1.0 && (ceiling || a.loudDb() >= meant - 1.0),
-                    String.format("%s låter %.1f dB, ska vara %.1f", name, a.loudDb(), meant));
+                    String.format("%s sounds %.1f dB, should be %.1f", name, a.loudDb(), meant));
             }
         }
     }
@@ -121,9 +121,9 @@ class SoundAnalysisTest {
         for (String name : BANK.all().keySet()) {
             short[][] all = BANK.variants(name);
             for (int i = 1; i < all.length; i++) {
-                assertFalse(java.util.Arrays.equals(all[0], all[i]), name + " variant " + i + " är likadan som den första");
+                assertFalse(java.util.Arrays.equals(all[0], all[i]), name + " variant " + i + " is identical to the first");
                 double a = measure(all[0]).loudDb(), b = measure(all[i]).loudDb();
-                assertEquals(a, b, 1.5, name + " variant " + i + " är inte lika stark");
+                assertEquals(a, b, 1.5, name + " variant " + i + " is not as loud");
             }
         }
     }
@@ -132,26 +132,26 @@ class SoundAnalysisTest {
     void metalRingsWoodKnocksAndStoneClacks() {
         SoundAnalysis metal = of("strike_metal"), armour = of("hit_armour"), wood = of("strike_wood"), stone = of("strike_stone");
         for (SoundAnalysis ringing : List.of(metal, armour)) {
-            assertTrue(ringing.decayMs() >= 3 * wood.decayMs(), "metall ska klinga minst tre gånger så länge som trä: " + ringing + " / " + wood);
-            assertTrue(ringing.decayMs() >= 2.5 * stone.decayMs(), "metall ska klinga längre än sten: " + ringing + " / " + stone);
-            assertTrue(ringing.centroidHz() > 1.8 * wood.centroidHz(), "metall ska vara ljusare än trä");
-            assertTrue(ringing.decayMs() >= 250, "stål mot stål ska ringa i minst en kvarts sekund: " + ringing);
+            assertTrue(ringing.decayMs() >= 3 * wood.decayMs(), "metal should ring at least 3x as long as wood: " + ringing + " / " + wood);
+            assertTrue(ringing.decayMs() >= 2.5 * stone.decayMs(), "metal should ring longer than stone: " + ringing + " / " + stone);
+            assertTrue(ringing.centroidHz() > 1.8 * wood.centroidHz(), "metal should be brighter than wood");
+            assertTrue(ringing.decayMs() >= 250, "steel on steel should ring for at least a quarter of a second: " + ringing);
         }
-        assertTrue(stone.centroidHz() > wood.centroidHz(), "sten är hårdare och ljusare än trä");
-        assertTrue(of("hit_hound").centroidHz() < wood.centroidHz(), "ett hugg i päls är dovare än ett i trä");
-        assertTrue(of("drop_metal").decayMs() > of("drop_wood").decayMs() * 2, "järn som tappas klingar, trä gör det inte");
-        assertTrue(of("pickup_metal").centroidHz() < of("pickup_key").centroidHz(), "ett tungt järnlod är dovare än en liten nyckel");
-        assertTrue(of("swing_heavy").centroidHz() < of("swing").centroidHz(), "vaktens tyngre hugg sveper djupare");
+        assertTrue(stone.centroidHz() > wood.centroidHz(), "stone is harder and brighter than wood");
+        assertTrue(of("hit_hound").centroidHz() < wood.centroidHz(), "a blow into fur is duller than one into wood");
+        assertTrue(of("drop_metal").decayMs() > of("drop_wood").decayMs() * 2, "dropped iron rings, wood does not");
+        assertTrue(of("pickup_metal").centroidHz() < of("pickup_key").centroidHz(), "a heavy iron weight is duller than a small key");
+        assertTrue(of("swing_heavy").centroidHz() < of("swing").centroidHz(), "the guard's heavier swing sweeps deeper");
     }
 
     @Test
     void stepsSoundAfterTheirSurface() {
         double earth = of("step_earth").centroidHz(), wood = of("step_wood").centroidHz(), stone = of("step_stone").centroidHz(), grass = of("step_grass").centroidHz();
-        assertTrue(earth < wood && wood < stone, "jord är dovast, sedan trä, sedan sten");
-        assertTrue(grass > stone, "gräs prasslar ljusare än en klack mot sten");
-        assertTrue(of("step_wood").decayMs() >= of("step_stone").decayMs(), "trägolvet klingar minst lika länge som sten");
+        assertTrue(earth < wood && wood < stone, "earth is dullest, then wood, then stone");
+        assertTrue(grass > stone, "grass rustles brighter than a heel on stone");
+        assertTrue(of("step_wood").decayMs() >= of("step_stone").decayMs(), "the wooden floor rings at least as long as stone");
         for (String s : List.of("step_stone", "step_cobble", "step_wood", "step_grass", "step_dirt", "step_earth", "step_ash")) {
-            assertEquals(-24.5, of(s).loudDb(), 2.0, s + " ska ligga i nivå med de andra stegen");
+            assertEquals(-24.5, of(s).loudDb(), 2.0, s + " should be level with the other steps");
         }
     }
 
@@ -166,9 +166,9 @@ class SoundAnalysisTest {
             else if (!name.startsWith("amb_") && !name.startsWith("music_")) loudestSmall = Math.max(loudestSmall, loud);
             if (name.startsWith("amb_")) loudestAmbience = Math.max(loudestAmbience, loud);
         }
-        assertTrue(loudestStep <= quietestBlow - 3, "steg ska vara tystare än slag: " + loudestStep + " / " + quietestBlow);
-        assertTrue(quietestDragon >= loudestSmall - 1.5, "draken är det största i spelet: " + quietestDragon + " / " + loudestSmall);
-        assertTrue(loudestAmbience <= loudestStep - 3, "bakgrunden ligger under stegen: " + loudestAmbience);
+        assertTrue(loudestStep <= quietestBlow - 3, "steps should be quieter than blows: " + loudestStep + " / " + quietestBlow);
+        assertTrue(quietestDragon >= loudestSmall - 1.5, "nothing is louder than the dragon: " + quietestDragon + " / " + loudestSmall);
+        assertTrue(loudestAmbience <= loudestStep - 3, "the ambience sits below the steps: " + loudestAmbience);
     }
 
     @Test
@@ -180,7 +180,7 @@ class SoundAnalysisTest {
             double usual = 0;
             for (int i = 1; i < d.length; i++) usual += Math.abs(d[i] - d[i - 1]);
             usual /= d.length - 1;
-            assertTrue(Math.abs(d[0] - d[d.length - 1]) <= usual * 6 + 50, name + " har en skarv där den börjar om");
+            assertTrue(Math.abs(d[0] - d[d.length - 1]) <= usual * 6 + 50, name + " has a seam where it starts over");
         }
     }
 }

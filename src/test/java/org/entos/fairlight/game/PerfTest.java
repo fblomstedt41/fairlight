@@ -17,7 +17,7 @@ import java.awt.image.BufferedImage;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Fart: ett simuleringssteg och en ritad bildruta ska rymmas med god marginal i 1/60 sekund. */
+/** Speed: a simulation step and a drawn frame should fit within 1/60 second with a good margin. */
 class PerfTest {
     @Test
     @Tag("perf")
@@ -68,13 +68,13 @@ class PerfTest {
             }
             java.util.Arrays.sort(t);
             double ms = t[frames / 2] / 1e6;
-            System.out.printf("fart: %s median %.2f ms, 95 %% %.2f ms%n", scenario, ms, t[(int) (frames * 0.95)] / 1e6);
+            System.out.printf("speed: %s median %.2f ms, 95 %% %.2f ms%n", scenario, ms, t[(int) (frames * 0.95)] / 1e6);
             if (ms > worst) { worst = ms; worstSpace = scenario; }
         }
         g.dispose();
-        System.out.printf("fart: steg %.3f ms, långsammaste bildruta %.2f ms (i %s), %d lådor%n", stepMs, worst, worstSpace, w.bodies.size());
-        assertTrue(stepMs < 0.5, "ett simuleringssteg tar för lång tid: " + stepMs + " ms");
-        assertTrue(worst < 8.0, "en bildruta tar för lång tid: " + worst + " ms i " + worstSpace);
+        System.out.printf("speed: step %.3f ms, slowest frame %.2f ms (in %s), %d bodies%n", stepMs, worst, worstSpace, w.bodies.size());
+        assertTrue(stepMs < 0.5, "a simulation step takes too long: " + stepMs + " ms");
+        assertTrue(worst < 8.0, "a frame takes too long: " + worst + " ms in " + worstSpace);
     }
 
     private record Scenario(World world, Session session, org.entos.fairlight.scene.Camera fixed) {

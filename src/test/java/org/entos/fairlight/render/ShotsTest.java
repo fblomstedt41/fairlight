@@ -10,7 +10,7 @@ import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 
-/** Fasta scener som jämförs med sparade referensbilder. */
+/** Fixed scenes compared with saved reference images. */
 class ShotsTest {
     @Test
     void font() {

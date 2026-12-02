@@ -1,14 +1,14 @@
 package org.entos.fairlight.audio.legacy;
 
-/** Ljudsyntes: korta ljud byggs av toner och brus som räknas fram, lika varje gång. */
+/** Sound synthesis: short sounds are built from computed tones and noise, the same every time. */
 public final class OldSynth {
     public static final int RATE = 22050;
 
     public enum Wave { SINE, SQUARE, SAW, TRI, NOISE }
 
     /**
-     * Ett stycke ljud. Tonhöjden glider från f0 till f1 hertz. Volymen stiger under attack
-     * och faller under release, i millisekunder. lowpass mellan 0 och 1 dämpar diskanten, 0 är ingen dämpning.
+     * A piece of sound. The pitch glides from f0 to f1 hertz. The volume rises during attack
+     * and falls during release, in milliseconds. lowpass between 0 and 1 damps the treble, 0 is no damping.
      */
     public record Seg(Wave wave, double f0, double f1, double ms, double vol, double attack, double release, double lowpass) {
         public static Seg tone(Wave w, double f0, double f1, double ms, double vol) { return new Seg(w, f0, f1, ms, vol, 4, ms * 0.6, 0); }
@@ -61,7 +61,7 @@ public final class OldSynth {
 
     private static short clamp(double v) { return (short) Math.round(Math.max(-0.98, Math.min(0.98, v)) * 32767); }
 
-    /** Lägger flera ljud ovanpå varandra. */
+    /** Layers several sounds on top of each other. */
     public static short[] mix(short[]... parts) {
         int n = 0;
         for (short[] p : parts) n = Math.max(n, p.length);
@@ -86,7 +86,7 @@ public final class OldSynth {
         return out;
     }
 
-    /** En melodi: par av tonhöjd i hertz och längd i millisekunder. Noll hertz är paus. */
+    /** A melody: pairs of pitch in hertz and length in milliseconds. Zero hertz is a rest. */
     public static short[] melody(Wave wave, double vol, double... pairs) {
         Seg[] segs = new Seg[pairs.length / 2];
         for (int i = 0; i < segs.length; i++) {
@@ -96,7 +96,7 @@ public final class OldSynth {
         return render(7, segs);
     }
 
-    /** Gör ett ljud som kan spelas runt utan skarv: slutet tonas in i början. */
+    /** Makes a sound that can loop without a seam: the end is faded into the start. */
     public static short[] loopable(short[] in, double fadeMs) {
         int f = Math.min(samples(fadeMs), in.length / 2);
         short[] out = new short[in.length - f];

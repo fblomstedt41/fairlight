@@ -1,17 +1,17 @@
 package org.entos.fairlight.core.model;
 
-/** Det som gör en låda till ett föremål med verkan. */
+/** What makes a body an item with an effect. */
 public final class Item {
     public enum Type { KEY, SCROLL, FOOD, SWORD, PLAIN }
 
     public Type type = Type.PLAIN;
-    /** För nycklar: namnet på dörren den öppnar. */
+    /** For keys: the name of the door it opens. */
     public String opens;
-    /** För rullar: texten. */
+    /** For scrolls: the text. */
     public String text;
-    /** För mat och dryck: hälsa som ges. */
+    /** For food and drink: the health it gives. */
     public int heal;
-    /** Visningsnamn. */
+    /** Display name. */
     public String label;
 
     public Item(Type type, String label) {

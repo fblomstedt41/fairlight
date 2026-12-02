@@ -7,30 +7,30 @@ import java.util.List;
 import java.util.PriorityQueue;
 
 /**
- * Ordnar lådor bakifrån och framåt. Två lådor som överlappar på bilden jämförs parvis:
- * den som ligger helt bakom den andra på något led ritas först. Paren sorteras sedan topologiskt.
+ * Orders boxes from back to front. Two boxes that overlap in the picture are compared pairwise:
+ * the one that lies wholly behind the other along some axis is drawn first. The pairs are then sorted topologically.
  */
 public final class DepthSorter {
     private static final double EPS = 1e-6;
 
-    /** Resultat: ordningen, och hur många ringar som fick brytas med nödregeln. */
+    /** Result: the order, and how many cycles had to be broken with the fallback rule. */
     public record Result(List<DrawItem> order, int unresolvedCycles) { }
 
     private DepthSorter() { }
 
-    /** Sant om lådornas bilder överlappar. De tre talen är oförändrade längs siktlinjen (2, 2, 1). */
+    /** True if the boxes overlap in the picture. The three numbers do not change along the line of sight (2, 2, 1). */
     public static boolean overlapOnScreen(Bounds3D a, Bounds3D b) {
         return a.minX() - a.maxY() < b.maxX() - b.minY() - EPS && b.minX() - b.maxY() < a.maxX() - a.minY() - EPS
             && a.minX() - 2 * a.maxZ() < b.maxX() - 2 * b.minZ() - EPS && b.minX() - 2 * b.maxZ() < a.maxX() - 2 * a.minZ() - EPS
             && a.minY() - 2 * a.maxZ() < b.maxY() - 2 * b.minZ() - EPS && b.minY() - 2 * b.maxZ() < a.maxY() - 2 * a.minZ() - EPS;
     }
 
-    /** Sant om a ligger helt bakom b på något led. */
+    /** True if a lies wholly behind b along some axis. */
     public static boolean behind(Bounds3D a, Bounds3D b) {
         return a.maxX() <= b.minX() + EPS || a.maxY() <= b.minY() + EPS || a.maxZ() <= b.minZ() + EPS;
     }
 
-    /** -1 om a ska ritas före b, 1 om efter, 0 om ordningen inte spelar någon roll. */
+    /** -1 if a should be drawn before b, 1 if after, 0 if the order does not matter. */
     public static int compare(Bounds3D a, Bounds3D b) {
         if (!overlapOnScreen(a, b)) return 0;
         boolean ab = behind(a, b), ba = behind(b, a);
@@ -67,7 +67,7 @@ public final class DepthSorter {
         int cycles = 0;
         while (order.size() < n) {
             if (ready.isEmpty()) {
-                // En ring: ta den bakersta kvarvarande och räkna brottet.
+                // A cycle: take the rearmost one left and count the break.
                 int best = -1;
                 for (int i = 0; i < n; i++) {
                     if (!done[i] && (best < 0 || keys[i] < keys[best])) best = i;

@@ -7,10 +7,10 @@ import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/** Översätter tangenter till spelets knappar. Tillståndet läses trådsäkert en gång per steg. */
+/** Translates keys to the game's buttons. The state is read thread-safely once per step. */
 public final class KeyboardInput implements KeyListener {
     private final AtomicInteger bits = new AtomicInteger();
-    /** Knappar som tryckts sedan förra avläsningen, så att ett snabbt tryck aldrig missas. */
+    /** Buttons pressed since the last reading, so a quick tap is never missed. */
     private final AtomicInteger tapped = new AtomicInteger();
 
     public static Button map(int keyCode) {
@@ -55,7 +55,7 @@ public final class KeyboardInput implements KeyListener {
     @Override
     public void keyTyped(KeyEvent e) { }
 
-    /** Knapparna för nästa steg: de som hålls nu, plus de som hann tryckas och släppas sedan sist. */
+    /** The buttons for the next step: those held now, plus those pressed and released since last time. */
     public InputFrame poll() {
         return new InputFrame(bits.get() | tapped.getAndSet(0));
     }

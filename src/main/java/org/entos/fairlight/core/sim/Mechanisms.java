@@ -7,7 +7,7 @@ import org.entos.fairlight.core.model.World;
 
 import java.util.List;
 
-/** Mekanismer: vikt på en platta eller i en korg styr en dörr. */
+/** Mechanisms: weight on a plate or in a basket works a door. */
 public final class Mechanisms {
     private Mechanisms() { }
 
@@ -44,7 +44,7 @@ public final class Mechanisms {
         }
     }
 
-    /** Sant om inget står i dörröppningen, så att dörren kan stängas. */
+    /** True if nothing stands in the doorway, so the door can close. */
     static boolean doorwayClear(World w, Body door) {
         for (Body b : w.bodies.values()) {
             if (b == door || !b.present() || b.door != null) continue;

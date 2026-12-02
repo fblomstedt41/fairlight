@@ -17,7 +17,7 @@ import org.entos.fairlight.scene.SceneBuilder;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Ett pågående spel: världen, reglerna och kameran. Går att köra utan fönster. */
+/** A game in progress: the world, the rules and the camera. Can run without a window. */
 public final class Session {
     public final World world;
     public final Simulation sim;
@@ -32,7 +32,7 @@ public final class Session {
 
     public Session(World world) { this(world, new Rules()); }
 
-    /** En kortlivad effekt: gnistor, damm eller aska. Rent för ögat, påverkar inte spelet. */
+    /** A short-lived effect: sparks, dust or ash. Only for the eye; it does not affect the game. */
     public record Effect(String kind, double x, double y, double z, String spaceId, long start, int ticks) { }
 
     private final List<Effect> effects = new ArrayList<>();

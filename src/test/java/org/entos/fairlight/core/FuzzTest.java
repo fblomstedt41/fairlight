@@ -13,7 +13,7 @@ import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** Slumpade knapptryck med fast frö. Harness kontrollerar varje steg att inget går sönder. */
+/** Random button presses with a fixed seed. Harness checks every step that nothing breaks. */
 class FuzzTest {
     static final Button[] PLAY = { Button.UP, Button.DOWN, Button.LEFT, Button.RIGHT, Button.RUN, Button.JUMP,
         Button.USE, Button.DROP, Button.ATTACK, Button.EAT, Button.SLOT1, Button.SLOT2 };

@@ -10,9 +10,9 @@ import java.util.Random;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Mätning inför fas 3: vad kostar ljus per pixel i det värsta fallet, askfältet vid zoom 0,5?
- * Varje pixel får sitt läge i världen ur höjden, och belyses av åtta ljuskällor utan urval.
- * Det är en övre gräns: den riktiga ljusberäkningen räknar högst fyra ljus per ruta.
+ * A measurement ahead of phase 3: what does per-pixel light cost in the worst case, the ash field at zoom 0.5?
+ * Each pixel gets its position in the world from its height and is lit by eight light sources with no culling.
+ * This is an upper bound: the real lighting counts at most four lights per tile.
  */
 class LightCostProbeTest {
     @AfterEach
@@ -69,8 +69,8 @@ class LightCostProbeTest {
             Bands.setThreads(4);
             many = Math.min(many, run(albedo, aux, out, w, h, lights, -10, 40));
         }
-        System.out.printf("ljus: %d pixlar, 8 ljus var: %.2f ms på en tråd, %.2f ms på %d trådar%n", w * h, one, many,
+        System.out.printf("light: %d pixels, 8 lights each: %.2f ms on one thread, %.2f ms on %d threads%n", w * h, one, many,
             Bands.threads());
-        assertTrue(many < 6, "ljuset tar för lång tid: " + many + " ms");
+        assertTrue(many < 6, "the lighting takes too long: " + many + " ms");
     }
 }

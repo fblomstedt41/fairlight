@@ -23,8 +23,8 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * Granskar en karta. Fel i uppbyggnaden gör kartan ospelbar. Därefter prövas om varje utrymme,
- * varje nyckel och målet går att nå, med hänsyn till lås, reglar och mekanismer.
+ * Checks a level. Errors in its structure make the level unplayable. After that it tries whether every space,
+ * every key and the goal can be reached, taking locks, bolts and mechanisms into account.
  */
 public final class LevelValidator {
     private static final double EPS = 1e-6;
@@ -133,7 +133,7 @@ public final class LevelValidator {
         if (def.winBody == null) warn.add("the level has no goal");
     }
 
-    /** Varje kant ska vara stängd av en vägg eller leda till ett grannutrymme. */
+    /** Every edge must be closed by a wall or lead to a neighbouring space. */
     private static void closedEdges(LevelDef def, World world, List<String> err) {
         for (Space s : world.spaces.values()) {
             for (int side = 0; side < 4; side++) {
@@ -167,7 +167,7 @@ public final class LevelValidator {
 
     private static void reachability(LevelDef def, World world, List<String> err, List<String> warn, Set<String> reach) {
         Rules rules = new Rules();
-        // förbindelser mellan utrymmen
+        // links between spaces
         List<Link> links = new ArrayList<>();
         Map<String, int[]> bolts = new HashMap<>();
         Map<String, String[]> sides = new HashMap<>();
@@ -208,7 +208,7 @@ public final class LevelValidator {
         Set<String> open = new HashSet<>();
         while (grew) {
             grew = false;
-            // vilka dörrar går att öppna med det som går att nå
+            // which doors can be opened with what can be reached
             for (Link l : links) {
                 if (l.door() == null || open.contains(l.door())) continue;
                 boolean ok = true;

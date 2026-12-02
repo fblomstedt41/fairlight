@@ -1,6 +1,6 @@
 package org.entos.fairlight.core.sim;
 
-/** Spelets knappar. Tangentbordet översätts till dessa i app-lagret. */
+/** The game's buttons. The keyboard is translated to these in the app layer. */
 public enum Button {
     UP, DOWN, LEFT, RIGHT, RUN, JUMP, ATTACK, USE, DROP, EAT, INVENTORY, PAUSE,
     SLOT1, SLOT2, SLOT3, SLOT4, SLOT5, CONFIRM;

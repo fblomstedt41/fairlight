@@ -11,7 +11,7 @@ import org.entos.fairlight.core.model.World;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Det som alltid ska gälla efter ett steg. Ger en lista med brott; tom lista betyder att allt stämmer. */
+/** What must always hold after a step. Gives a list of violations; an empty list means all is well. */
 public final class Invariants {
     private static final double TOL = 1e-4;
 

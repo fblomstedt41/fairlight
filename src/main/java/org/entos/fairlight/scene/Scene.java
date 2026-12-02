@@ -3,11 +3,11 @@ package org.entos.fairlight.scene;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Allt som ska ritas för ett utrymme, i rätt ordning. Ren data utan grafikbibliotek. */
+/** Everything to draw for a space, in the right order. Plain data without a graphics library. */
 public final class Scene {
-    /** En skymt av grannutrymmet genom en öppning i en bakre vägg. */
+    /** A glimpse of the neighbouring space through an opening in a far wall. */
     public static final class Glimpse {
-        /** Hålets fyrhörning på väggens fram- och baksida, som {x, y, z} per hörn. */
+        /** The hole's quadrilateral on the front and back of the wall, as {x, y, z} per corner. */
         public double[][] front, back;
         /**
          * For an open side: the strip of the neighbour beyond the edge, as box corners {x, y, z}, and the ground of that
@@ -67,8 +67,8 @@ public final class Scene {
     public int focusBodyId = -1;
     public final List<Glimpse> glimpses = new ArrayList<>();
     public final List<DrawItem> floors = new ArrayList<>();
-    /** Sorterade bakifrån och framåt. */
+    /** Sorted from back to front. */
     public final List<DrawItem> items = new ArrayList<>();
-    /** Antal ringar i djupordningen som inte gick att lösa. Ska vara noll. */
+    /** The number of cycles in the depth order that could not be resolved. Should be zero. */
     public int unresolvedCycles;
 }

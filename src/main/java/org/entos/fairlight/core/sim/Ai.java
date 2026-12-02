@@ -15,8 +15,8 @@ import org.entos.fairlight.core.model.Space;
 import org.entos.fairlight.core.model.World;
 
 /**
- * Fiendernas beteende. Inget är slumpat: alla tider är fasta och mål låses på spelarens
- * läge i ett bestämt ögonblick, så varje strid går att spela om exakt.
+ * The enemies' behaviour. Nothing is random: all times are fixed and targets lock onto the player's
+ * position at a set moment, so every fight can be replayed exactly.
  */
 final class Ai {
     private final Simulation sim;
@@ -38,7 +38,7 @@ final class Ai {
 
     private static boolean alive(Body p) { return p != null && p.alive && p.actor.health > 0; }
 
-    // ---- knektar, hövding och hundar -------------------------------------
+    // ---- soldiers, captain and hounds ------------------------------------
 
     private void enemy(Body b, Body p) {
         Catalog.Enemy def = Catalog.enemy(b.kind);
@@ -158,7 +158,7 @@ final class Ai {
         b.facing = Dir8.of(br.faceX, br.faceY, b.facing);
     }
 
-    /** Går mot en punkt. Fastnar figuren kliver den åt sidan en stund. Den lämnar aldrig sitt utrymme. */
+    /** Walks towards a point. If the figure gets stuck it steps aside for a while. It never leaves its space. */
     private void seek(Body b, Brain br, double tx, double ty, double speed) {
         double dx = tx - b.x, dy = ty - b.y, d = Math.sqrt(dx * dx + dy * dy);
         if (d < 0.05) return;
@@ -190,7 +190,7 @@ final class Ai {
         face(b, br, dx, dy);
     }
 
-    // ---- draken -----------------------------------------------------------
+    // ---- the dragon -------------------------------------------------------
 
     private void to(Brain br, State s) {
         br.state = s;
@@ -538,8 +538,8 @@ final class Ai {
     }
 
     /**
-     * Ställer huvudet. Normalt ligger det rakt framför kroppen. När något står i vägen där,
-     * som en sten eller fältets kant, ligger det i stället intill kroppens sida så att det går att nå.
+     * Places the head. Normally it lies straight in front of the body. When something is in the way there,
+     * such as a stone or the edge of the field, it lies against the side of the body instead, so it can be reached.
      */
     private void placeHead(Body d, Body head, boolean lowered) {
         Brain br = d.brain;
@@ -560,7 +560,7 @@ final class Ai {
         return new double[] { d.x + br.faceX * fwd - br.faceY * side * lat, d.y + br.faceY * fwd + br.faceX * side * lat };
     }
 
-    /** Sant om huvudet får plats på marken på den platsen. */
+    /** True if the head fits on the ground in that place. */
     private boolean headFits(Body d, Body head, int side) {
         double[] at = headSpot(d, side);
         Space s = world.spaces.get(d.spaceId);
@@ -575,7 +575,7 @@ final class Ai {
         return true;
     }
 
-    /** Väljer var huvudet ska ligga när draken vilar: rakt fram om det går, annars på den sida spelaren står. */
+    /** Chooses where the head lies while the dragon rests: straight ahead if possible, otherwise on the player's side. */
     private void chooseHeadSide(Body d, Body head, Body p) {
         Brain br = d.brain;
         if (headFits(d, head, 0)) {
@@ -611,7 +611,7 @@ final class Ai {
         int sign = br.faceX != 0 ? br.faceX : br.faceY;
         double step = Math.min(Dragon.CHARGE_SPEED * Rules.DT, br.chargeLeft);
         MoveResolver.Hit h = sim.mover.sweep(d, d.bounds(), axis, sign * step, p);
-        // draken lämnar aldrig sitt utrymme: kanten räknas som en vägg
+        // the dragon never leaves its space: the edge counts as a wall
         Space home = world.spaces.get(d.spaceId);
         boolean edge = false;
         if (home != null) {
@@ -666,7 +666,7 @@ final class Ai {
         sim.events.add(new GameEvent.Dragon("rest"));
     }
 
-    /** Flyttar ut spelaren ur drakens kropp, helst åt sidan. */
+    /** Moves the player out of the dragon's body, sideways if possible. */
     private void eject(Body p, Body d, Axis chargeAxis) {
         Bounds3D db = d.bounds();
         Axis side = chargeAxis == Axis.X ? Axis.Y : Axis.X;
@@ -690,7 +690,7 @@ final class Ai {
         }
     }
 
-    /** Ett svärdshugg mot drakens huvud. Bara ett sänkt huvud tar skada. */
+    /** A sword blow at the dragon's head. Only a lowered head takes damage. */
     void strikeHead(Body attacker, Body head) {
         Body d = null;
         for (Body b : world.bodies.values()) {

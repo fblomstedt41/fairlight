@@ -18,7 +18,7 @@ class SceneTest {
         double px = Projection.sx(3.25, 7.5), py = Projection.sy(3.25, 7.5, 1.5);
         assertEquals(3.25, Projection.worldX(px, py, 1.5), 1e-9);
         assertEquals(7.5, Projection.worldY(px, py, 1.5), 1e-9);
-        // riktningen (2, 2, 1) pekar rakt mot betraktaren
+        // the direction (2, 2, 1) points straight at the viewer
         assertEquals(px, Projection.sx(5.25, 9.5), 1e-9);
         assertEquals(py, Projection.sy(5.25, 9.5, 2.5), 1e-9);
     }
@@ -31,8 +31,8 @@ class SceneTest {
         assertEquals(WallPresentation.NEAR, WallPresentation.of(b.findWall("R.E"), r));
         assertEquals(WallPresentation.FAR, WallPresentation.of(b.findWall("R.E"), c));
         assertEquals(WallPresentation.FAR, WallPresentation.of(b.findWall("R.N"), r));
-        assertEquals(WallPresentation.NONE, WallPresentation.of(b.findWall("U.N"), r), "övervåningens vägg hör inte till rummet");
-        assertEquals(WallPresentation.FAR, WallPresentation.of(b.findWall("U.E"), c), "från gården syns huset i två våningar");
+        assertEquals(WallPresentation.NONE, WallPresentation.of(b.findWall("U.N"), r), "the upper floor's wall is not the room's");
+        assertEquals(WallPresentation.FAR, WallPresentation.of(b.findWall("U.E"), c), "from the yard the house shows two storeys");
         assertEquals(WallPresentation.NEAR, WallPresentation.of(b.findWall("U.E"), u));
     }
 
@@ -42,15 +42,15 @@ class SceneTest {
         b.player(3, 5, 0);
         Scene s = SceneBuilder.build(b.build(), "R", false);
         assertEquals(0, s.unresolvedCycles);
-        assertTrue(s.glimpses.isEmpty(), "rummets bakre väggar saknar öppningar");
-        assertEquals(3, s.items.stream().filter(i -> i.kind() == DrawItem.Kind.FRAME).count(), "två stolpar och en överliggare");
+        assertTrue(s.glimpses.isEmpty(), "the room's back walls have no openings");
+        assertEquals(3, s.items.stream().filter(i -> i.kind() == DrawItem.Kind.FRAME).count(), "two posts and a lintel");
         double maxNear = s.items.stream().filter(i -> i.kind() == DrawItem.Kind.PLINTH)
             .mapToDouble(i -> i.box().sizeZ()).max().orElseThrow();
         assertEquals(SceneBuilder.PLINTH, maxNear, 1e-9);
-        // ingen hel väggbit på de främre kanterna
+        // no full wall piece on the front edges
         for (DrawItem i : s.items) {
             if (i.kind() == DrawItem.Kind.WALL) {
-                assertTrue(i.box().centreX() < 0.2 || i.box().centreY() < 2.2, "hel vägg på främre kant: " + i.box());
+                assertTrue(i.box().centreX() < 0.2 || i.box().centreY() < 2.2, "full wall on a front edge: " + i.box());
             }
         }
     }
@@ -65,7 +65,7 @@ class SceneTest {
         Scene.Glimpse door = s.glimpses.stream().filter(g -> g.spaceId.equals("R")).findFirst().orElseThrow();
         assertFalse(door.floors.isEmpty());
         assertTrue(door.items.stream().anyMatch(i -> "crate".equals(i.sprite())));
-        assertTrue(door.items.stream().noneMatch(i -> i.kind() == DrawItem.Kind.PLINTH), "grannens främre väggar ritas inte");
+        assertTrue(door.items.stream().noneMatch(i -> i.kind() == DrawItem.Kind.PLINTH), "the neighbour's front walls are not drawn");
     }
 
     @Test
@@ -78,7 +78,7 @@ class SceneTest {
             Scene s = SceneBuilder.build(w, space, false);
             long main = s.items.stream().filter(i -> i.bodyId() == p.id).count();
             long inGlimpse = s.glimpses.stream().flatMap(g -> g.items.stream()).filter(i -> i.bodyId() == p.id).count();
-            assertEquals(1, main + inGlimpse, "i " + space);
+            assertEquals(1, main + inGlimpse, "in " + space);
         }
     }
 
@@ -95,7 +95,7 @@ class SceneTest {
         assertEquals(-1, DepthSorter.compare(left, dragon));
         assertEquals(1, DepthSorter.compare(right, dragon));
         assertEquals(1, DepthSorter.compare(onTop, dragon));
-        assertEquals(0, DepthSorter.compare(Bounds3D.ofCentre(0, 20, 0, 1, 1, 1), dragon), "överlappar inte på bilden");
+        assertEquals(0, DepthSorter.compare(Bounds3D.ofCentre(0, 20, 0, 1, 1, 1), dragon), "does not overlap on screen");
     }
 
     @Test
@@ -107,13 +107,13 @@ class SceneTest {
                 b.fixture("dragon", 10.5, 5, 0, 5, 2, 2);
                 Body p = b.player(px, py, 0);
                 Scene s = SceneBuilder.build(b.build(), "C", false);
-                assertEquals(0, s.unresolvedCycles, "vid " + px + ", " + py);
-                // varje par som överlappar på bilden ligger i rätt ordning
+                assertEquals(0, s.unresolvedCycles, "at " + px + ", " + py);
+                // every pair that overlaps on screen is in the right order
                 for (int i = 0; i < s.items.size(); i++) {
                     for (int j = i + 1; j < s.items.size(); j++) {
                         Bounds3D a = s.items.get(i).box(), c = s.items.get(j).box();
                         if (!a.intersects(c, 1e-6)) {
-                            assertTrue(DepthSorter.compare(a, c) <= 0, "fel ordning vid " + px + ", " + py + ": " + a + " före " + c);
+                            assertTrue(DepthSorter.compare(a, c) <= 0, "wrong order at " + px + ", " + py + ": " + a + " before " + c);
                         }
                     }
                 }

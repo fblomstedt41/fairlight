@@ -1,105 +1,137 @@
 # Askvinge
 
-Ett isometriskt äventyrsspel i Java. Tyra, en kolares dotter, tar sig genom borgen Korpnäs för att möta draken Askvinge på fältet norr om borgen. Kartan har 20 utrymmen: skog, porthus, borggård, sal, kök, källare, smedja, kapell, två torn med en murgång emellan, och askfältet.
+![The dragon Askvinge flies over the Ash Field and burns a line of fire; Tyra stands beside it](docs/images/dragon-strafe.png)
 
-Spelet är ett eget verk. Karta, berättelse, figurer, bilder och ljud är gjorda för det här projektet, och alla bilder och ljud räknas fram av koden. Texterna i spelet är på engelska.
+An isometric adventure game in Java. Tyra, a charcoal burner's daughter, makes her way through the castle of Korpnäs to face the dragon Askvinge on the field north of it. The map has 20 spaces: forest, gatehouse, courtyard, hall, kitchen, cellar, smithy, chapel, two towers with a wall walk between them, and the Ash Field.
 
-Bilden är pixelkonst med ljus per pixel: facklor, eldkorgar och drakeld lyser och fladdrar, saker kastar skuggor, och tiden går från eftermiddag genom skymning till natt med måne och stjärnor. Utomhus regnar det ibland, dimma ligger i skogen och aska driver över fältet. Figurerna och draken är byggda av runda former och rör sig i egna rörelser åt åtta håll, och drakens eld bryts synligt mot stenar. Allt ritas i datorns minne utan grafikkort.
+The game is an original work. The map, story, figures, pictures and sounds were made for this project, and every picture and sound is computed by the code. Nothing is loaded from image or audio files.
 
-## Köra
+The picture is pixel art with per-pixel light. Torches, braziers and dragon fire glow and flicker, things cast shadows, and time passes from afternoon through dusk to a night with moon and stars. Outdoors it sometimes rains, mist lies in the forest and ash drifts over the field. The figures and the dragon are built from rounded shapes and move in their own motions in eight directions, and the dragon's fire visibly breaks against stones. Everything is drawn in memory on the CPU, without a graphics card.
 
-Kräver Java 17 eller senare och Maven.
+## Screenshots
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/glade.png" alt="Tyra in the rain in the forest glade where the game starts, next to the sword in a stump"><br><b>The Glade.</b> The game starts here, in the rain, with the sword in a stump.</td>
+<td width="50%"><img src="docs/images/courtyard-fight.png" alt="Tyra strikes an ash soldier in the courtyard; the soldier turns red and sparks fly"><br><b>The Courtyard.</b> A sword stroke leaves a trail, and a struck ash soldier reddens and flinches.</td>
+</tr>
+<tr>
+<td><img src="docs/images/courtyard-dusk.png" alt="The courtyard at dusk, lit by four braziers"><br><b>Dusk.</b> The braziers take over as the sky goes from blue to orange.</td>
+<td><img src="docs/images/cellar-night.png" alt="Tyra in the dark cellar between wine tuns, lit by two candles, with ash hounds nearby"><br><b>The Cellar at night.</b> Two candles and the hounds' eyes.</td>
+</tr>
+<tr>
+<td><img src="docs/images/forest-rain.png" alt="A forest clearing at dawn in the rain, with an ash hound beside Tyra"><br><b>Dawn in the forest.</b> Rain, low cloud and an ash hound.</td>
+<td><img src="docs/images/inventory.png" alt="The inventory: five slots holding bread, a tower key and an iron weight, 9.7 of 25 kg, and the journal of scrolls"><br><b>Inventory and journal.</b> Weight decides what you can carry: five slots, 25 kg.</td>
+</tr>
+<tr>
+<td><img src="docs/images/dragon-breath.png" alt="The dragon breathes fire across the Ash Field; the flames roll around a stone block"><br><b>Dragon fire.</b> The flames billow and break against the stones that give cover.</td>
+<td><img src="docs/images/dragon-head.png" alt="Tyra strikes the dragon's lowered head while flames from its last breath still burn on the ground"><br><b>The opening.</b> The dragon can only be hurt while its head is down.</td>
+</tr>
+<tr>
+<td><img src="docs/images/editor.png" alt="The level editor showing the courtyard with doors, openings and the grid"><br><b>Level editor.</b> Build spaces, doors, things and enemies, and play-test with F5.</td>
+<td><img src="docs/images/victory.png" alt="The victory screen: Askvinge has fallen, time 3 min 50 s, health 15 of 20, scrolls 10 of 10"><br><b>Victory.</b> The test player's run: 3 min 50 s, all ten scrolls.</td>
+</tr>
+</table>
+
+The screenshots are drawn by the game's own renderer from the shipped playthrough, interface included. Regenerate them with `mvn test -Dtest=ReadmeShotsTest -Dshots.update=true`.
+
+## Running
+
+Requires Java 17 or later and Maven.
 
 ```
 mvn package
 java -jar target/askvinge.jar
 ```
 
-| Flagga | Verkan |
+| Flag | Effect |
 |---|---|
-| `--demo` | Visar den medföljande genomspelningen, där en testspelare vinner hela spelet på drygt tre minuter. Esc avbryter och lämnar över styrningen. |
-| `--level fil` | Startar med en egen karta i stället för grundkartan. |
-| `--replay fil` | Spelar upp en inspelning. |
-| `--mute` | Startar utan ljud. |
-| `--selftest` | Provkör det riktiga fönstret: tangenter, mus, editorn, provspelning och hela genomspelningen. Skriver en rapport och skärmbilder till mappen `askvinge-selftest/` och avslutar med felkod 0 om allt gick igenom. Ett fönster visas under ungefär en minut. |
+| `--demo` | Plays the bundled playthrough, in which a test player wins the whole game in a little under four minutes. Esc stops it and hands you the controls. |
+| `--level file` | Starts with your own map instead of the base map. |
+| `--replay file` | Plays back a recording. |
+| `--mute` | Starts without sound. |
+| `--selftest` | Exercises the real window: keys, mouse, the editor, play-testing and the whole playthrough. Writes a report and screenshots to `askvinge-selftest/` and exits with code 0 if everything passed. A window is shown for about a minute. |
 
-Sparade spel och egna kartor hamnar i `~/.askvinge/`.
+Saved games and your own maps go in `~/.askvinge/`.
 
-## Styrning
+## Controls
 
-| Handling | Knapp |
+| Action | Key |
 |---|---|
-| Gå | Piltangenter eller WASD |
-| Springa | Håll Skift |
-| Hoppa, klättra upp på en kant | Mellanslag |
-| Hugga | J eller X |
-| Plocka upp, öppna, läsa, dricka ur brunnen | E |
-| Greppa och dra något tungt | Håll E och gå bakåt |
-| Knuffa | Gå emot saken |
-| Välja plats | 1–5 |
-| Äta eller dricka det valda | R |
-| Släppa det valda | Q |
-| Inventory och dagbok | I eller Tabb |
-| Paus | Esc eller P |
+| Walk | Arrow keys or WASD |
+| Run | Hold Shift |
+| Jump, climb onto a ledge | Space |
+| Strike | J or X |
+| Pick up, open, read, drink from the well | E |
+| Grab and pull something heavy | Hold E and walk backwards |
+| Push | Walk into the thing |
+| Choose a slot | 1–5 |
+| Eat or drink the chosen item | R |
+| Drop the chosen item | Q |
+| Inventory and journal | I or Tab |
+| Pause | Esc or P |
 
-Piltangenterna följer världens axlar: upp går uppåt höger på skärmen, höger går nedåt höger. Två knappar samtidigt ger rakt upp, ned eller åt sidan.
+The arrow keys follow the world's axes: up goes up and to the right on the screen, right goes down and to the right. Two keys at once give straight up, down or sideways.
 
-## Regler i korthet
+## Rules in brief
 
-- **Vikt styr allt.** Det som väger högst 10 kg går att plocka upp. Du bär högst 25 kg på fem platser. Det som väger högst 100 kg går att knuffa och dra. Tyngre saker står där de står.
-- **Tung last märks.** Över 12,5 kg kan du inte springa och hoppar kortare.
-- **Rummet är bilden.** Du ser utrymmet du står i. Går du över en kant glider bilden till nästa.
-- **Fiender stannar i sitt utrymme.** En dörr är en flyktväg.
-- **Bröd ger 5 i hälsa, dryck 8.** Brunnen på gården fyller alltid upp till 10.
-- **Draken tar bara skada när huvudet ligger mot marken.** Medan huvudet är uppe slår den med klon mot den som står framför och med svansen mot den som står bakom. Varje slag varnar först: tassen lyfts eller svansen spänns.
-- **Draken flyger.** Den lyfter och svävar en sekund vänd längs en linje genom där du står; linjen glöder svagt på marken. Sedan flyger den över och bränner linjen ovanifrån. Kliv åt sidan. En sten skyddar bara den som står tätt bakom den. Efter landningen vilar den med huvudet nere.
+- **Weight decides everything.** Anything up to 10 kg can be picked up. You carry at most 25 kg in five slots. Anything up to 100 kg can be pushed and pulled. Heavier things stay where they are.
+- **A heavy load shows.** Above 12.5 kg you cannot run, and your jumps are shorter.
+- **The room is the picture.** You see the space you stand in. Cross an edge and the picture glides to the next one.
+- **Enemies stay in their own space.** A door is a way out.
+- **Bread gives 5 health, a drink 8.** The well in the courtyard always fills you up to 10.
+- **The dragon only takes damage while its head is on the ground.** While its head is up, it strikes with its claw at anyone in front and with its tail at anyone behind. Every blow is warned: the paw lifts or the tail tenses.
+- **The dragon flies.** It takes off and hovers for a second, turned along a line through where you stand; the line glows faintly on the ground. Then it flies over and burns the line from above. Step aside. A stone only shelters someone standing close behind it. After landing it rests with its head down.
 
-Hela innehållet, med karta, lås, föremål och tal, står i [docs/SPELINNEHALL.md](docs/SPELINNEHALL.md).
+The full content, with map, locks, items and numbers, is in [docs/GAME_CONTENT.md](docs/GAME_CONTENT.md).
 
-## Redigeringsläget
+## Level editor
 
-Välj Level editor i menyn. Där bygger du utrymmen, öppningar, saker, fiender och mekanismer med musen, och provspelar med F5. Ett reglage visar rummet vid valfri tid på dygnet. Se [docs/EDITOR.md](docs/EDITOR.md).
+Choose Level editor in the menu. There you build spaces, openings, things, enemies and mechanisms with the mouse, and play-test with F5. A slider shows the room at any time of day. See [docs/EDITOR.md](docs/EDITOR.md).
 
-## Testa
+## Testing
 
 ```
-mvn test              # snabba tester, några sekunder
-mvn verify -Pfull     # allt, även långa slumpkörningar och fartmätning
+mvn test              # fast tests, a few seconds
+mvn verify -Pfull     # everything, including long random runs and performance
 ```
 
-Testerna kör samma spel som fönstret, utan fönster. Bland dem finns en testspelare som vinner hela spelet med knapptryck, och referensbilder av varje skärmläge. Se [docs/TESTNING.md](docs/TESTNING.md).
+The tests run the same game as the window, without a window. Among them is a test player that wins the whole game by pressing keys, and reference images of every screen. See [docs/TESTING.md](docs/TESTING.md).
 
-Efter en testkörning finns bilder av alla utrymmen klockan 12, 19 och 01, av regn och dimma, av alla saker och av skärmarna i `target/gallery/`.
+After a test run, `target/gallery/` holds pictures of every space at 12:00, 19:00 and 01:00, of rain and mist, of every thing, of the figures' poses, of the dragon and of the screens. `target/sounds/index.html` lets you listen to every sound, next to the sound it replaced.
 
-## Vad som är prövat och inte
+## What has been tested, and what has not
 
-Prövat genom automatiska tester (135 snabba, 138 med de långa; alla gröna vid senaste körning):
+Tested by automated tests (166 fast, 169 with the long ones; all green at the last run):
 
-- reglerna för rörelse, vikt, dörrar, mekanismer, strid och drake,
-- att hela spelet går att vinna från start till slut,
-- att sparning och omspelning ger exakt samma spel,
-- att varje utrymme ritas utan fel i djupordningen och att figuren aldrig skyms av en främre vägg,
-- att figuren syns i varje utrymme mitt i natten, att ljus inte läcker mellan utrymmen, att skyddet mot drakelden syns där reglerna säger, och att kameran aldrig får pixlarna att glida,
-- att varje händelse har ett ljud, att svärdet låter efter vad det träffar, och att varje ljud håller måttet för vad det föreställer: ljushet, klang, längd och styrka (se [docs/LJUD.md](docs/LJUD.md)),
-- varje knapp, lista och fält i editorns panel, och att ett torn byggt i editorn går att gå upp i.
+- the rules for movement, weight, doors, mechanisms, combat and the dragon, including its flight;
+- that the whole game can be won from start to finish;
+- that saving and replaying give exactly the same game;
+- that every space is drawn without errors in the depth order, and that the figure is never hidden by a front wall;
+- that the figure is visible in every space in the middle of the night, that light does not leak between spaces, that cover from the dragon fire shows where the rules say it is, and that the camera never makes pixels swim;
+- that every event has a sound, that the sword sounds like what it hits, and that every sound meets the measure for what it represents: brightness, ring, length and loudness (see [docs/SOUND.md](docs/SOUND.md));
+- that the legs follow the distance walked, a step up is climbed smoothly, a turn goes through the directions in between, and a blow reddens and fades instead of blinking;
+- every button, list and field in the editor's panel, and that a tower built in the editor can be climbed.
 
-Prövat i det riktiga fönstret med `--selftest`:
+Tested in the real window with `--selftest`:
 
-- att fönstret öppnas i rätt storlek och ritar i ungefär 60 bildrutor per sekund, med 4 ms per bildruta i mitten av fördelningen,
-- att tangenter och mus når spelet och editorn,
-- att ljudkortet öppnas,
-- att hela genomspelningen går igenom alla 18 utrymmen på vägen och slutar på segerskärmen.
+- that the window opens at the right size and draws at about 60 frames per second;
+- that keys and mouse reach the game and the editor;
+- that the sound device opens;
+- that the whole playthrough passes through all 18 spaces on its way and ends on the victory screen.
 
-Inte prövat av en människa:
+Not tested by a person:
 
-- **Känslan.** Hur styrningen, kameran och ljudet upplevs.
-- **Svårighetsgrad och speltid.** Testspelaren vet vägen och duckar felfritt. Talen för skada, hälsa och tider är satta på papper.
+- **The feel.** How the controls, camera and sound come across.
+- **Difficulty and play time.** The test player knows the way and dodges perfectly. The numbers for damage, health and timings were set on paper and tuned against the test player.
 
-## Mer att läsa
+## Further reading
 
-- [docs/KONSTRUKTION.md](docs/KONSTRUKTION.md): hur koden är uppbyggd
-- [docs/TESTNING.md](docs/TESTNING.md): vilka tester som finns och hur referensbilder byts
-- [docs/EDITOR.md](docs/EDITOR.md): redigeringsläget
-- [docs/SPELINNEHALL.md](docs/SPELINNEHALL.md): karta, föremål, fiender och tal
-- [docs/INFORANDEPLAN.md](docs/INFORANDEPLAN.md): planen som bygget följde
-- `docs/arkiv/`: dokument från den tidigare motorn
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the code is built
+- [docs/TESTING.md](docs/TESTING.md): which tests exist and how reference images are updated
+- [docs/EDITOR.md](docs/EDITOR.md): the level editor
+- [docs/GAME_CONTENT.md](docs/GAME_CONTENT.md): map, items, enemies and numbers
+- [docs/SOUND.md](docs/SOUND.md): an analysis of every sound, and how each is made
+- [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md): the plan the build followed
+- [docs/GAME_ANALYSIS.md](docs/GAME_ANALYSIS.md) and [docs/ORIGINAL_CLONE_AND_ISOMETRY.md](docs/ORIGINAL_CLONE_AND_ISOMETRY.md): the analyses made before the build
+- [docs/archive/](docs/archive/): notes about the earlier engine, kept as they were

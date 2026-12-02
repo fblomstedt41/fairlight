@@ -17,7 +17,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Rörelserna i bilden: benen följer sträckan, trappsteg glider, vändningar går via mellanriktningar, skada och landning syns. */
+/** Motion on screen: legs follow the distance, stair steps glide, turns pass through the directions between, hurt and landing show. */
 class MotionTest {
     private static WorldBuilder room() {
         WorldBuilder b = new WorldBuilder();
@@ -41,14 +41,14 @@ class MotionTest {
         Body p = b.player(0.6, 6, 0);
         Session s = new Session(b.build());
         hold(s, 20, Button.LEFT);
-        assertTrue(drawn(s, p.id).state().startsWith("idle:"), "den som går mot en vägg står still: " + drawn(s, p.id).state());
+        assertTrue(drawn(s, p.id).state().startsWith("idle:"), "a figure walking into a wall stands still: " + drawn(s, p.id).state());
         Set<String> frames = new LinkedHashSet<>();
         double from = p.x;
         while (p.x - from < 1.7) {
             s.step(InputFrame.of(Button.RIGHT));
             frames.add(drawn(s, p.id).state().split(":")[1]);
         }
-        assertEquals(8, frames.size(), "en hel kliv-cykel på 1,6 rutor: " + frames);
+        assertEquals(8, frames.size(), "one full stride cycle over 1.6 tiles: " + frames);
     }
 
     @Test
@@ -62,15 +62,15 @@ class MotionTest {
         for (int i = 0; i < 60; i++) {
             s.step(InputFrame.of(Button.RIGHT));
             double shown = s.motion().track(p.id).shownZ;
-            assertTrue(Math.abs(shown - last) <= 0.13, "höjden i bilden hoppar inte: " + last + " -> " + shown);
-            assertTrue(shown >= p.z - 0.12 - 1e-9, "foten sjunker aldrig in i steget");
+            assertTrue(Math.abs(shown - last) <= 0.13, "the height on screen does not jump: " + last + " -> " + shown);
+            assertTrue(shown >= p.z - 0.12 - 1e-9, "the foot never sinks into the step");
             last = shown;
             leaned |= drawn(s, p.id).state().endsWith(":1");
         }
-        assertTrue(p.z >= 0.99, "hon kom upp: " + p.z);
-        assertTrue(leaned, "uppför trappan lutar hon sig framåt och lyfter knät");
+        assertTrue(p.z >= 0.99, "she got up: " + p.z);
+        assertTrue(leaned, "going up the stairs she leans forward and lifts her knee");
         hold(s, 6);
-        assertEquals(p.z, s.motion().track(p.id).shownZ, 1e-9, "bilden hinner ikapp");
+        assertEquals(p.z, s.motion().track(p.id).shownZ, 1e-9, "the picture catches up");
     }
 
     @Test
@@ -86,10 +86,10 @@ class MotionTest {
             if (seen.isEmpty() || seen.get(seen.size() - 1) != d) seen.add(d);
         }
         assertEquals(Dir8.N, seen.get(seen.size() - 1));
-        assertTrue(seen.size() >= 4, "från söder till norr via minst två mellanriktningar: " + seen);
+        assertTrue(seen.size() >= 4, "from south to north via at least two directions in between: " + seen);
         for (int i = 1; i < seen.size(); i++) {
             int step = Math.floorMod(seen.get(i).ordinal() - seen.get(i - 1).ordinal(), 8);
-            assertTrue(step == 1 || step == 7, "en åttondel i taget: " + seen);
+            assertTrue(step == 1 || step == 7, "one eighth at a time: " + seen);
         }
     }
 
@@ -107,21 +107,21 @@ class MotionTest {
         s.step(InputFrame.of(Button.ATTACK));
         int tick = 0;
         while (s.motion().tint(guard.id) == 0 && tick++ < 30) s.step(InputFrame.NONE);
-        assertTrue(s.motion().tint(guard.id) > 0, "träffen syns");
+        assertTrue(s.motion().tint(guard.id) > 0, "the hit shows");
         DrawItem it = drawn(s, guard.id);
-        assertTrue(it.state().startsWith("hurt:"), "vakten ryggar: " + it.state());
-        assertTrue(it.state().endsWith(":0"), "träffad framifrån ryggar den bakåt: " + it.state());
+        assertTrue(it.state().startsWith("hurt:"), "the guard recoils: " + it.state());
+        assertTrue(it.state().endsWith(":0"), "hit from the front it recoils backwards: " + it.state());
         int before = s.motion().tint(guard.id);
         boolean sawFade = false;
         for (int i = 0; i < 20; i++) {
             s.step(InputFrame.NONE);
             int t = s.motion().tint(guard.id);
-            assertTrue(t <= before, "den röda tonen tonar bort, den blinkar inte");
+            assertTrue(t <= before, "the red tint fades out, it does not blink");
             sawFade |= t > 0 && t < before;
             before = t;
         }
         assertTrue(sawFade);
-        assertEquals(0, s.motion().tint(guard.id), "efter 0,3 s är den borta");
+        assertEquals(0, s.motion().tint(guard.id), "after 0.3 s it is gone");
     }
 
     @Test
@@ -152,8 +152,8 @@ class MotionTest {
             poses.add(st.substring(0, st.indexOf(':')) + (st.startsWith("land:") ? st.substring(st.indexOf(':')) : ""));
             for (Session.Effect fx : s.effects()) ring |= fx.kind().equals("ring:2");
         }
-        assertTrue(poses.stream().anyMatch(x -> x.startsWith("land:") && Integer.parseInt(x.substring(5)) >= 8), "djup landning efter ett långt fall: " + poses);
-        assertTrue(ring, "dammet slås ut i en ring");
+        assertTrue(poses.stream().anyMatch(x -> x.startsWith("land:") && Integer.parseInt(x.substring(5)) >= 8), "deep landing after a long fall: " + poses);
+        assertTrue(ring, "the dust is thrown out in a ring");
     }
 
     @Test
@@ -163,7 +163,7 @@ class MotionTest {
         Body bread = b.thing("bread", 5, 5.6, 0);
         Session s = new Session(b.build());
         s.step(InputFrame.of(Button.USE));
-        assertEquals(p.id, bread.heldBy, "brödet plockades upp");
+        assertEquals(p.id, bread.heldBy, "the bread was picked up");
         boolean bent = false, flew = false;
         for (int i = 0; i < 16; i++) {
             Scene sc = s.scene();
@@ -173,9 +173,9 @@ class MotionTest {
             }
             s.step(InputFrame.NONE);
         }
-        assertTrue(bent, "hon böjer sig efter saken");
-        assertTrue(flew, "saken flyger upp till handen");
-        assertTrue(s.pickedAge(bread.id) >= 0, "platsen i inventory hälsar saken");
+        assertTrue(bent, "she bends for the thing");
+        assertTrue(flew, "the thing flies up to the hand");
+        assertTrue(s.pickedAge(bread.id) >= 0, "the inventory slot welcomes the thing");
     }
 
     @Test
@@ -195,8 +195,8 @@ class MotionTest {
             }
             s.step(InputFrame.NONE);
         }
-        assertEquals(9, frames.size(), "nio bildrutor: " + frames);
-        assertTrue(trail, "bladet lämnar ett spår när det sveper");
+        assertEquals(9, frames.size(), "nine frames: " + frames);
+        assertTrue(trail, "the blade leaves a trail as it sweeps");
     }
 
     @Test
@@ -207,7 +207,7 @@ class MotionTest {
         Session s = new Session(b.build());
         hold(s, 60, Button.RIGHT);
         long prints = s.scene().floors.stream().filter(it -> it.sprite().startsWith("print:")).count();
-        assertTrue(prints >= 3, "spår i askan: " + prints);
+        assertTrue(prints >= 3, "prints in the ash: " + prints);
         assertTrue(p.x > 5);
     }
 }

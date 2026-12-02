@@ -14,8 +14,8 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * Fel som uppstår medan spelet körs. Spelet fortsätter, och varje nytt slags fel skrivs till
- * fel.log i spelets mapp, så att det går att felsöka i efterhand.
+ * Errors that happen while the game runs. The game carries on, and each new kind of error is written to
+ * errors.log in the game's folder, so it can be debugged afterwards.
  */
 final class Problems {
     private final Set<String> seen = new HashSet<>();
@@ -36,7 +36,7 @@ final class Problems {
             Files.writeString(dir.resolve("errors.log"), text, StandardCharsets.UTF_8, StandardOpenOption.CREATE,
                 StandardOpenOption.APPEND);
         } catch (IOException ignored) {
-            // utan loggfil finns felet ändå i standardfel
+            // without a log file the error is still on standard error
         }
     }
 

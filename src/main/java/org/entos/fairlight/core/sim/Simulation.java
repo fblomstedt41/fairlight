@@ -16,10 +16,10 @@ import org.entos.fairlight.core.model.World;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Spelets regler. Ett anrop till step är ett steg om 1/60 sekund. */
+/** The game's rules. One call to step is a step of 1/60 second. */
 public final class Simulation {
     private static final double EPS = Bounds3D.EPS;
-    /** Hur långt på var sida om en dörröppning som knuffbara saker inte får ställas. */
+    /** How far on each side of a doorway pushable things may not be put. */
     private static final double DOOR_ZONE = 0.75;
 
     public final World world;
@@ -82,7 +82,7 @@ public final class Simulation {
         return new StepResult(world.tick, List.copyOf(events));
     }
 
-    // ---- spelarens avsikt -------------------------------------------------
+    // ---- the player's intent ----------------------------------------------
 
     private static final Button[] SLOTS = { Button.SLOT1, Button.SLOT2, Button.SLOT3, Button.SLOT4, Button.SLOT5 };
 
@@ -154,7 +154,7 @@ public final class Simulation {
         return h.body != null && pushable(h.body) ? h.body : null;
     }
 
-    /** Försöker klättra upp på en kant rakt framför figuren. */
+    /** Tries to climb onto an edge straight in front of the figure. */
     private boolean tryClimb(Body p, boolean loaded) {
         double max = loaded ? rules.climbHeightLoaded : rules.climbHeight;
         Dir8 f = p.facing;
@@ -209,7 +209,7 @@ public final class Simulation {
         }
     }
 
-    // ---- rörelse ----------------------------------------------------------
+    // ---- movement ---------------------------------------------------------
 
     private void physics(Body b) {
         if (!b.present() || b.fixed) return;
@@ -299,8 +299,8 @@ public final class Simulation {
     }
 
     /**
-     * Flyttar en knuffbar sak längs ett led så långt det går. Saken stannar i sitt utrymme
-     * och utanför dörröppningar. Det som står på den följer med. Ger tillbaka faktisk förflyttning.
+     * Moves a pushable thing along an axis as far as it can go. The thing stays in its space
+     * and out of doorways. Whatever stands on it comes along. Returns the distance actually moved.
      */
     double shove(Body b, Axis axis, double d) {
         if (d == 0) return 0;
@@ -386,9 +386,9 @@ public final class Simulation {
 
     void aiStrikeHead(Body attacker, Body head) { ai.strikeHead(attacker, head); }
 
-    // ---- skada ------------------------------------------------------------
+    // ---- damage -----------------------------------------------------------
 
-    /** Drar hälsa från en figur. Ger tillbaka den skada som faktiskt togs. */
+    /** Takes health from a figure. Returns the damage actually taken. */
     int hurt(Body b, int damage, String cause) {
         Actor a = b.actor;
         if (a == null || damage <= 0 || a.health <= 0) return 0;
@@ -401,7 +401,7 @@ public final class Simulation {
         return d;
     }
 
-    /** Ger en figur en knuff bort från en punkt. */
+    /** Gives a figure a shove away from a point. */
     void knockBack(Body b, double fromX, double fromY, double distance) {
         double dx = b.x - fromX, dy = b.y - fromY, len = Math.sqrt(dx * dx + dy * dy);
         if (len < 1e-9) { dx = 0; dy = 1; len = 1; }
@@ -419,7 +419,7 @@ public final class Simulation {
             return;
         }
         b.alive = false;
-        // det fienden bar faller till marken
+        // what the enemy carried falls to the ground
         for (Body it : world.bodies.values()) {
             if (it.alive && it.heldBy == b.id) {
                 it.heldBy = -1;

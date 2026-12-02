@@ -3,7 +3,7 @@ package org.entos.fairlight.scene;
 import org.entos.fairlight.core.geom.Bounds3D;
 import org.entos.fairlight.core.geom.Dir8;
 
-/** En sak att rita: en låda med en bildnyckel. */
+/** A thing to draw: a box with a picture key. */
 public record DrawItem(Kind kind, Bounds3D box, String sprite, int bodyId, Dir8 facing, String state, long phase,
                        int flags) {
     public enum Kind { FLOOR, WALL, PLINTH, FRAME, BARS, BODY, DOOR, HATCH, EFFECT }

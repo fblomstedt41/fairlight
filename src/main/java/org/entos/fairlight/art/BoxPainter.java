@@ -11,7 +11,7 @@ import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Polygon;
 
-/** Ritar allt som skuggade lådor. Enkel men komplett: varje arketyp får en bild utan att något behöver tecknas. */
+/** Draws everything as shaded boxes. Simple but complete: every archetype gets a picture with nothing drawn by hand. */
 public class BoxPainter implements ItemPainter {
     protected static final double DIM = 0.6;
     protected static final BasicStroke ONE = new BasicStroke(1), TWO = new BasicStroke(2);
@@ -88,7 +88,7 @@ public class BoxPainter implements ItemPainter {
     protected void body(Graphics2D g, DrawItem item, int base, double f) {
         prism(g, item.box(), base, f);
         if ("player".equals(item.sprite()) || item.state().length() > 0) {
-            // ett märke på ovansidan som visar vart figuren är vänd
+            // a mark on the top that shows which way the figure faces
             Bounds3D b = item.box();
             double cx = b.centreX() + item.facing().dx * b.sizeX() * 0.3;
             double cy = b.centreY() + item.facing().dy * b.sizeY() * 0.3;

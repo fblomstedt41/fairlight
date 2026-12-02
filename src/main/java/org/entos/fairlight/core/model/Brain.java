@@ -1,43 +1,43 @@
 package org.entos.fairlight.core.model;
 
-/** En fiendes tillstånd. Reglerna ligger i core.sim.Ai. */
+/** An enemy's state. The rules are in core.sim.Ai. */
 public final class Brain {
     public enum State { IDLE, ALERT, CHASE, ATTACK, RETURN, DEAD,
-                        // drakens egna tillstånd
+                        // the dragon's own states
                         SLEEP, AIM, INHALE, FIRE, REST, TURN, CROUCH, CHARGE, STUNNED,
-                        // drakens flygning: lyfter, svävar och väljer linje, flyger över och bränner, landar
+                        // the dragon's flight: takes off, hovers and picks a line, flies over and burns, lands
                         TAKEOFF, HOVER, STRAFE, LAND }
 
     public State state = State.IDLE;
-    /** Steg i nuvarande tillstånd. */
+    /** Ticks in the current state. */
     public int timer;
-    /** Hemplats och ronding. */
+    /** Home position and patrol round. */
     public double homeX, homeY;
     public double[] patrol = new double[0];
     public int patrolIndex;
-    /** Låst mål eller riktning. */
+    /** Locked target or direction. */
     public double aimX, aimY;
     public double chargeLeft;
-    /** Steg i rad som rörelsen varit blockerad. */
+    /** Ticks in a row the movement has been blocked. */
     public int blocked;
     public boolean preferY;
-    /** Steg sedan figuren senast syntes. */
+    /** Ticks since the player was last seen. */
     public int lostFor;
-    /** Drakens skede, 0 = sover, 1 = eld, 2 = raseri. */
+    /** The dragon's phase: 0 = asleep, 1 = fire, 2 = rage. */
     public int phase;
     public int subStep;
-    /** Drakens huvud är en egen låda. */
+    /** The dragon's head is a body of its own. */
     public int headId = -1;
     public boolean chargeHit;
-    /** 0 om huvudet ligger rakt fram, annars +1 eller -1 för den sida det ligger intill kroppen. */
+    /** 0 if the head lies straight ahead, otherwise +1 or -1 for the side of the body it lies against. */
     public int headSide;
-    /** Riktning figuren är vänd för sin synkägla och sina hugg. */
+    /** The direction the figure faces for its cone of sight and its blows. */
     public int faceX, faceY = 1;
     public int sidestep;
     public double lastX, lastY;
-    /** I skede 2: 0 om nästa steg efter vilan är en eldstöt, 1 om det är en ny vändning. */
+    /** In phase 2: 0 if the next move after the rest is a burst of fire, 1 if it is another turn. */
     public int afterRest;
-    /** Steg kvar tills segern räknas efter drakens död. */
+    /** Ticks left after the dragon's death until the victory counts. */
     public int deathTimer = -1;
     /** The dragon's claw or tail blow, beside its main state: 0 none, 1 claw, 2 tail. */
     public int limb;

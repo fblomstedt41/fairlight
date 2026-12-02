@@ -12,12 +12,12 @@ import org.entos.fairlight.scene.SceneBuilder;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 
-/** Ritar en värld till en bild i minnet, som spelet skulle visa den när kameran står still. */
+/** Draws a world to an image in memory, as the game would show it with the camera at rest. */
 public final class Shots {
     private Shots() { }
 
     public record Shot(BufferedImage image, Scene scene, IdPainter ids, org.entos.fairlight.scene.Camera camera, int k) {
-        /** Bildens x för en bildpunkt i grundskala. */
+        /** The image x for a pixel at base scale. */
         public double imgX(double artX) { return Math.round(image.getWidth() / 2.0 - camera.cx * k) + artX * k; }
         public double imgY(double artY) { return Math.round(image.getHeight() / 2.0 - camera.cy * k) + artY * k; }
     }

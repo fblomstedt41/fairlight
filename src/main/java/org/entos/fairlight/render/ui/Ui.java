@@ -19,7 +19,7 @@ import java.awt.Graphics2D;
 import java.awt.geom.AffineTransform;
 import java.util.List;
 
-/** Allt som ritas ovanpå världen: hälsa, platser, meddelanden, menyer och textskärmar. */
+/** Everything drawn on top of the world: health, slots, messages, menus and text screens. */
 public final class Ui {
     private static final Color INK = new Color(0xf2ead8), DIM = new Color(0xa39d8e), GOLD = new Color(0xe8c050);
     private static final Color PANEL = new Color(0x1c1b22), EDGE = new Color(0x55505e), RED = new Color(0xc8463c);
@@ -28,7 +28,7 @@ public final class Ui {
 
     private Ui() { }
 
-    /** Tal med svenskt decimalkomma och högst en decimal. */
+    /** A number with at most one decimal; a whole number is shown without a decimal point. */
     public static String num(double v) {
         double r = Math.round(v * 10) / 10.0;
         return r == Math.rint(r) ? String.valueOf((long) r) : String.valueOf(r);
@@ -115,10 +115,10 @@ public final class Ui {
         if (flow.session() == null) return;
         World world = flow.session().world;
         Body p = world.player();
-        // mörkt band bakom översta raden, så att texten syns även mot himlen
+        // dark band behind the top row, so the text shows even against the sky
         g.setColor(new Color(10, 10, 16, 170));
         g.fillRect(0, 0, w, 48);
-        // hälsa
+        // health
         BitmapFont.draw(g, "HEALTH", 24, 22, 2, INK);
         int max = p.actor.maxHealth, bar = 24 + BitmapFont.width("HEALTH", 2) + 12;
         for (int i = 0; i < max; i++) {
@@ -126,13 +126,13 @@ public final class Ui {
             g.fillRect(bar + i * 12, 20, 10, 18);
         }
         BitmapFont.draw(g, p.actor.health + " / " + max, bar + max * 12 + 10, 22, 2, INK);
-        // utrymmets namn
+        // the space's name
         Space s = world.spaces.get(p.spaceId);
         if (s != null) {
             int tw = BitmapFont.width(s.name, 2);
             BitmapFont.draw(g, s.name, w - tw - 24, 22, 2, INK);
         }
-        // stora varelser
+        // large creatures
         for (Body b : world.bodies.values()) {
             if (b.brain == null || !"dragon".equals(b.kind) || b.brain.state == Brain.State.SLEEP) continue;
             int bw = 480, x = w / 2 - bw / 2;
@@ -232,7 +232,7 @@ public final class Ui {
             BitmapFont.draw(g, line, 90, y + i * 28, 2, i == inv.selected ? INK : DIM);
         }
         BitmapFont.draw(g, "You can lift at most 10 kg per item. Above 12.5 kg you move slower.", 90, y + 160, 2, DIM);
-        // dagbok
+        // journal
         int jx = w / 2 + 40, jw = w / 2 - 130;
         List<String> journal = inv.journal;
         BitmapFont.draw(g, "JOURNAL  " + journal.size() + " of 10 scrolls", jx, 130, 2, GOLD);

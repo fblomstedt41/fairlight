@@ -1,11 +1,11 @@
 package org.entos.fairlight.core.model;
 
-/** Hur en låda deltar i kollision. */
+/** How a body takes part in collision. */
 public enum Layer {
-    /** Möbler, block, dörrar: hindrar allt. */
+    /** Furniture, blocks, doors: block everything. */
     SOLID,
-    /** Småsaker: vilar på saker men hindrar ingen. */
+    /** Small things: rest on things but block nothing. */
     ITEM,
-    /** Figurer: hindrar varandra och hindras av fasta saker. */
+    /** Figures: block each other and are blocked by solid things. */
     ACTOR
 }

@@ -1,17 +1,17 @@
 package org.entos.fairlight.core.model;
 
-/** Ett hål i en vägg: dörrhål, dörr, fönster eller en helt öppen sida. */
+/** A hole in a wall: a doorway, door, window or a fully open side. */
 public final class Opening {
     public enum Kind { DOORWAY, DOOR, WINDOW, OPEN_SIDE }
 
     public Kind kind;
-    /** Läge längs väggen, i världskoordinater. */
+    /** Position along the wall, in world coordinates. */
     public double from, to;
-    /** Hålets underkant och överkant i höjdled. */
+    /** The hole's bottom and top edge in height. */
     public double z0, z1;
-    /** Sant om grannutrymmet ska skymta genom hålet. */
+    /** True if the neighbouring space should show through the hole. */
     public boolean seeThrough = true;
-    /** Sant om hålet har galler: går att se igenom men inte gå igenom. */
+    /** True if the hole has bars: it can be seen through but not walked through. */
     public boolean barred;
 
     public Opening(Kind kind, double from, double to, double z0, double z1) {

@@ -9,11 +9,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Ritar varje sak i en egen platt färg. Bilden visar då vilken sak som ligger överst
- * i varje bildpunkt, vilket testerna använder för att granska bildens uppbyggnad.
+ * Draws each thing in its own flat colour. The image then shows which thing lies on top
+ * at each pixel, which the tests use to check how the image is built up.
  */
 public final class IdPainter implements ItemPainter {
-    /** Sakerna i den ordning de ritades. Färgen för sak i är i + 1. */
+    /** The things in the order they were drawn. The colour for thing i is i + 1. */
     public final List<DrawItem> painted = new ArrayList<>();
     public final List<Boolean> dimmed = new ArrayList<>();
 
@@ -33,7 +33,7 @@ public final class IdPainter implements ItemPainter {
         else g.fillPolygon(Iso.silhouette(item.box()));
     }
 
-    /** Saken som ligger överst i en bildpunkt, eller null för bakgrund. */
+    /** The thing that lies on top at a pixel, or null for the background. */
     public DrawItem at(int rgb) {
         int i = (rgb & 0xffffff) - 1;
         return i >= 0 && i < painted.size() ? painted.get(i) : null;

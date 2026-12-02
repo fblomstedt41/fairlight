@@ -9,8 +9,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * En testspelare. Den ser spelets läge men påverkar det bara genom knapptryck,
- * precis som en människa vid tangentbordet.
+ * A test player. It sees the game state but affects it only through button presses,
+ * just like a person at the keyboard.
  */
 public final class Bot {
     public final Harness h;
@@ -32,8 +32,8 @@ public final class Bot {
     }
 
     /**
-     * Går längs den räta linjen till en punkt. Figuren kan bara röra sig i åtta riktningar, så
-     * knapparna växlas steg för steg för att hålla den på linjen. Sant om den kom fram inom maxTicks.
+     * Walks along the straight line to a point. The figure can only move in eight directions, so the
+     * buttons are switched tick by tick to keep it on the line. True if it arrived within maxTicks.
      */
     public boolean goTo(double x, double y, int maxTicks, Button... extra) {
         double tol = 0.06;
@@ -45,7 +45,7 @@ public final class Bot {
             if (!needX && !needY) return true;
             double fx = Math.abs(tdx) < 1e-9 ? 1 : (p().x - sx) / tdx, fy = Math.abs(tdy) < 1e-9 ? 1 : (p().y - sy) / tdy;
             boolean pressX = needX && (!needY || fx <= fy + 0.01), pressY = needY && (!needX || fy <= fx + 0.01);
-            // står figuren still är ett led spärrat: tryck då åt alla håll som behövs
+            // if the figure stands still one axis is blocked: press every direction needed
             if (p().x == lastX && p().y == lastY) {
                 pressX = needX;
                 pressY = needY;
@@ -62,8 +62,8 @@ public final class Bot {
     }
 
     /**
-     * Går till en punkt. Är vägen rak och fri går figuren rakt. Annars söks en väg runt hindren
-     * på samma höjd. Finns ingen sådan väg, som i en trappa, går figuren rakt ändå.
+     * Walks to a point. If the way is straight and clear the figure walks straight. Otherwise it looks for a
+     * path around obstacles at the same height. If there is none, as on a stair, it walks straight anyway.
      */
     public Bot walkTo(double x, double y) {
         if (!clearLine(p().x, p().y, x, y)) {
@@ -78,17 +78,17 @@ public final class Bot {
             }
         }
         if (!goTo(x, y, 1200)) {
-            throw new AssertionError("kom inte fram till " + x + ", " + y + ", står vid " + p().x + ", " + p().y + ", "
-                + p().z + " i " + p().spaceId);
+            throw new AssertionError("did not reach " + x + ", " + y + ", standing at " + p().x + ", " + p().y + ", "
+                + p().z + " in " + p().spaceId);
         }
         return this;
     }
 
-    /** Går rakt mot en punkt utan att söka väg. Används i trappor, där höjden ändras på vägen. */
+    /** Walks straight towards a point without pathfinding. Used on stairs, where the height changes on the way. */
     public Bot straightTo(double x, double y) {
         if (!goTo(x, y, 1200)) {
-            throw new AssertionError("kom inte rakt fram till " + x + ", " + y + ", står vid " + p().x + ", " + p().y
-                + ", " + p().z + " i " + p().spaceId);
+            throw new AssertionError("did not reach " + x + ", " + y + " in a straight line, standing at " + p().x + ", " + p().y
+                + ", " + p().z + " in " + p().spaceId);
         }
         return this;
     }
@@ -109,7 +109,7 @@ public final class Bot {
         return true;
     }
 
-    /** Kortaste vägen runt hinder på figurens höjd, som en lista hållpunkter. Null om ingen finns. */
+    /** The shortest path around obstacles at the figure's height, as a list of waypoints. Null if there is none. */
     private java.util.List<double[]> route(double gx, double gy) {
         double step = 0.25;
         double ox = Math.min(p().x, gx) - 8, oy = Math.min(p().y, gy) - 8;
@@ -156,7 +156,7 @@ public final class Bot {
         if (!found) return null;
         java.util.LinkedList<double[]> path = new java.util.LinkedList<>();
         for (int c = prev[goal]; c >= 0 && c != start; c = prev[c]) path.addFirst(new double[] { ox + (c % w) * step, oy + (c / w) * step });
-        // behåll bara hörnen
+        // keep only the corners
         java.util.List<double[]> out = new java.util.ArrayList<>();
         double[] from = { p().x, p().y };
         for (int i = 0; i < path.size(); i++) {
@@ -169,7 +169,7 @@ public final class Bot {
         return out;
     }
 
-    /** Vänder figuren åt ett håll genom ett kort tryck. */
+    /** Turns the figure to face a direction with a short press. */
     public Bot face(Dir8 d) {
         List<Button> b = new ArrayList<>();
         if (d.dx > 0) b.add(Button.RIGHT);
@@ -191,10 +191,10 @@ public final class Bot {
         return this;
     }
 
-    /** Vänder sig mot ett mål och hugger tills det är dött. Går efter om det flyttar sig. */
+    /** Turns towards a target and strikes until it is dead. Follows it if it moves. */
     public Bot fight(Body target, int maxTicks) {
         for (int i = 0; i < maxTicks && target.alive && target.actor.health > 0; i++) {
-            if (p().actor.health <= 0) throw new AssertionError("testspelaren dog i strid med " + target.kind);
+            if (p().actor.health <= 0) throw new AssertionError("the test player died fighting " + target.kind);
             double dx = target.x - p().x, dy = target.y - p().y;
             double gapX = Math.abs(dx) - (target.sx + p().sx) / 2, gapY = Math.abs(dy) - (target.sy + p().sy) / 2;
             boolean alignedX = Math.abs(dy) < 0.3 && gapX < 0.6, alignedY = Math.abs(dx) < 0.3 && gapY < 0.6;
@@ -209,20 +209,20 @@ public final class Bot {
                     i++;
                 }
             } else {
-                // ställ sig i linje med målet längs det led där avståndet är minst
+                // line up with the target along the axis where the distance is smallest
                 if (Math.abs(dx) < Math.abs(dy)) h.step(towards(target.x, p().y + Math.signum(dy) * Math.max(0, gapY - 0.3), 0.05));
                 else h.step(towards(p().x + Math.signum(dx) * Math.max(0, gapX - 0.3), target.y, 0.05));
             }
         }
         if (target.alive && target.actor.health > 0) {
-            throw new AssertionError("hann inte besegra " + target.kind + ", hälsa kvar " + target.actor.health);
+            throw new AssertionError("did not defeat " + target.kind + " in time, health left " + target.actor.health);
         }
         return this;
     }
 
-    /** Går fram till en sak, vänder sig mot den och trycker Använd. Sant om saken togs. */
+    /** Walks up to a thing, faces it and presses Use. True if the thing was taken. */
     public boolean pickUp(Body it) {
-        if (!it.present()) throw new AssertionError("saken finns inte i världen: " + it.kind);
+        if (!it.present()) throw new AssertionError("the thing is not in the world: " + it.kind);
         org.entos.fairlight.core.sim.MoveResolver mover = h.sim.mover;
         Dir8[] faces = { Dir8.W, Dir8.E, Dir8.N, Dir8.S };
         for (double reach : new double[] { 0.3, 0.45, 0.55 }) {
@@ -241,7 +241,7 @@ public final class Bot {
                     continue;
                 }
                 face(faces[i]);
-                // andra saker kan ligga närmare: tryck tills den här är tagen eller inget mer händer
+                // other things may lie closer: press until this one is taken or nothing more happens
                 for (int k = 0; k < 4 && it.present(); k++) {
                     int before = h.events.size();
                     tap(Button.USE);
@@ -250,7 +250,7 @@ public final class Bot {
                 if (!it.present()) return true;
             }
         }
-        // sista försök: gå rakt på saken
+        // last attempt: walk straight at the thing
         goTo(it.x, it.y, 300);
         tap(Button.USE);
         return !it.present();
@@ -258,13 +258,13 @@ public final class Bot {
 
     public Bot take(Body it) {
         if (!pickUp(it)) {
-            throw new AssertionError("kunde inte ta " + it.kind + " vid " + it.x + ", " + it.y + ", " + it.z
-                + ", står vid " + p().x + ", " + p().y + ", " + p().z);
+            throw new AssertionError("could not take " + it.kind + " at " + it.x + ", " + it.y + ", " + it.z
+                + ", standing at " + p().x + ", " + p().y + ", " + p().z);
         }
         return this;
     }
 
-    /** Äter eller dricker tills hälsan är minst så hög, så länge det finns något att äta. */
+    /** Eats or drinks until health is at least this high, as long as there is something to eat. */
     public Bot eatUpTo(int health) {
         Button[] slots = { Button.SLOT1, Button.SLOT2, Button.SLOT3, Button.SLOT4, Button.SLOT5 };
         for (int round = 0; round < 6 && p().actor.health < health; round++) {
@@ -282,11 +282,11 @@ public final class Bot {
         return this;
     }
 
-    /** Väljer platsen där en buren sak ligger. */
+    /** Selects the slot holding a carried thing. */
     public Bot select(Body it) {
         Button[] slots = { Button.SLOT1, Button.SLOT2, Button.SLOT3, Button.SLOT4, Button.SLOT5 };
         int[] s = h.world.inventory.slots;
         for (int i = 0; i < s.length; i++) if (s[i] == it.id) return tap(slots[i]);
-        throw new AssertionError("bär inte " + it.kind);
+        throw new AssertionError("not carrying " + it.kind);
     }
 }

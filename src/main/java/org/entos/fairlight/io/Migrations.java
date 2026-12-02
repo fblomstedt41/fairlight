@@ -2,7 +2,7 @@ package org.entos.fairlight.io;
 
 import org.entos.fairlight.core.level.LevelDef;
 
-/** Lyfter äldre kartor till dagens format. Varje ny version lägger ett steg här. */
+/** Brings older levels up to the current format. Each new version adds a step here. */
 final class Migrations {
     private Migrations() { }
 

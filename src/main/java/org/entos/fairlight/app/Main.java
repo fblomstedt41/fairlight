@@ -9,9 +9,9 @@ import java.io.IOException;
 import java.nio.file.Path;
 
 /**
- * Programmets start.
- * Flaggor: --level fil, --replay fil, --demo (visar den medföljande genomspelningen), --mute,
- * --selftest (provkör fönster, tangenter, mus, editor och hela spelet, och skriver en rapport).
+ * The program's entry point.
+ * Flags: --level file, --replay file, --demo (shows the bundled playthrough), --mute,
+ * --selftest (tries out the window, keys, mouse, editor and the whole game, and writes a report).
  */
 public final class Main {
     private static final String USAGE =
@@ -67,7 +67,7 @@ public final class Main {
         System.exit(2);
     }
 
-    /** Huvudkartan ur spelets egna filer, eller provbanan om den saknas. */
+    /** The main level from the game's own files, or the test course if it is missing. */
     static LevelDef baseLevel() {
         if (Main.class.getResource(LevelIO.BASE_LEVEL) != null) return LevelIO.loadResource(LevelIO.BASE_LEVEL);
         return MiniLevel.def();

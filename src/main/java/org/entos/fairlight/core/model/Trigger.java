@@ -1,24 +1,24 @@
 package org.entos.fairlight.core.model;
 
-/** En mekanism: en utlösare som styr en dörr. */
+/** A mechanism: a trigger that works a door. */
 public final class Trigger {
     public enum Type {
-        /** Vikt på en golvyta: dörren är öppen så länge vikten räcker. */
+        /** Weight on an area of floor: the door is open as long as there is enough weight. */
         PLATE,
-        /** Vikt i en korg: dörren öppnas och går i lås för gott. */
+        /** Weight in a basket: the door opens and latches for good. */
         BASKET
     }
 
     public final String name;
     public Type type;
-    /** Ytan som känner av vikt: {minX, minY, maxX, maxY} vid höjden z. */
+    /** The area that senses weight: {minX, minY, maxX, maxY} at height z. */
     public double minX, minY, maxX, maxY, z;
     public double needKg;
-    /** Namnet på dörren som styrs. */
+    /** The name of the door it works. */
     public String door;
-    /** Sant när mekanismen gått i lås för gott. */
+    /** True once the mechanism has latched for good. */
     public boolean latched;
-    /** Senast uppmätt vikt. */
+    /** The weight last measured. */
     public double loadKg;
     public boolean active;
 

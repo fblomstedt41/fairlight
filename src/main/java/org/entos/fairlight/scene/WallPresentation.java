@@ -3,13 +3,13 @@ package org.entos.fairlight.scene;
 import org.entos.fairlight.core.model.Space;
 import org.entos.fairlight.core.model.Wall;
 
-/** Hur en vägg ska visas sedd från ett visst utrymme. */
+/** How a wall is shown when seen from a given space. */
 public enum WallPresentation {
-    /** Bakre vägg: ritas hel. */
+    /** Far wall: drawn whole. */
     FAR,
-    /** Främre vägg: antyds med sockel och dörrkarmar. */
+    /** Near wall: suggested by a plinth and door frames. */
     NEAR,
-    /** Hör inte till utrymmet. */
+    /** Does not belong to the space. */
     NONE;
 
     private static final double EPS = 1e-6;

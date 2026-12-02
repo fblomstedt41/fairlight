@@ -11,7 +11,7 @@ import java.awt.image.BufferedImage;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Editorns bild och muspekning, utan fönster. */
+/** The editor's picture and mouse picking, without a window. */
 class EditorViewTest {
     private static final int W = 1280, H = 720;
 

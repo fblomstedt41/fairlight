@@ -25,7 +25,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-/** Det körande programmet: fönster, spellägen, editor, ljud och spelslinga. */
+/** The running program: window, game modes, editor, sound and game loop. */
 final class Game {
     final GameWindow window;
     final GameFlow flow;
@@ -46,9 +46,9 @@ final class Game {
     private boolean quit;
     private boolean sound;
 
-    // mätvärden, lästa av självtestet
+    // measurements, read by the self-test
     volatile long ticks, frames, paintNanos;
-    /** Tid per bildruta i mikrosekunder, de senaste 4096. */
+    /** Time per frame in microseconds, the latest 4096. */
     final int[] frameMicros = new int[4096];
     volatile long started;
 
@@ -109,7 +109,7 @@ final class Game {
 
     boolean audioDevice() { return sink instanceof JavaSoundSink; }
 
-    /** Startar en inspelning från början av kartan. Säkert att anropa från vilken tråd som helst. */
+    /** Starts a recording from the start of the level. Safe to call from any thread. */
     void playReplay(List<InputFrame> frames, int speed) {
         pendingSpeed = Math.max(1, speed);
         pendingReplay = frames;
@@ -117,7 +117,7 @@ final class Game {
 
     boolean replaying() { return replayAt < replay.size(); }
 
-    /** Kör spelet tills det avslutas. */
+    /** Runs the game until it ends. */
     void run() {
         audio.play("music_title");
         window.show();
@@ -139,7 +139,7 @@ final class Game {
         try {
             tick();
         } catch (RuntimeException e) {
-            problems.report("spelsteget", e);
+            problems.report("the game step", e);
         }
         if (quit) loop.stop();
     }
@@ -149,7 +149,7 @@ final class Game {
         try {
             window.paint(this::paint);
         } catch (RuntimeException e) {
-            problems.report("ritningen", e);
+            problems.report("drawing", e);
         }
         long dt = System.nanoTime() - t0;
         paintNanos += dt;
@@ -175,7 +175,7 @@ final class Game {
                 if (flow.session() != null) replaySpaces.add(flow.session().world.player().spaceId);
                 sounds(before);
             }
-            // Esc avbryter inspelningen och lämnar över styrningen
+            // Esc stops the recording and hands over control
             if (in.has(Button.PAUSE)) replayAt = replay.size();
         } else {
             replayAt = replay.size();
@@ -201,7 +201,7 @@ final class Game {
         Ui.draw(g, GameWindow.WIDTH, GameWindow.HEIGHT, flow, icons);
     }
 
-    /** Spelar stegets ljud och väljer bakgrundsljud efter läge och utrymme. */
+    /** Plays the step's sounds and picks the background sound for the mode and the space. */
     private void sounds(GameFlow.Mode before) {
         GameFlow.Mode mode = flow.mode();
         if (mode == GameFlow.Mode.TITLE || mode == GameFlow.Mode.EDIT || flow.session() == null) {

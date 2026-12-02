@@ -18,7 +18,7 @@ import static org.entos.fairlight.audio.dsp.Dsp.*;
  * Every sound in the game, worked out from what makes that sound in the world: a struck iron plate rings with
  * its own uneven overtones, wood knocks with a few short resonances, flesh thuds low, a roar is a throat shaping a
  * rough tone. Many sounds come in several variants so repeats do not sound alike. All are made at start-up,
- * the same every time. See docs/LJUD.md.
+ * the same every time. See docs/SOUND.md.
  */
 public final class SoundBank {
     /** What a sound is, for checking it against what it stands for. */

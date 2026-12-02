@@ -12,9 +12,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Testspelarens sätt att slåss mot draken: hugg det sänkta huvudet, kliv åt sidan när
- * draken andas in, spring ur vägen när den hukar inför en rusning, och spring tvärs ut ur
- * linjen när den flyger över, bort från platsen där den landar.
+ * How the test player fights the dragon: strike the lowered head, step aside when the
+ * dragon breathes in, run out of the way when it crouches before a charge, and run straight out
+ * of the line when it flies over, away from where it lands.
  */
 public final class DragonTactics {
     private final Harness h;
@@ -31,11 +31,11 @@ public final class DragonTactics {
 
     private Body p() { return h.player(); }
 
-    /** Slåss tills draken är död eller tiden är ute. Sant om draken dog. */
+    /** Fights until the dragon is dead or time runs out. True if the dragon died. */
     public boolean fight(int maxTicks) {
         for (int i = 0; i < maxTicks; i++) {
             if (d.actor.health <= 0) return true;
-            if (p().actor.health <= 0) throw new AssertionError("testspelaren dog mot draken, drakens hälsa " + d.actor.health);
+            if (p().actor.health <= 0) throw new AssertionError("the test player died, dragon health " + d.actor.health);
             tick();
         }
         return d.actor.health <= 0;
@@ -72,7 +72,7 @@ public final class DragonTactics {
             }
             case CROUCH -> {
                 if (entered || !hasTarget) {
-                    // ur drakens bana: tvärs mot den riktning draken vänder sig
+                    // out of the dragon's path: across the direction the dragon turns to
                     double dx = p().x - d.x, dy = p().y - d.y;
                     boolean alongX = Math.abs(dx) >= Math.abs(dy);
                     double off = alongX ? p().y - d.y : p().x - d.x;
@@ -89,7 +89,7 @@ public final class DragonTactics {
             }
             case AIM, TURN -> {
                 hasTarget = false;
-                // håll lagom avstånd framför draken, utom räckhåll för klon
+                // keep a fair distance in front of the dragon, out of reach of the claw
                 double[] at = world(4.6, 0);
                 if (!inside(at[0], at[1], s)) at = world(1.0, (sideOf() >= 0 ? 1 : -1) * 3.2);
                 if (Math.hypot(p().x - at[0], p().y - at[1]) > 0.3) step(at[0], at[1], false);
@@ -195,7 +195,7 @@ public final class DragonTactics {
         h.step(InputFrame.of(b.toArray(new Button[0])));
     }
 
-    /** Går till närmaste fria plats intill huvudet och hugger. */
+    /** Walks to the nearest free spot next to the head and strikes. */
     private void strike() {
         hasTarget = false;
         double reach = 0.5 + 0.25 + 0.15;

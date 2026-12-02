@@ -13,16 +13,16 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Spelets lägen: titel, spel, paus, inventory, läsning, förlust, seger och redigering.
- * Styrs enbart av knappar, så testerna kan gå igenom varje läge utan fönster.
+ * The game's modes: title, play, pause, inventory, reading, defeat, victory and editing.
+ * Driven by buttons alone, so the tests can go through every mode without a window.
  */
 public final class GameFlow {
     public enum Mode { TITLE, PLAY, PAUSE, INVENTORY, READING, GAME_OVER, WON, EDIT }
 
-    /** Det GameFlow behöver av omvärlden: kartan, sparade spel och ljudet. */
+    /** What GameFlow needs from the outside: the level, saved games and the sound. */
     public interface Host {
         LevelDef level();
-        /** Sparade platser som finns, nyast först. */
+        /** The save slots in use, newest first. */
         List<String> saves();
         WorldSnapshot load(String slot);
         void save(String slot, WorldSnapshot snapshot);
@@ -41,8 +41,8 @@ public final class GameFlow {
     private Mode mode = Mode.TITLE;
     private Session session;
     private InputFrame prev = InputFrame.NONE;
-    /** Knapparna i det steg som pågår. Ett spel som startas eller återupptas ärver dem, så att
-     *  knappen som valde i menyn inte också gör något i spelet. */
+    /** The buttons in the current step. A game that is started or resumed inherits them, so that
+     *  the button that chose in the menu does not also do something in the game. */
     private InputFrame current = InputFrame.NONE;
     private final List<MenuItem> menu = new ArrayList<>();
     private String menuTitle = "";
@@ -70,10 +70,10 @@ public final class GameFlow {
     public String reading() { return reading; }
     public String message() { return messageTicks > 0 ? message : ""; }
     public int journalScroll() { return journalScroll; }
-    /** Händelserna från det senaste steget, för ljud och effekter. */
+    /** The events from the latest step, for sound and effects. */
     public List<GameEvent> events() { return events; }
 
-    // ---- menyer -----------------------------------------------------------
+    // ---- menus ------------------------------------------------------------
 
     private void setMenu(String title, List<MenuItem> items) {
         menuTitle = title;
@@ -144,11 +144,11 @@ public final class GameFlow {
         setMenu("Askvinge has fallen", List.of(new MenuItem("Main menu", this::titleMenu)));
     }
 
-    // ---- spel -------------------------------------------------------------
+    // ---- play -------------------------------------------------------------
 
     public void newGame() { start(WorldFactory.build(host.level(), rules)); }
 
-    /** Startar ett spel från en färdig värld. Används av editorns provspelning och av tester. */
+    /** Starts a game from a finished world. Used by the editor's play-test and by tests. */
     public void start(World world) {
         session = new Session(world, rules);
         deathTimer = -1;
@@ -156,7 +156,7 @@ public final class GameFlow {
         session.sim.setPreviousInput(current);
     }
 
-    /** Går till redigeringsläget, till exempel efter en provspelning. */
+    /** Goes to editing mode, for example after a play-test. */
     public void edit() {
         mode = Mode.EDIT;
         session = null;
@@ -192,7 +192,7 @@ public final class GameFlow {
         messageTicks = 150;
     }
 
-    /** Ett steg om 1/60 sekund. */
+    /** One step of 1/60 second. */
     public void step(InputFrame in) {
         current = in;
         events.clear();
@@ -228,8 +228,8 @@ public final class GameFlow {
     }
 
     /**
-     * Ett steg ur en inspelning. Spelet går vidare utan att stanna för rullar och utan att spara,
-     * men seger och förlust visas som vanligt.
+     * One step from a recording. The game goes on without stopping for scrolls and without saving,
+     * but victory and defeat are shown as usual.
      */
     public void replayStep(InputFrame in) {
         events.clear();

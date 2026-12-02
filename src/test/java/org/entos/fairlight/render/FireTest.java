@@ -59,15 +59,15 @@ class FireTest {
             s.step(org.entos.fairlight.core.sim.InputFrame.NONE);
             if (d.brain.state != org.entos.fairlight.core.model.Brain.State.STRAFE) continue;
             org.entos.fairlight.scene.Scene sc = s.scene();
-            assertNotNull(sc.airFire, "elden från luften ska synas under hela överflygningen");
+            assertNotNull(sc.airFire, "the fire from the air should show throughout the pass");
             Body head = w.bodies.get(d.brain.headId);
             double[] g = org.entos.fairlight.core.sim.DragonReach.strafeGround(head, org.entos.fairlight.core.sim.DragonReach.flightDirection(d.brain));
             assertEquals(g[0], sc.airFire.gx(), 1e-9);
             assertEquals(g[1], sc.airFire.gy(), 1e-9);
-            assertEquals(d.brain.groundZ, sc.airFire.floorZ(), 1e-9, "elden når marken, inte drakens höjd");
-            assertTrue(sc.airFire.mz() > d.brain.groundZ + 2, "och kommer ur munnen uppe i luften");
+            assertEquals(d.brain.groundZ, sc.airFire.floorZ(), 1e-9, "the fire reaches the ground, not the dragon's height");
+            assertTrue(sc.airFire.mz() > d.brain.groundZ + 2, "and comes out of the mouth up in the air");
             seen++;
         }
-        assertTrue(seen > 30, "överflygningen ska ha setts: " + seen);
+        assertTrue(seen > 30, "the pass should have been seen: " + seen);
     }
 }

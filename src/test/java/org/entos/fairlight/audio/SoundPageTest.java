@@ -17,8 +17,8 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Skriver lyssningssidan target/sounds/index.html: varje ljud med vad det föreställer, dess kategori, mätvärden, en
- * spelare för varje variant och det gamla ljudet bredvid. Ljuden skrivs som WAV-filer bredvid sidan.
+ * Writes the listening page target/sounds/index.html: every sound with what it depicts, its kind, measurements, a
+ * player for each variant and the old sound beside it. The sounds are written as WAV files next to the page.
  */
 class SoundPageTest {
     /** Where a sound that was split up or is new came from among the old sounds. */
@@ -33,21 +33,21 @@ class SoundPageTest {
         Map.entry("amb_yard_night", "amb_yard"));
 
     private static final Map<String, String> KIND = Map.ofEntries(
-        Map.entry("STEP", "Steg"), Map.entry("RING", "Stål mot stål"), Map.entry("IRON", "Tungt järn"), Map.entry("WOOD", "Trä"),
-        Map.entry("STONE", "Sten"), Map.entry("FLESH", "Kött och päls"), Map.entry("SCALE", "Fjäll"), Map.entry("GLASS", "Glas"),
-        Map.entry("SOFT", "Mjukt"), Map.entry("PAPER", "Papper"), Map.entry("SCRAPE", "Skrap"), Map.entry("WHOOSH", "Svep"),
-        Map.entry("VOICE", "Röst"), Map.entry("ROAR", "Vrål"), Map.entry("FIRE", "Eld"), Map.entry("MECHANISM", "Mekanik"),
-        Map.entry("WATER", "Vatten"), Map.entry("HEAVY", "Tungt"), Map.entry("MUSIC", "Musik"), Map.entry("AMBIENCE", "Bakgrund"));
+        Map.entry("STEP", "Steps"), Map.entry("RING", "Steel on steel"), Map.entry("IRON", "Heavy iron"), Map.entry("WOOD", "Wood"),
+        Map.entry("STONE", "Stone"), Map.entry("FLESH", "Flesh and fur"), Map.entry("SCALE", "Scales"), Map.entry("GLASS", "Glass"),
+        Map.entry("SOFT", "Soft"), Map.entry("PAPER", "Paper"), Map.entry("SCRAPE", "Scrape"), Map.entry("WHOOSH", "Whoosh"),
+        Map.entry("VOICE", "Voice"), Map.entry("ROAR", "Roar"), Map.entry("FIRE", "Fire"), Map.entry("MECHANISM", "Mechanism"),
+        Map.entry("WATER", "Water"), Map.entry("HEAVY", "Heavy"), Map.entry("MUSIC", "Music"), Map.entry("AMBIENCE", "Ambience"));
 
     private static String group(String name) {
-        if (name.startsWith("step_") || name.startsWith("land_")) return "Steg och landningar";
-        if (name.equals("jump") || name.equals("climb") || name.startsWith("scrape_")) return "Rörelse";
-        if (name.startsWith("pickup") || name.startsWith("drop_") || List.of("eat", "drink", "well", "scroll", "refuse").contains(name)) return "Saker";
-        if (name.startsWith("door_") || name.startsWith("chain_") || List.of("hatch_open", "unlock", "bolt", "plate").contains(name)) return "Dörrar och mekanik";
-        if (name.startsWith("dragon_")) return "Draken";
-        if (name.startsWith("music_")) return "Musik";
-        if (name.startsWith("amb_")) return "Bakgrund";
-        return "Strid";
+        if (name.startsWith("step_") || name.startsWith("land_")) return "Steps and landings";
+        if (name.equals("jump") || name.equals("climb") || name.startsWith("scrape_")) return "Movement";
+        if (name.startsWith("pickup") || name.startsWith("drop_") || List.of("eat", "drink", "well", "scroll", "refuse").contains(name)) return "Things";
+        if (name.startsWith("door_") || name.startsWith("chain_") || List.of("hatch_open", "unlock", "bolt", "plate").contains(name)) return "Doors and mechanisms";
+        if (name.startsWith("dragon_")) return "The dragon";
+        if (name.startsWith("music_")) return "Music";
+        if (name.startsWith("amb_")) return "Ambience";
+        return "Combat";
     }
 
     @Test
@@ -58,7 +58,7 @@ class SoundPageTest {
         Files.createDirectories(dir.resolve("new"));
         Files.createDirectories(dir.resolve("old"));
         Map<String, List<String>> groups = new LinkedHashMap<>();
-        for (String g : List.of("Steg och landningar", "Rörelse", "Saker", "Dörrar och mekanik", "Strid", "Draken", "Musik", "Bakgrund")) {
+        for (String g : List.of("Steps and landings", "Movement", "Things", "Doors and mechanisms", "Combat", "The dragon", "Music", "Ambience")) {
             groups.put(g, new ArrayList<>());
         }
         StringBuilder rows = new StringBuilder();
@@ -78,26 +78,26 @@ class SoundPageTest {
             String oldCell;
             if (o != null) {
                 Files.write(dir.resolve("old/" + was + ".wav"), wav(o, OldSynth.RATE));
-                oldCell = "<audio controls preload=\"none\" src=\"old/" + was + ".wav\"></audio>" + (was.equals(name) ? "" : "<div class=note>förr: " + was + "</div>");
+                oldCell = "<audio controls preload=\"none\" src=\"old/" + was + ".wav\"></audio>" + (was.equals(name) ? "" : "<div class=note>before: " + was + "</div>");
             } else {
-                oldCell = "<span class=note>fanns inte</span>";
+                oldCell = "<span class=note>did not exist</span>";
             }
             SoundAnalysis a = SoundAnalysis.of(vs[0], SoundBank.rate());
             SoundAnalysis b = o == null ? null : SoundAnalysis.of(o, OldSynth.RATE);
             byGroup.get(group(name)).append("<tr><td><code>").append(name).append("</code><div class=what>").append(esc(info.what()))
                 .append("</div></td><td>").append(KIND.get(info.kind().name())).append("</td><td class=num>")
-                .append(String.format("%.0f ms<br>%.0f Hz%s<br>klingar %.0f ms", a.ms(), a.centroidHz(),
-                    b == null ? "" : String.format(" <span class=note>(förr %.0f)</span>", b.centroidHz()), a.decayMs()))
+                .append(String.format("%.0f ms<br>%.0f Hz%s<br>rings %.0f ms", a.ms(), a.centroidHz(),
+                    b == null ? "" : String.format(" <span class=note>(before %.0f)</span>", b.centroidHz()), a.decayMs()))
                 .append("</td><td class=play>").append(players).append("</td><td class=play>").append(oldCell).append("</td></tr>\n");
         }
         for (var e : byGroup.entrySet()) {
-            rows.append("<h2>").append(e.getKey()).append("</h2>\n<table><thead><tr><th>Ljud</th><th>Kategori</th><th>Mätt</th><th>Nu</th><th>Förr</th></tr></thead><tbody>\n")
+            rows.append("<h2>").append(e.getKey()).append("</h2>\n<table><thead><tr><th>Sound</th><th>Kind</th><th>Measured</th><th>Now</th><th>Before</th></tr></thead><tbody>\n")
                 .append(e.getValue()).append("</tbody></table>\n");
         }
         String html = """
             <!doctype html>
-            <html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-            <title>Askvinges ljud</title>
+            <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Askvinge sounds</title>
             <style>
             :root { --bg: #f6f4ef; --fg: #1f1c18; --muted: #6b645a; --line: #ddd6c8; --head: #ebe6db; }
             @media (prefers-color-scheme: dark) { :root { --bg: #17150f; --fg: #ece6da; --muted: #a39b8c; --line: #3a352c; --head: #221f18; } }
@@ -116,10 +116,10 @@ class SoundPageTest {
             @media (max-width: 760px) { table, thead, tbody, tr, td, th { display: block; } thead { display: none; }
                 tr { border-top: 1px solid var(--line); padding: 8px 0; } td { border: 0; padding: 4px 0; } audio { width: 100%; } }
             </style></head><body>
-            <h1>Askvinges ljud</h1>
-            <p class="lead">Varje ljud i spelet, med vad det föreställer, dess kategori och mätvärden: längd, ljushet (spektral tyngdpunkt)
-            och hur länge det klingar. Under <b>Nu</b> finns varje variant, och under <b>Förr</b> ljudet som spelades före omgörningen.
-            Analysen av varje ljud står i docs/LJUD.md.</p>
+            <h1>Askvinge sounds</h1>
+            <p class="lead">Every sound in the game, with what it depicts, its kind and its measurements: length, brightness (spectral
+            centroid) and how long it rings. Under <b>Now</b> is each variant, and under <b>Before</b> the sound that played before the
+            rework. The analysis of every sound is in docs/SOUND.md.</p>
             """ + rows + "</body></html>\n";
         Files.writeString(dir.resolve("index.html"), html, StandardCharsets.UTF_8);
         assertTrue(Files.size(dir.resolve("index.html")) > 10_000);

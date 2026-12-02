@@ -3,8 +3,8 @@ package org.entos.fairlight.core.level;
 import org.entos.fairlight.core.model.SpaceKind;
 
 /**
- * En liten bana som prövar hela kedjan: svärd, rulle, tunna på tryckplatta, vakt, nyckel,
- * låst dörr och ett mål. Används av tester och som reserv om huvudkartan saknas.
+ * A small level that tries the whole chain: sword, scroll, barrel on a pressure plate, guard, key,
+ * locked door and a goal. Used by tests and as a fallback if the main level is missing.
  */
 public final class MiniLevel {
     private MiniLevel() { }

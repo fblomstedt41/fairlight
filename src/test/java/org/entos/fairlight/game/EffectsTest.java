@@ -16,7 +16,7 @@ import java.awt.image.BufferedImage;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Gnistor, damm och aska följer händelserna, försvinner av sig själva och påverkar inte spelet. */
+/** Sparks, dust and ash follow the events, vanish by themselves and do not affect the game. */
 class EffectsTest {
     private static long effects(Session s, String kind) {
         return s.scene().items.stream().filter(i -> i.kind() == DrawItem.Kind.EFFECT && kind.equals(i.sprite())).count();
@@ -37,19 +37,19 @@ class EffectsTest {
             s.step(i % 20 == 0 ? InputFrame.of(Button.ATTACK) : InputFrame.NONE);
             puff |= effects(s, "puff:ash") > 0;
         }
-        assertFalse(hound.alive, "hunden ska ha fallit");
-        assertTrue(puff, "ett hugg i askhunden ska slå ut aska");
+        assertFalse(hound.alive, "the hound should have fallen");
+        assertTrue(puff, "a blow into the ash hound should throw out ash");
         ash = effects(s, "ash") > 0;
-        assertTrue(ash, "en fallen fiende ska lämna aska");
+        assertTrue(ash, "a fallen enemy should leave ash");
         for (int i = 0; i < 60; i++) s.step(InputFrame.NONE);
-        assertEquals(0, s.effects().size(), "effekterna ska försvinna av sig själva");
+        assertEquals(0, s.effects().size(), "the effects should vanish by themselves");
 
         p.x = 7;
         p.y = 8;
         p.z = 1.2;
         p.airPeakZ = 1.2;
         for (int i = 0; i < 40; i++) s.step(InputFrame.of(Button.DOWN));
-        assertTrue(s.effects().stream().anyMatch(fx -> fx.kind().startsWith("ring:")), "ett fall ska slå ut damm i en ring");
+        assertTrue(s.effects().stream().anyMatch(fx -> fx.kind().startsWith("ring:")), "a fall should throw out dust in a ring");
     }
 
     @Test
@@ -70,9 +70,9 @@ class EffectsTest {
             s.step(InputFrame.NONE);
             most = Math.max(most, Math.abs(s.director.camera.ox));
         }
-        assertTrue(most > 1, "bilden ska skaka när draken slår i stenen: " + most);
+        assertTrue(most > 1, "the view should shake when the dragon hits the stone: " + most);
         for (int i = 0; i < 60; i++) s.step(InputFrame.NONE);
-        assertEquals(0, s.director.camera.ox, 1e-9, "skakningen ska klinga av");
+        assertEquals(0, s.director.camera.ox, 1e-9, "the shaking should die away");
     }
 
     @Test

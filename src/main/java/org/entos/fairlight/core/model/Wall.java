@@ -6,16 +6,16 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * En vägg på kanten mellan två utrymmen. Den ägs av världen, inte av ett rum.
- * alongX betyder att väggen löper längs X vid ett fast Y (en nord- eller sydkant).
+ * A wall on the edge between two spaces. It belongs to the world, not to a room.
+ * alongX means the wall runs along X at a fixed Y (a north or south edge).
  */
 public final class Wall {
-    /** Väggens tjocklek. Halva ligger på var sida om kanten. */
+    /** The wall's thickness. Half lies on each side of the edge. */
     public static final double T = 0.25;
 
     public final String id;
     public boolean alongX;
-    /** Kantens fasta koordinat: Y om alongX, annars X. */
+    /** The edge's fixed coordinate: Y if alongX, otherwise X. */
     public double at;
     public double from, to;
     public double baseZ, height;
@@ -36,7 +36,7 @@ public final class Wall {
 
     public double topZ() { return baseZ + height; }
 
-    /** Lådan för sträckan a..b längs väggen mellan höjderna z0 och z1. */
+    /** The box for the stretch a..b along the wall, between the heights z0 and z1. */
     public Bounds3D box(double a, double b, double z0, double z1) {
         return alongX
             ? new Bounds3D(a, at - T / 2, z0, b, at + T / 2, z1)

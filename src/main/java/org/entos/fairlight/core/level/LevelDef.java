@@ -4,8 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * En karta som ren beskrivning. Det är den här som sparas i kartfilen och som editorn ändrar.
- * WorldFactory bygger en spelbar värld av den.
+ * A level as a plain description. This is what is saved in the level file and what the editor changes.
+ * WorldFactory builds a playable world from it.
  */
 public final class LevelDef {
     public static final int VERSION = 2;
@@ -14,7 +14,7 @@ public final class LevelDef {
     public int version = VERSION;
     public String name = "";
     public String title = "";
-    /** Namnet på varelsen vars död ger seger. */
+    /** The name of the creature whose death wins the game. */
     public String winBody;
     /** The clock (since version 2). */
     public DayDef day = new DayDef();
@@ -45,7 +45,7 @@ public final class LevelDef {
         public String ambience;
         public double minX, minY, maxX, maxY, floorZ, height;
         public String floor;
-        /** Hål i golvet för trappor: {minX, minY, maxX, maxY}. */
+        /** Holes in the floor for stairs: {minX, minY, maxX, maxY}. */
         public List<double[]> holes = new ArrayList<>();
     }
 
@@ -58,10 +58,10 @@ public final class LevelDef {
     }
 
     public static final class OpeningDef {
-        /** DOORWAY, DOOR, WINDOW eller OPEN_SIDE. */
+        /** DOORWAY, DOOR, WINDOW or OPEN_SIDE. */
         public String kind;
         public double from, to;
-        /** Höjd över väggens fot. */
+        /** Height above the foot of the wall. */
         public double z0, z1;
         public boolean barred;
         public boolean seeThrough = true;
@@ -71,7 +71,7 @@ public final class LevelDef {
     public static final class DoorDef {
         public String name;
         public boolean locked, mechanical, grille;
-        /** +1 eller -1 för den sida regeln sitter på, 0 om ingen regel. */
+        /** +1 or -1 for the side the bolt is on, 0 if there is no bolt. */
         public int boltSide;
     }
 
@@ -86,17 +86,17 @@ public final class LevelDef {
         public double x, y, z;
         public boolean turned;
         public String label, text, opens;
-        /** Namnet på fienden som bär saken. */
+        /** The name of the enemy that carries the thing. */
         public String carriedBy;
         public double[] patrol;
         public int faceX, faceY;
-        /** Egna mått. Noll betyder katalogens mått. */
+        /** Own size. Zero means the catalogue's size. */
         public double sx, sy, sz;
     }
 
     public static final class TriggerDef {
         public String name;
-        /** PLATE eller BASKET. */
+        /** PLATE or BASKET. */
         public String type;
         public double x, y, z, needKg;
         public String door;

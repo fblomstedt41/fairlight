@@ -12,7 +12,7 @@ import org.entos.fairlight.core.sim.Simulation;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Kör simuleringen utan fönster, steg för steg, och kontrollerar det som alltid ska gälla. */
+/** Runs the simulation without a window, step by step, and checks what must always hold. */
 public final class Harness {
     public final World world;
     public final Simulation sim;
@@ -25,7 +25,7 @@ public final class Harness {
         this.world = world;
         this.sim = new Simulation(world, rules);
         List<String> bad = Invariants.check(world, rules);
-        if (!bad.isEmpty()) throw new AssertionError("Startläget är ogiltigt: " + bad);
+        if (!bad.isEmpty()) throw new AssertionError("The start state is invalid: " + bad);
     }
 
     public Body player() { return world.player(); }
@@ -35,7 +35,7 @@ public final class Harness {
         events.addAll(sim.step(in).events());
         List<String> bad = Invariants.check(world, sim.rules);
         if (!bad.isEmpty()) {
-            throw new AssertionError("Steg " + world.tick + ": " + String.join("; ", bad));
+            throw new AssertionError("Step " + world.tick + ": " + String.join("; ", bad));
         }
     }
 
@@ -47,7 +47,7 @@ public final class Harness {
 
     public Harness idle(int ticks) { return hold(ticks); }
 
-    /** Trycker ned knapparna ett steg och släpper dem ett steg. */
+    /** Presses the buttons for one step and releases them for one step. */
     public Harness tap(Button... buttons) {
         step(InputFrame.of(buttons));
         step(InputFrame.NONE);

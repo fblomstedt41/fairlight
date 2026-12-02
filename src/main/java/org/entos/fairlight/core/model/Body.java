@@ -3,34 +3,34 @@ package org.entos.fairlight.core.model;
 import org.entos.fairlight.core.geom.Bounds3D;
 import org.entos.fairlight.core.geom.Dir8;
 
-/** En rörlig eller flyttbar låda i världen: figur, möbel eller föremål. */
+/** A moving or movable box in the world: a figure, a piece of furniture or an item. */
 public final class Body {
     public final int id;
-    /** Arketyp, till exempel "player", "barrel", "key". Styr bild och ljud. */
+    /** Archetype, for example "player", "barrel", "key". Decides picture and sound. */
     public String kind;
-    /** Unikt namn i kartan, eller null. Används av mekanismer, manus och sparning. */
+    /** Unique name in the level, or null. Used by mechanisms, scripts and saving. */
     public String name;
 
-    /** Mittpunkt i golvplanet och botten i höjdled. */
+    /** Centre in the floor plane and bottom in height. */
     public double x, y, z;
     public double sx, sy, sz;
     public double vx, vy, vz;
     public double massKg;
     public Layer layer = Layer.SOLID;
-    /** Orubblig: flyttas aldrig av fysiken. */
+    /** Fixed: never moved by the physics. */
     public boolean fixed;
     public boolean grounded;
-    /** Id för lådan som denna står på, eller -1. */
+    /** Id of the body this one stands on, or -1. */
     public int supportId = -1;
-    /** Högsta höjd sedan lådan senast stod på något. Ger fallhöjden vid landning. */
+    /** Highest point since the body last stood on something. Gives the height of the fall on landing. */
     public double airPeakZ;
     public String spaceId;
-    /** Underlaget lådan senast stod på: golvmaterial eller arketyp. */
+    /** What the body last stood on: a floor material or an archetype. */
     public String surface = "";
     public Dir8 facing = Dir8.S;
-    /** Bärs av denna figur och finns då inte i världen. -1 om den inte bärs. */
+    /** Carried by this figure, and then not in the world. -1 if it is not carried. */
     public int heldBy = -1;
-    /** Falskt när lådan är borttagen ur spelet (död fiende, förbrukad sak). */
+    /** False when the body has been taken out of the game (a dead enemy, a used-up thing). */
     public boolean alive = true;
 
     public Actor actor;
@@ -53,10 +53,10 @@ public final class Body {
 
     public Bounds3D bounds() { return Bounds3D.ofCentre(x, y, z, sx, sy, sz); }
 
-    /** Sant om lådan finns i världen och kan stå i vägen eller ritas. */
+    /** True if the body is in the world and can block or be drawn. */
     public boolean present() { return alive && heldBy < 0; }
 
-    /** Sant om lådan tar plats: finns, och är inte en öppen dörr. */
+    /** True if the body takes up room: it is present and is not an open door. */
     public boolean solidNow() { return present() && (door == null || !door.open); }
 
     public double top() { return z + sz; }

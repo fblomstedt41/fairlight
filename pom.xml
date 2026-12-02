@@ -11,14 +11,14 @@
     <packaging>jar</packaging>
 
     <name>Askvinge</name>
-    <description>Isometriskt äventyrsspel</description>
+    <description>An isometric adventure game</description>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.release>17</maven.compiler.release>
         <junit.version>5.10.0</junit.version>
         <main.class>org.entos.fairlight.app.Main</main.class>
-        <!-- Snabba tester som standard. Profilen "full" kör även de märkta slow och perf. -->
+        <!-- Fast tests by default. The "full" profile also runs the ones tagged slow and perf. -->
         <excluded.groups>slow,perf</excluded.groups>
     </properties>
 
@@ -70,7 +70,7 @@
                 </configuration>
             </plugin>
 
-            <!-- Ett enda körbart paket: target/askvinge.jar -->
+            <!-- A single runnable jar: target/askvinge.jar -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-shade-plugin</artifactId>

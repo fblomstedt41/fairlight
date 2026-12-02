@@ -3,12 +3,12 @@ package org.entos.fairlight.core.model;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Det spelaren bär: fem platser, och en dagbok över lästa rullar. */
+/** What the player carries: five slots, and a journal of scrolls read. */
 public final class Inventory {
-    /** Id för buren sak per plats, eller -1. */
+    /** Id of the thing carried in each slot, or -1. */
     public final int[] slots;
     public int selected;
-    /** Texter från lästa rullar, i den ordning de hittades. */
+    /** Texts from scrolls read, in the order they were found. */
     public final List<String> journal = new ArrayList<>();
     public boolean hasSword;
 

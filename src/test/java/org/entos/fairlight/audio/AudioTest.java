@@ -18,7 +18,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Varje händelse har ett ljud eller ett uttalat inget, och varje ljud håller måttet. */
+/** Every event has a sound or an explicit none, and every sound meets the bar. */
 class AudioTest {
     private static final SoundBank BANK = new SoundBank();
 
@@ -49,7 +49,7 @@ class AudioTest {
         for (Class<?> type : GameEvent.class.getPermittedSubclasses()) {
             String cue = AudioDirector.cueFor(blank(type), 0);
             assertNotNull(cue, type.getSimpleName());
-            if (!cue.isEmpty() && !cue.equals("dragon_")) assertNotNull(BANK.get(cue), "ljudet " + cue + " saknas för " + type.getSimpleName());
+            if (!cue.isEmpty() && !cue.equals("dragon_")) assertNotNull(BANK.get(cue), "no sound " + cue + " for " + type.getSimpleName());
         }
     }
 
@@ -73,31 +73,31 @@ class AudioTest {
         for (String m : List.of("wood", "stone", "metal")) events.add(new GameEvent.Struck(0, 4, m));
         for (GameEvent e : events) {
             String cue = AudioDirector.cueFor(e, 0);
-            assertFalse(cue.isEmpty(), "tyst: " + e);
-            assertNotNull(BANK.get(cue), "ljudet " + cue + " saknas för " + e);
+            assertFalse(cue.isEmpty(), "silent: " + e);
+            assertNotNull(BANK.get(cue), "no sound " + cue + " for " + e);
         }
         assertEquals("", AudioDirector.cueFor(new GameEvent.Dragon("rest"), 0));
-        assertEquals("", AudioDirector.cueFor(new GameEvent.Footstep(7, "grass"), 0, null), "utan världen vet vi inte vems stegen är");
-        assertEquals("", AudioDirector.cueFor(new GameEvent.Hurt(0, 2, "guard"), 0), "träffen ger redan ljud");
+        assertEquals("", AudioDirector.cueFor(new GameEvent.Footstep(7, "grass"), 0, null), "without the world the steps have no owner");
+        assertEquals("", AudioDirector.cueFor(new GameEvent.Hurt(0, 2, "guard"), 0), "the hit already makes a sound");
         for (SpaceKind k : SpaceKind.values()) {
             for (boolean night : new boolean[] { false, true }) {
                 assertNotNull(BANK.get(AudioDirector.ambienceFor(k, "grass", night)), k.name());
                 assertNotNull(BANK.get(AudioDirector.ambienceFor(k, "burnt", night)), k.name());
             }
         }
-        assertNotEquals(AudioDirector.ambienceFor(SpaceKind.FOREST, "grass", false), AudioDirector.ambienceFor(SpaceKind.FOREST, "grass", true), "skogen låter annorlunda på natten");
+        assertNotEquals(AudioDirector.ambienceFor(SpaceKind.FOREST, "grass", false), AudioDirector.ambienceFor(SpaceKind.FOREST, "grass", true), "the forest sounds different at night");
     }
 
     @Test
     void everySoundIsAudibleCleanAndTheSameEveryTime() {
         SoundBank again = new SoundBank();
-        assertTrue(BANK.all().size() >= 50, "för få ljud: " + BANK.all().size());
+        assertTrue(BANK.all().size() >= 50, "too few sounds: " + BANK.all().size());
         for (Map.Entry<String, short[]> e : BANK.all().entrySet()) {
             String name = e.getKey();
             short[] d = e.getValue();
-            assertArrayEquals(d, again.get(name), name + " ska bli likadant varje gång");
+            assertArrayEquals(d, again.get(name), name + " should come out the same every time");
             double ms = d.length * 1000.0 / SoundBank.rate();
-            assertTrue(ms >= 20 && ms <= 9000, name + " har orimlig längd: " + ms);
+            assertTrue(ms >= 20 && ms <= 9000, name + " has an unreasonable length: " + ms);
             double sum = 0, sq = 0;
             int peak = 0;
             for (short v : d) {
@@ -106,11 +106,11 @@ class AudioTest {
                 peak = Math.max(peak, Math.abs(v));
             }
             double rms = Math.sqrt(sq / d.length) / 32767, mean = Math.abs(sum / d.length) / 32767;
-            assertTrue(rms > 0.004, name + " är för tyst: " + rms);
-            assertTrue(peak <= 0.98 * 32767 + 1, name + " klipper: " + peak);
-            assertTrue(mean < 0.03, name + " ligger snett: " + mean);
+            assertTrue(rms > 0.004, name + " is too quiet: " + rms);
+            assertTrue(peak <= 0.98 * 32767 + 1, name + " clips: " + peak);
+            assertTrue(mean < 0.03, name + " has a DC offset: " + mean);
             if (!name.startsWith("amb_")) {
-                assertTrue(Math.abs(d[0]) < 2500 && Math.abs(d[d.length - 1]) < 2500, name + " börjar eller slutar med ett knäpp");
+                assertTrue(Math.abs(d[0]) < 2500 && Math.abs(d[d.length - 1]) < 2500, name + " starts or ends with a click");
             }
         }
     }
@@ -120,13 +120,13 @@ class AudioTest {
         RecordingSink sink = new RecordingSink();
         AudioDirector dir = new AudioDirector(sink);
         for (long t = 0; t < 60; t++) dir.handle(List.of(new GameEvent.Footstep(0, "grass")), 0, t);
-        assertEquals(8, sink.played.size(), "högst ett steg var åttonde bildruta");
+        assertEquals(8, sink.played.size(), "at most one step every eighth frame");
         dir.handle(List.of(new GameEvent.Jumped(0), new GameEvent.Jumped(0)), 0, 100);
         assertEquals(9, sink.played.size());
         dir.ambience("amb_room");
         dir.ambience("amb_room");
         dir.ambience(null);
-        assertEquals(Arrays.asList("amb_room", null), sink.loops, "bakgrunden byts bara när den ändras");
+        assertEquals(Arrays.asList("amb_room", null), sink.loops, "the ambience is switched only when it changes");
     }
 
     private static Harness swingAt(String kind) {
@@ -148,11 +148,11 @@ class AudioTest {
             { null, "stone", "strike_stone" } }) {
             Harness h = swingAt(c[0]);
             List<GameEvent.Struck> s = h.all(GameEvent.Struck.class);
-            assertEquals(1, s.size(), "ett hugg mot " + (c[0] == null ? "väggen" : c[0]) + " hörs en gång");
+            assertEquals(1, s.size(), "a blow against " + (c[0] == null ? "the wall" : c[0]) + " is heard once");
             assertEquals(c[1], s.get(0).material(), String.valueOf(c[0]));
             assertEquals(c[2], AudioDirector.cueFor(s.get(0), h.world.playerId, h.world));
         }
-        assertEquals(0, swingAt("crate").count(GameEvent.Hit.class), "trät tar ingen skada");
+        assertEquals(0, swingAt("crate").count(GameEvent.Hit.class), "the wood takes no damage");
     }
 
     @Test
@@ -171,11 +171,11 @@ class AudioTest {
         dir.handle(List.of(new GameEvent.Footstep(left.id, "flagstone")), w);
         w.tick += 20;
         dir.handle(List.of(new GameEvent.Footstep(w.playerId, "plank")), w);
-        assertEquals(List.of("step_armour", "step_armour", "step_armour", "step_wood"), sink.played, "vakter hörs i rustning, Tyra efter golvet");
+        assertEquals(List.of("step_armour", "step_armour", "step_armour", "step_wood"), sink.played, "guards sound in armour, Tyra by the floor");
         Sound a = sink.sounds.get(0), bFar = sink.sounds.get(1), c = sink.sounds.get(2), own = sink.sounds.get(3);
-        assertTrue(bFar.volume() < a.volume() * 0.5, "långt bort hörs svagare");
-        assertTrue(a.pan() > 0.05 && c.pan() < -0.05, "till höger i bilden hörs till höger, till vänster till vänster");
-        assertEquals(0, own.pan(), 1e-9, "Tyras egna steg hörs i mitten");
-        assertTrue(Math.abs(own.rate() - 1) <= 0.04 && own.rate() != 1, "stegen varieras lite i höjd");
+        assertTrue(bFar.volume() < a.volume() * 0.5, "far away sounds fainter");
+        assertTrue(a.pan() > 0.05 && c.pan() < -0.05, "right of the screen sounds right, left sounds left");
+        assertEquals(0, own.pan(), 1e-9, "Tyra's own steps sound in the centre");
+        assertTrue(Math.abs(own.rate() - 1) <= 0.04 && own.rate() != 1, "the steps vary a little in pitch");
     }
 }

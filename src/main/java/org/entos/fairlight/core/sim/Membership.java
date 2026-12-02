@@ -9,8 +9,8 @@ import org.entos.fairlight.core.model.World;
 import java.util.List;
 
 /**
- * Avgör vilket utrymme en låda tillhör. Lådan stannar i sitt utrymme tills mittpunkten
- * är en marginal utanför, så att tillhörigheten inte växlar fram och tillbaka på en tröskel.
+ * Decides which space a body belongs to. The body stays in its space until its centre
+ * is a margin outside, so membership does not flip back and forth on a threshold.
  */
 public final class Membership {
     private Membership() { }

@@ -17,7 +17,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Editorns sidopanel: varje knapp, lista och fält prövas genom att klicka och skriva i den. */
+/** The editor's side panel: every button, list and field is tried by clicking and typing in it. */
 class EditorPanelTest {
     private int played, saved, changed;
 
@@ -42,12 +42,12 @@ class EditorPanelTest {
 
     private static AbstractButton button(Container c, String text) {
         return all(c, AbstractButton.class).stream().filter(b -> text.equals(b.getText())).findFirst()
-            .orElseThrow(() -> new AssertionError("ingen knapp heter " + text));
+            .orElseThrow(() -> new AssertionError("no button is called " + text));
     }
 
     private static JTextField field(Container c, String text) {
         return all(c, JTextField.class).stream().filter(f -> text.equals(f.getText())).findFirst()
-            .orElseThrow(() -> new AssertionError("inget fält innehåller " + text));
+            .orElseThrow(() -> new AssertionError("no field contains " + text));
     }
 
     @SuppressWarnings("unchecked")
@@ -55,7 +55,7 @@ class EditorPanelTest {
         for (JComboBox<?> b : all(c, JComboBox.class)) {
             for (int i = 0; i < b.getItemCount(); i++) if (item.equals(b.getItemAt(i))) return (JComboBox<String>) b;
         }
-        throw new AssertionError("ingen lista innehåller " + item);
+        throw new AssertionError("no list contains " + item);
     }
 
     private static void select(EditorState ed, EditorPanel p, Object what) {
@@ -94,7 +94,7 @@ class EditorPanelTest {
         button(p, "Save").doClick();
         assertEquals(1, played);
         assertEquals(1, saved);
-        assertTrue(changed > 5, "panelen ska meddela varje ändring");
+        assertTrue(changed > 5, "the panel should report every change");
     }
 
     @Test
@@ -104,9 +104,9 @@ class EditorPanelTest {
 
         ThingDef scroll = ed.def.thing("s1");
         select(ed, p, scroll);
-        field(p, scroll.text).setText("Ny text på rullen.");
+        field(p, scroll.text).setText("New text on the scroll.");
         button(p, "Apply").doClick();
-        assertEquals("Ny text på rullen.", scroll.text);
+        assertEquals("New text on the scroll.", scroll.text);
 
         ThingDef guard = ed.def.thing("guard1");
         select(ed, p, guard);
@@ -121,8 +121,8 @@ class EditorPanelTest {
         field(p, "gate").setText("port");
         button(p, "Apply").doClick();
         assertEquals("port", gate.door.name);
-        assertEquals("port", ed.def.triggers.get(0).door, "mekanismen följer med när dörren byter namn");
-        assertTrue(ed.report.ok(), "kartan ska vara hel efter namnbytet: " + ed.report.errors());
+        assertEquals("port", ed.def.triggers.get(0).door, "the mechanism follows when the door is renamed");
+        assertTrue(ed.report.ok(), "the map should be whole after the rename: " + ed.report.errors());
 
         OpeningDef chamber = null;
         for (LevelDef.WallDef w : ed.def.walls) for (OpeningDef o : w.openings) if (o.door != null && "chamber".equals(o.door.name)) chamber = o;
@@ -136,18 +136,18 @@ class EditorPanelTest {
         select(ed, p, plate);
         field(p, String.valueOf(plate.needKg)).setText("55,5");
         button(p, "Apply").doClick();
-        assertEquals(55.5, plate.needKg, 1e-9, "decimalkomma ska fungera");
+        assertEquals(55.5, plate.needKg, 1e-9, "a decimal comma should work");
 
         SpaceDef space = ed.def.spaces.get(0);
         select(ed, p, space);
-        field(p, space.name).setText("Vakten");
+        field(p, space.name).setText("Guardroom");
         combo(p, "plank").setSelectedItem("cobble");
         button(p, "Apply").doClick();
-        assertEquals("Vakten", space.name);
+        assertEquals("Guardroom", space.name);
         assertEquals("cobble", space.floor);
 
         button(p, "Delete").doClick();
-        assertNull(ed.def.space(space.id), "Ta bort tar bort det markerade utrymmet");
+        assertNull(ed.def.space(space.id), "Delete removes the selected space");
         button(p, "Undo").doClick();
         assertNotNull(ed.def.space(space.id));
     }

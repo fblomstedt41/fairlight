@@ -12,8 +12,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Ett sparat läge: allt som kan ändras under spel. Det fasta, som väggar och golv,
- * läses från kartan igen. Används för sparning, för jämförelse av två körningar och för felsökning.
+ * A saved state: everything that can change during play. The fixed parts, such as walls and floors,
+ * are read from the level again. Used for saving, for comparing two runs and for debugging.
  */
 public final class WorldSnapshot {
     public static final int VERSION = 1;
@@ -43,16 +43,16 @@ public final class WorldSnapshot {
         public boolean grounded, alive;
         public int supportId, heldBy;
         public String spaceId, surface, facing;
-        // dörr
+        // door
         public boolean hasDoor, open, locked;
         public int boltSide;
-        // figur
+        // figure
         public boolean hasActor;
         public int health, attackCooldown, attackTick, invulnerable, stun, climbTicks, gripId, kbTicks, pushTicks;
         public int[] hitThisSwing;
         public double climbFromZ, climbToZ, climbToX, climbToY, kbVx, kbVy, stepDistance;
         public boolean useSpent;
-        // fiende
+        // enemy
         public boolean hasBrain;
         public String state;
         public int timer, patrolIndex, blocked, lostFor, phase, subStep, faceX, faceY, sidestep, afterRest, headSide, deathTimer;
@@ -117,7 +117,7 @@ public final class WorldSnapshot {
         return s;
     }
 
-    /** Lägger det sparade läget på en nybyggd värld från samma karta. */
+    /** Applies the saved state to a newly built world from the same level. */
     public void applyTo(World w) {
         if (bodies.size() != w.bodies.size()) {
             throw new IllegalStateException("the saved game does not fit the level: " + bodies.size() + " things against "
@@ -174,7 +174,7 @@ public final class WorldSnapshot {
         }
     }
 
-    /** En sträng som är lika för två världar bara om allt föränderligt är lika. */
+    /** A string that is equal for two worlds only if everything that can change is equal. */
     public String fingerprint() {
         StringBuilder sb = new StringBuilder();
         sb.append(tick).append('|').append(won).append('|').append(java.util.Arrays.toString(slots)).append('|')

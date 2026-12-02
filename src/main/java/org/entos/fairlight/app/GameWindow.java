@@ -17,8 +17,8 @@ import java.awt.image.BufferedImage;
 import java.util.function.Consumer;
 
 /**
- * Spelets fönster: en yta på 1280 x 720 bildpunkter. Spelet ritar varje bildruta i en bild i minnet,
- * och fönstret visar den senast färdiga. Spelslingan behöver då aldrig vänta på skärmen.
+ * The game's window: an area of 1280 x 720 pixels. The game draws each frame into an image in memory,
+ * and the window shows the latest finished one. The game loop then never has to wait for the screen.
  */
 public final class GameWindow {
     public static final int WIDTH = 1280, HEIGHT = 720;
@@ -30,10 +30,10 @@ public final class GameWindow {
     private BufferedImage front = new BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_INT_RGB);
     public final KeyboardInput keyboard = new KeyboardInput();
 
-    /** Ytan som visar den senast färdiga bildrutan. */
+    /** The area that shows the latest finished frame. */
     private final class Surface extends JPanel {
         Surface() {
-            // GameWindow. behövs: en JPanel ärver ImageObserver.WIDTH och HEIGHT, som är 1 och 2
+            // GameWindow. is needed: a JPanel inherits ImageObserver.WIDTH and HEIGHT, which are 1 and 2
             setPreferredSize(new Dimension(GameWindow.WIDTH, GameWindow.HEIGHT));
             setBackground(Color.BLACK);
             setFocusable(true);
@@ -75,10 +75,10 @@ public final class GameWindow {
         }
     }
 
-    /** Ytan som tar emot tangenter och mus. */
+    /** The area that receives keys and mouse. */
     public JComponent surface() { return surface; }
 
-    /** Ritar en bildruta i minnet och visar den. painter får en yta på WIDTH x HEIGHT. */
+    /** Draws a frame in memory and shows it. painter gets an area of WIDTH x HEIGHT. */
     public void paint(Consumer<Graphics2D> painter) {
         Graphics2D g = back.createGraphics();
         try {
@@ -94,7 +94,7 @@ public final class GameWindow {
         surface.repaint();
     }
 
-    /** Lägger en panel till höger om spelytan. Används av editorn. */
+    /** Puts a panel to the right of the play area. Used by the editor. */
     public void dock(JComponent panel) {
         SwingUtilities.invokeLater(() -> {
             frame.add(panel, BorderLayout.EAST);

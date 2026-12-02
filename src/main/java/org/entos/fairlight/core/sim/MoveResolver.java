@@ -8,13 +8,13 @@ import org.entos.fairlight.core.model.Piece;
 import org.entos.fairlight.core.model.World;
 
 /**
- * Flyttar lådor ett led i taget. En låda dras ut längs förflyttningen, närmaste hinder
- * hittas och lådan stannar kant i kant med det.
+ * Moves boxes one axis at a time. A box is stretched along the move, the nearest obstacle
+ * is found and the box stops edge to edge with it.
  */
 public final class MoveResolver {
     private static final double EPS = Bounds3D.EPS;
 
-    /** Vad ett svep stötte på. box är null om vägen var fri. */
+    /** What a sweep ran into. box is null if the way was clear. */
     public static final class Hit {
         public double allowed;
         public Bounds3D box;
@@ -26,7 +26,7 @@ public final class MoveResolver {
 
     public MoveResolver(World world) { this.world = world; }
 
-    /** Sant om other står i vägen för mover. */
+    /** True if other is in the way of mover. */
     public static boolean blocks(Body mover, Body other) {
         if (other == mover || !other.solidNow()) return false;
         if (other.layer == Layer.ITEM) return false;
@@ -34,10 +34,10 @@ public final class MoveResolver {
         return true;
     }
 
-    /** Hur långt lådan kan röra sig längs ett led, utan att flytta den. */
+    /** How far the box can move along an axis, without moving it. */
     public Hit sweep(Body b, Axis axis, double d) { return sweep(b, b.bounds(), axis, d, null); }
 
-    /** Som sweep, men bortser dessutom från lådan ignore. */
+    /** Like sweep, but also ignores the box ignore. */
     public Hit sweep(Body b, Bounds3D bb, Axis axis, double d, Body ignore) {
         Hit hit = new Hit();
         hit.allowed = d;
@@ -74,7 +74,7 @@ public final class MoveResolver {
         return false;
     }
 
-    /** Sant om lådan b skulle få plats i box utan att tränga in i något. */
+    /** True if the box b would fit in box without overlapping anything. */
     public boolean free(Body b, Bounds3D box) { return free(b, box, null); }
 
     public boolean free(Body b, Bounds3D box, Body ignore) {
@@ -94,7 +94,7 @@ public final class MoveResolver {
         }
     }
 
-    /** Flyttar lådan så långt det går längs ett led. Ger tillbaka vad den stötte på. */
+    /** Moves the box as far as it can go along an axis. Returns what it ran into. */
     public Hit move(Body b, Axis axis, double d) {
         Hit h = sweep(b, axis, d);
         shift(b, axis, h.allowed);
@@ -102,8 +102,8 @@ public final class MoveResolver {
     }
 
     /**
-     * Flyttar en figur i golvplanet. Ett lågt hinder kliver den upp på.
-     * Ger tillbaka träffen om figuren stoppades, annars en träff med box == null.
+     * Moves a figure in the floor plane. It steps up onto a low obstacle.
+     * Returns the hit if the figure was stopped, otherwise a hit with box == null.
      */
     public Hit moveActor(Body b, Axis axis, double d, double stepHeight) {
         Hit h = sweep(b, axis, d);

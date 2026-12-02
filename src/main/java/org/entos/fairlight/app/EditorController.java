@@ -26,7 +26,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.function.Consumer;
 
-/** Kopplar editorn till fönstret: mus, tangenter, sidopanel, filer och provspelning. */
+/** Connects the editor to the window: mouse, keys, side panel, files and play-testing. */
 public final class EditorController implements MouseListener, MouseMotionListener, KeyListener {
     private final GameWindow window;
     private final GameFlow flow;
@@ -56,7 +56,7 @@ public final class EditorController implements MouseListener, MouseMotionListene
 
     EditorView view() { return view; }
 
-    /** Håller editorn i takt med spelets läge. Anropas varje steg. */
+    /** Keeps the editor in step with the game's mode. Called every step. */
     public void sync(LevelDef level) {
         GameFlow.Mode mode = flow.mode();
         if (mode == GameFlow.Mode.EDIT && !active) {
@@ -85,7 +85,7 @@ public final class EditorController implements MouseListener, MouseMotionListene
             active = false;
             if (!playtest) window.undock(panel);
         } else if (playtest && mode == GameFlow.Mode.TITLE) {
-            // provspelningen avslutades från menyn: tillbaka till editorn
+            // the play-test was ended from the menu: back to the editor
             flow.edit();
         } else if (!playtest && mode != GameFlow.Mode.EDIT && panel != null && panel.getParent() != null) {
             window.undock(panel);
@@ -102,7 +102,7 @@ public final class EditorController implements MouseListener, MouseMotionListene
         if (panel != null) SwingUtilities.invokeLater(panel::refresh);
     }
 
-    // ---- knappar i panelen ------------------------------------------------
+    // ---- panel buttons ----------------------------------------------------
 
     private void play() {
         synchronized (ed) {
@@ -143,7 +143,7 @@ public final class EditorController implements MouseListener, MouseMotionListene
         try {
             Files.createDirectories(dir);
         } catch (IOException ignored) {
-            // väljaren öppnas ändå, i hemkatalogen
+            // the chooser opens anyway, in the home directory
         }
         JFileChooser chooser = new JFileChooser(dir.toFile());
         if (chooser.showOpenDialog(window.frame()) != JFileChooser.APPROVE_OPTION) return;
@@ -175,7 +175,7 @@ public final class EditorController implements MouseListener, MouseMotionListene
         window.surface().requestFocusInWindow();
     }
 
-    // ---- mus --------------------------------------------------------------
+    // ---- mouse ------------------------------------------------------------
 
     @Override
     public void mousePressed(MouseEvent e) {
@@ -257,7 +257,7 @@ public final class EditorController implements MouseListener, MouseMotionListene
     @Override public void mouseExited(MouseEvent e) { }
     @Override public void mouseMoved(MouseEvent e) { }
 
-    // ---- tangenter --------------------------------------------------------
+    // ---- keys -------------------------------------------------------------
 
     @Override
     public void keyPressed(KeyEvent e) {

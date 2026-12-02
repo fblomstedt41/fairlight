@@ -18,15 +18,15 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * Bygger scenen för det utrymme figuren står i: golv, bakre väggar hela, främre väggar
- * som sockel och dörrkarmar, lådor, och skymtar av grannutrymmen genom öppningar i bakre väggar.
+ * Builds the scene for the space the figure stands in: the floor, far walls whole, near walls
+ * as a plinth and door frames, boxes, and glimpses of neighbouring spaces through openings in far walls.
  */
 public final class SceneBuilder {
-    /** Sockelns höjd för främre väggar. */
+    /** The plinth's height for near walls. */
     public static final double PLINTH = 0.2;
-    /** Stängd dörr i främre vägg ritas som en låg grind. */
+    /** A closed door in a near wall is drawn as a low gate. */
     public static final double LOW_DOOR = 0.35;
-    /** Väggbitar delas i stycken om högst så här långa, för säkrare djupordning. */
+    /** Wall pieces are split into lengths of at most this much, for a safer depth order. */
     public static final double MAX_SEGMENT = 2.0;
     private static final double POST = 0.125;
     private static final double EPS = 1e-6;
@@ -64,8 +64,8 @@ public final class SceneBuilder {
         for (Wall w : world.walls) {
             WallPresentation pres = WallPresentation.of(w, s);
             if (pres == WallPresentation.NONE) continue;
-            // Väggar längs X dras ut över hörnen, väggar längs Y kortas in. Då tränger två
-            // väggar aldrig in i varandra i ett hörn, vilket djupordningen kräver.
+            // Walls along X are stretched over the corners, walls along Y are shortened. Then two
+            // walls never overlap in a corner, which the depth order needs.
             double lo = w.alongX ? s.minX - Wall.T / 2 : s.minY + Wall.T / 2;
             double hi = w.alongX ? s.maxX + Wall.T / 2 : s.maxY - Wall.T / 2;
             if (pres == WallPresentation.FAR && !editor) {
@@ -243,14 +243,14 @@ public final class SceneBuilder {
         }
     }
 
-    /** En smal bit mitt i väggens tjocklek, för dörrkarmar som ska skymma så lite som möjligt. */
+    /** A thin piece in the middle of the wall's thickness, for door frames that should hide as little as possible. */
     private static Bounds3D thin(Wall w, double a, double b, double z0, double z1) {
         return w.alongX
             ? new Bounds3D(a, w.at - POST / 2, z0, b, w.at + POST / 2, z1)
             : new Bounds3D(w.at - POST / 2, a, z0, w.at + POST / 2, b, z1);
     }
 
-    /** Bitens början längs väggen. En vägg längs X som börjar i utrymmets hörn dras ut över hörnet. */
+    /** Where the piece starts along the wall. A wall along X that starts in the space's corner is stretched over the corner. */
     private static double start(Wall w, Space s, Bounds3D b) {
         if (!w.alongX) return b.minY();
         return Math.abs(b.minX() - s.minX) < EPS ? s.minX - Wall.T / 2 : b.minX();
@@ -261,7 +261,7 @@ public final class SceneBuilder {
         return Math.abs(b.maxX() - s.maxX) < EPS ? s.maxX + Wall.T / 2 : b.maxX();
     }
 
-    // ---- skymtar ----------------------------------------------------------
+    // ---- glimpses ---------------------------------------------------------
 
     private static void addGlimpses(World world, Space s, Scene scene, Set<Integer> drawn) {
         double top = s.floorZ + s.height;
@@ -301,7 +301,7 @@ public final class SceneBuilder {
         }
     }
 
-    /** Sant om det går att se genom öppningen just nu. En stängd dörr skymmer, ett galler gör det inte. */
+    /** True if the opening can be seen through right now. A closed door blocks the view, a grille does not. */
     public static boolean seeThrough(World world, Wall w, Opening o) {
         if (!o.seeThrough) return false;
         if (o.kind != Opening.Kind.DOOR) return true;
@@ -318,7 +318,7 @@ public final class SceneBuilder {
         return null;
     }
 
-    /** Utrymmet på bortre sidan av en bakre vägg, vid läget along längs väggen. */
+    /** The space on the far side of a far wall, at the position along the wall. */
     public static Space spaceBeyond(World world, Wall w, double along, double z) {
         double across = w.at - 0.5;
         return w.alongX ? world.spaceAt(along, across, z) : world.spaceAt(across, along, z);

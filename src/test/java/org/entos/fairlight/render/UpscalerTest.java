@@ -7,7 +7,7 @@ import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Förstoringen av pixelramen: varje pixel behåller sin yta, hela förstoringar är exakta, trådar ändrar inget. */
+/** Upscaling the pixel frame: every pixel keeps its area, whole scales are exact, threads change nothing. */
 class UpscalerTest {
     @AfterEach
     void restore() { Bands.setThreads(1); }
@@ -25,7 +25,7 @@ class UpscalerTest {
             new Upscaler().scale(src, sw, sw, sh, dst, dw, dh, offX, offY, s);
             double sum = 0;
             for (int v : dst) sum += (v >> 16 & 255) / 255.0;
-            assertEquals(s * s, sum, 2 * s / 256 * s + 0.6, "skala " + s);
+            assertEquals(s * s, sum, 2 * s / 256 * s + 0.6, "scale " + s);
         }
     }
 

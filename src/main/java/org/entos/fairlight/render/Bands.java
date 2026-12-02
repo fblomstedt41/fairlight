@@ -8,31 +8,31 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 /**
- * Delar arbete på rader i band som körs på flera trådar. Varje band skriver bara sina egna rader,
- * så resultatet blir detsamma oavsett antal trådar.
+ * Splits work on rows into bands that run on several threads. Each band writes only its own rows,
+ * so the result is the same whatever the number of threads.
  */
 public final class Bands {
-    /** En uppgift för raderna from till, men inte med, to. */
+    /** A task for the rows from up to, but not including, to. */
     public interface Task {
         void run(int from, int to);
     }
 
     private static final int CORES = Runtime.getRuntime().availableProcessors();
     private static final ExecutorService POOL = Executors.newFixedThreadPool(Math.max(1, Math.min(3, CORES - 1)), r -> {
-        Thread t = new Thread(r, "bildband");
+        Thread t = new Thread(r, "render band");
         t.setDaemon(true);
         return t;
     });
     /**
-     * En tråd som standard. Mätt i ett riktigt fönster på en M1: med fyra trådar tog de långsammaste
-     * bildrutorna 30–42 ms, eftersom band hamnade på de långsamma kärnorna, mot 6–8 ms på en tråd.
-     * Egenskapen askvinge.threads sätter ett annat antal.
+     * One thread by default. Measured in a real window on an M1: with four threads the slowest
+     * frames took 30–42 ms, because bands landed on the slow cores, against 6–8 ms on one thread.
+     * The property askvinge.threads sets another number.
      */
     private static volatile int threads = Math.max(1, Math.min(4, Integer.getInteger("askvinge.threads", 1)));
 
     private Bands() { }
 
-    /** Antal trådar som används. 1 kör allt på den anropande tråden. */
+    /** The number of threads used. 1 runs everything on the calling thread. */
     public static void setThreads(int n) { threads = Math.max(1, Math.min(4, n)); }
 
     public static int threads() { return threads; }

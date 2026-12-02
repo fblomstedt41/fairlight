@@ -27,9 +27,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Editorns sidopanel: verktyg, vad som sätts ut, och egenskaper för det som är markerat. */
+/** The editor's side panel: tools, what gets placed, and properties of what is selected. */
 public final class EditorPanel extends JPanel {
-    /** Det panelen ber omvärlden om. */
+    /** What the panel asks of the outside. */
     public interface Actions {
         void play();
         void save();
@@ -169,7 +169,7 @@ public final class EditorPanel extends JPanel {
         return c;
     }
 
-    /** Gör en ändring under editorns lås och uppdaterar sedan panelen. */
+    /** Makes a change under the editor's lock and then updates the panel. */
     private void run(Runnable r) {
         synchronized (ed) {
             r.run();
@@ -178,7 +178,7 @@ public final class EditorPanel extends JPanel {
         refresh();
     }
 
-    /** Läser om panelen från editorns tillstånd. Anropas efter varje ändring. */
+    /** Reloads the panel from the editor's state. Called after every change. */
     public void refresh() {
         refreshing = true;
         synchronized (ed) {

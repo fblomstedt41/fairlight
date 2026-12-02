@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Ljudets byggstenar: filtren gör det de ska, efterklangen avtar som rummet säger, och begränsaren klipper aldrig. */
+/** The building blocks of sound: the filters do their job, the reverb fades as the room says, and the limiter never clips. */
 class DspTest {
     private static double rms(float[] x, int from) {
         double s = 0;
@@ -27,12 +27,12 @@ class DspTest {
 
     @Test
     void filtersPassWhatTheyShouldAndStopTheRest() {
-        assertEquals(0, through(x -> Dsp.lp(x, 2000), 200), 0.5, "lågpass släpper igenom det låga");
-        assertTrue(through(x -> Dsp.lp(x, 1000), 4000) < -20, "lågpass dämpar två oktaver över med minst 20 dB");
-        assertTrue(through(x -> Dsp.hp(x, 1000), 250) < -20, "högpass dämpar två oktaver under med minst 20 dB");
-        assertEquals(0, through(x -> Dsp.band(x, 1000, 2), 1000), 1.0, "bandet släpper igenom sin mitt");
-        assertTrue(through(x -> Dsp.band(x, 1000, 2), 8000) < -30, "bandet stoppar det långt ovanför, även brus");
-        assertTrue(through(x -> Dsp.band(x, 1000, 2), 125) < -20, "bandet stoppar det långt nedanför");
+        assertEquals(0, through(x -> Dsp.lp(x, 2000), 200), 0.5, "low-pass lets the lows through");
+        assertTrue(through(x -> Dsp.lp(x, 1000), 4000) < -20, "low-pass cuts two octaves above by at least 20 dB");
+        assertTrue(through(x -> Dsp.hp(x, 1000), 250) < -20, "high-pass cuts two octaves below by at least 20 dB");
+        assertEquals(0, through(x -> Dsp.band(x, 1000, 2), 1000), 1.0, "the band lets its centre through");
+        assertTrue(through(x -> Dsp.band(x, 1000, 2), 8000) < -30, "the band stops what lies far above, noise included");
+        assertTrue(through(x -> Dsp.band(x, 1000, 2), 125) < -20, "the band stops what lies far below");
     }
 
     @Test
@@ -41,19 +41,19 @@ class DspTest {
         float[] high = Dsp.modal(1, 500, new Dsp.Mode[] { new Dsp.Mode(30000, 1, 400) }, 0.2, 2000);
         // after the blow's click, a mode that cannot be played leaves silence instead of a folded false tone
         int after = Dsp.n(50);
-        assertTrue(rms(low, after) > 0.05, "tonen klingar");
-        assertTrue(rms(high, after) < 1e-4, "en ton över halva samplingstakten ska inte höras: " + rms(high, after));
+        assertTrue(rms(low, after) > 0.05, "the tone rings");
+        assertTrue(rms(high, after) < 1e-4, "a tone above half the sample rate should not be heard: " + rms(high, after));
         // the ring dies by about 60 dB over the mode's decay time
         float[] ring = Dsp.modal(1, 900, new Dsp.Mode[] { new Dsp.Mode(800, 1, 400) }, 0.2, 2000);
         double early = rms(java.util.Arrays.copyOfRange(ring, Dsp.n(20), Dsp.n(60)), 0), late = rms(java.util.Arrays.copyOfRange(ring, Dsp.n(400), Dsp.n(440)), 0);
-        assertEquals(-57, db(late) - db(early), 6, "avklingningen följer tiden");
+        assertEquals(-57, db(late) - db(early), 6, "the decay follows the time");
     }
 
     @Test
     void theEchoFadesAsTheRoomSays() {
         double small = echoTime(new Room(0.9, 0.3, 0.3)), large = echoTime(new Room(2.0, 0.3, 0.3));
-        assertTrue(small > 0.3 && small < 1.6, "ett litet rum ekar kort: " + small);
-        assertTrue(large > small * 1.6, "ett stort rum ekar längre: " + large + " mot " + small);
+        assertTrue(small > 0.3 && small < 1.6, "a small room echoes briefly: " + small);
+        assertTrue(large > small * 1.6, "a large room echoes longer: " + large + " vs " + small);
     }
 
     /** Seconds until an impulse's echo has fallen 40 dB below its start, scaled to a full 60 dB. */
@@ -77,7 +77,7 @@ class DspTest {
             }
             env[c] = Math.sqrt(e / chunk);
         }
-        assertTrue(differ, "vänster och höger eko ska skilja sig, så rummet känns brett");
+        assertTrue(differ, "the left and right echoes should differ, so the room feels wide");
         int top = 0;
         for (int c = 0; c < chunks; c++) if (env[c] > env[top]) top = c;
         int c = top;
@@ -89,10 +89,10 @@ class DspTest {
     void theLimiterLeavesQuietSoundAloneAndNeverClips() {
         for (double v = -0.7; v <= 0.7; v += 0.01) assertEquals(v, JavaSoundSink.limit(v), 1e-12);
         double last = JavaSoundSink.limit(0.7);
-        assertTrue(JavaSoundSink.limit(1.0) < 0.95, "full nivå böjs av, inte klipps");
+        assertTrue(JavaSoundSink.limit(1.0) < 0.95, "full level is rounded off, not clipped");
         for (double v = 0.71; v < 20; v += 0.01) {
             double y = JavaSoundSink.limit(v);
-            assertTrue(y <= 1 && y >= last, "begränsaren ska stiga mjukt mot 1 och aldrig gå över: " + v + " -> " + y);
+            assertTrue(y <= 1 && y >= last, "the limiter should rise smoothly towards 1 and never exceed it: " + v + " -> " + y);
             assertEquals(-y, JavaSoundSink.limit(-v), 1e-12);
             last = y;
         }

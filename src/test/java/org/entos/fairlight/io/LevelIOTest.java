@@ -17,13 +17,13 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Kartfil, kartgranskning, sparning och inspelning. */
+/** Map file, map validation, saving and recording. */
 class LevelIOTest {
     @Test
     void levelSurvivesWriteAndReadUnchanged() {
         String first = LevelIO.write(MiniLevel.def());
         LevelDef back = LevelIO.parse(first);
-        assertEquals(first, LevelIO.write(back), "läsa och skriva ska ge samma text");
+        assertEquals(first, LevelIO.write(back), "reading and writing should give the same text");
         assertEquals(WorldSnapshot.take(WorldFactory.build(MiniLevel.def()), 0).fingerprint(),
             WorldSnapshot.take(WorldFactory.build(back), 0).fingerprint());
     }
@@ -33,7 +33,7 @@ class LevelIOTest {
         LevelDef d = MiniLevel.def();
         d.version = LevelDef.VERSION + 1;
         assertThrows(IllegalArgumentException.class, () -> LevelIO.parse(LevelIO.write(d)));
-        assertThrows(IllegalArgumentException.class, () -> LevelIO.parse("{\"format\":\"något annat\"}"));
+        assertThrows(IllegalArgumentException.class, () -> LevelIO.parse("{\"format\":\"something else\"}"));
     }
 
     @Test
@@ -47,12 +47,12 @@ class LevelIOTest {
     void theValidatorFindsBrokenLevels() {
         LevelDef noKey = MiniLevel.def();
         noKey.things.removeIf(t -> "key".equals(t.kind));
-        assertTrue(LevelValidator.check(noKey).errors().stream().anyMatch(e -> e.contains("C")), "utan nyckel nås inte kammaren");
+        assertTrue(LevelValidator.check(noKey).errors().stream().anyMatch(e -> e.contains("C")), "no key, no way into the chamber");
 
         LevelDef noBarrel = MiniLevel.def();
         noBarrel.things.removeIf(t -> "barrel".equals(t.kind));
         assertTrue(LevelValidator.check(noBarrel).errors().stream().anyMatch(e -> e.contains("cannot be reached")),
-            "utan tunna hålls gallret inte uppe");
+            "without the barrel the grille is not held up");
 
         LevelDef hole = MiniLevel.def();
         hole.walls.removeIf(w -> w.id.startsWith("C|."));
@@ -67,7 +67,7 @@ class LevelIOTest {
         assertFalse(LevelValidator.check(twoPlayers).ok());
 
         LevelDef badKey = MiniLevel.def();
-        badKey.thing("key.chamber").opens = "finns inte";
+        badKey.thing("key.chamber").opens = "missing";
         assertFalse(LevelValidator.check(badKey).ok());
     }
 
@@ -75,7 +75,7 @@ class LevelIOTest {
     void theTestPlayerWinsTheMiniLevelAndTheRecordingReplaysExactly() {
         Harness h = new Harness(WorldFactory.build(MiniLevel.def()));
         MiniRun.play(h);
-        assertTrue(h.world.won, "provbanan ska vara vunnen");
+        assertTrue(h.world.won, "the test level should be won");
         String end = WorldSnapshot.take(h.world, 0).fingerprint();
 
         ReplayIO.Replay rec = ReplayIO.pack("mini", h.recorded);
@@ -84,7 +84,7 @@ class LevelIOTest {
         assertEquals(h.recorded, frames);
         Harness again = new Harness(WorldFactory.build(MiniLevel.def()));
         for (InputFrame f : frames) again.step(f);
-        assertEquals(end, WorldSnapshot.take(again.world, 0).fingerprint(), "samma knappar ska ge samma spel");
+        assertEquals(end, WorldSnapshot.take(again.world, 0).fingerprint(), "the same buttons should give the same game");
     }
 
     @Test
@@ -104,7 +104,7 @@ class LevelIOTest {
             Harness b = new Harness(w);
             b.sim.setPreviousInput(new InputFrame(snap.inputBits));
             for (int i = cut; i < frames.size(); i++) b.step(frames.get(i));
-            assertEquals(expected, WorldSnapshot.take(b.world, 0).fingerprint(), "avbrott vid steg " + cut);
+            assertEquals(expected, WorldSnapshot.take(b.world, 0).fingerprint(), "interrupted at step " + cut);
         }
         assertTrue(io.exists("1"));
         assertFalse(io.exists("2"));

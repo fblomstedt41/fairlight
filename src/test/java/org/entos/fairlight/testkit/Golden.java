@@ -8,8 +8,8 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 
 /**
- * Jämför en ritad bild med en sparad referensbild.
- * -Dgolden.update=true skriver om referenserna, -Dgolden.only=namn begränsar det till en bild.
+ * Compares a rendered image with a saved reference image.
+ * -Dgolden.update=true rewrites the references, -Dgolden.only=name limits that to one image.
  */
 public final class Golden {
     private static final Path DIR = Path.of("src/test/resources/golden");
@@ -20,8 +20,8 @@ public final class Golden {
     public static void assertMatches(String name, BufferedImage actual) { assertMatches(name, actual, 0, 0); }
 
     /**
-     * @param channelTolerance största tillåtna skillnad per färgkanal
-     * @param maxBadFraction   andel bildpunkter som får avvika mer än så
+     * @param channelTolerance largest allowed difference per colour channel
+     * @param maxBadFraction   share of pixels allowed to differ by more than that
      */
     public static void assertMatches(String name, BufferedImage actual, int channelTolerance, double maxBadFraction) {
         Path ref = DIR.resolve(name + ".png");
@@ -34,13 +34,13 @@ public final class Golden {
                 return;
             }
             if (!Files.exists(ref)) {
-                throw new AssertionError("Referensbilden " + ref + " saknas. Kör med -Dgolden.update=true och granska bilden.");
+                throw new AssertionError("The reference image " + ref + " is missing. Run with -Dgolden.update=true and review the image.");
             }
             BufferedImage expected = ImageIO.read(ref.toFile());
             String problem = null;
             BufferedImage diff = null;
             if (expected.getWidth() != actual.getWidth() || expected.getHeight() != actual.getHeight()) {
-                problem = "storleken skiljer: " + actual.getWidth() + "x" + actual.getHeight() + " mot "
+                problem = "the size differs: " + actual.getWidth() + "x" + actual.getHeight() + " vs "
                     + expected.getWidth() + "x" + expected.getHeight();
             } else {
                 int bad = 0;
@@ -60,7 +60,7 @@ public final class Golden {
                     }
                 }
                 double fraction = bad / (double) (actual.getWidth() * actual.getHeight());
-                if (fraction > maxBadFraction) problem = bad + " bildpunkter avviker";
+                if (fraction > maxBadFraction) problem = bad + " pixels differ";
             }
             if (problem != null) {
                 Files.createDirectories(DIFF);
@@ -68,12 +68,12 @@ public final class Golden {
                 ImageIO.write(expected, "png", DIFF.resolve(name + ".expected.png").toFile());
                 if (diff != null) ImageIO.write(diff, "png", DIFF.resolve(name + ".diff.png").toFile());
                 Files.writeString(DIFF.resolve("index.html"),
-                    "<h3>" + name + ": " + problem + "</h3><p>faktisk, förväntad, skillnad</p>"
+                    "<h3>" + name + ": " + problem + "</h3><p>actual, expected, difference</p>"
                         + "<img src='" + name + ".actual.png'> <img src='" + name + ".expected.png'> <img src='"
                         + name + ".diff.png'><hr>\n",
                     StandardOpenOption.CREATE, StandardOpenOption.APPEND);
-                throw new AssertionError("Bilden " + name + " stämmer inte med referensen: " + problem
-                    + ". Se target/golden-diff/index.html");
+                throw new AssertionError("The image " + name + " does not match the reference: " + problem
+                    + ". See target/golden-diff/index.html");
             }
         } catch (IOException e) {
             throw new AssertionError(e);

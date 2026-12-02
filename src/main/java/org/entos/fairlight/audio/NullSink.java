@@ -1,6 +1,6 @@
 package org.entos.fairlight.audio;
 
-/** En tyst mottagare, för tester och för maskiner utan ljud. */
+/** A silent sink, for tests and for machines without sound. */
 public final class NullSink implements AudioSink {
     @Override public void play(String cue, double volume) { }
     @Override public void loop(String cue) { }

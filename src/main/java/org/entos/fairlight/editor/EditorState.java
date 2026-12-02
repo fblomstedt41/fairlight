@@ -23,9 +23,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Editorns tillstånd och alla ändringar som går att göra i en karta. Här finns inget fönster:
- * varje ändring är ett anrop, så att testerna kan bygga en bana på samma sätt som musen gör.
- * Väggar dras om automatiskt när utrymmen ändras, och öppningar som fortfarande passar följer med.
+ * The editor's state and every change that can be made to a level. There is no window here:
+ * every change is a call, so the tests can build a level the same way the mouse does.
+ * Walls are rebuilt automatically when spaces change, and openings that still fit come along.
  */
 public final class EditorState {
     public enum Tool { SELECT, SPACE, STAIRS, OPENING, THING, TRIGGER }
@@ -33,12 +33,12 @@ public final class EditorState {
     public LevelDef def;
     public String spaceId;
     public Tool tool = Tool.SELECT;
-    /** Vad verktygen sätter ut. */
+    /** What the tools place. */
     public String thingKind = "crate";
     public String spaceKind = "ROOM";
     public String openingKind = "DOORWAY";
     public String triggerType = "PLATE";
-    /** Det som är markerat: en ThingDef, OpeningDef, SpaceDef eller TriggerDef. Null om inget. */
+    /** What is selected: a ThingDef, OpeningDef, SpaceDef or TriggerDef. Null if nothing. */
     public Object selected;
     public World world;
     public LevelValidator.Report report;
@@ -71,9 +71,9 @@ public final class EditorState {
         rebuild();
     }
 
-    // ---- ångra ------------------------------------------------------------
+    // ---- undo -------------------------------------------------------------
 
-    /** Anropas före varje ändring. */
+    /** Called before every change. */
     private void remember() {
         undo.push(LevelIO.write(def));
         if (undo.size() > 200) undo.removeLast();
@@ -96,9 +96,9 @@ public final class EditorState {
 
     public int undoDepth() { return undo.size(); }
 
-    // ---- uppbyggnad -------------------------------------------------------
+    // ---- structure --------------------------------------------------------
 
-    /** Bygger världen på nytt och granskar kartan. */
+    /** Builds the world anew and checks the level. */
     public void rebuild() {
         bodyIndex.clear();
         try {
@@ -110,7 +110,7 @@ public final class EditorState {
         report = LevelValidator.check(def);
     }
 
-    /** Drar om alla väggar efter utrymmenas kanter. Öppningar som passar i en ny vägg följer med. */
+    /** Rebuilds every wall along the spaces' edges. Openings that fit in a new wall come along. */
     private int rewall() {
         record Old(boolean alongX, double at, OpeningDef o) { }
         List<Old> old = new ArrayList<>();
@@ -145,7 +145,7 @@ public final class EditorState {
         }
     }
 
-    // ---- utrymmen ---------------------------------------------------------
+    // ---- spaces -----------------------------------------------------------
 
     public static String defaultFloor(SpaceKind k) {
         return switch (k) {
@@ -162,7 +162,7 @@ public final class EditorState {
         return k.outdoors ? 6 : k == SpaceKind.LOW ? 1.25 : k == SpaceKind.TOWER_TALL ? 4 : 2.25;
     }
 
-    /** Lägger till ett utrymme. Null om det skulle överlappa ett annat eller är för litet. */
+    /** Adds a space. Null if it would overlap another or is too small. */
     public SpaceDef addSpace(double x0, double y0, double x1, double y1, double floorZ) {
         double minX = Math.min(x0, x1), minY = Math.min(y0, y1), maxX = Math.max(x0, x1), maxY = Math.max(y0, y1);
         if (maxX - minX < 2 || maxY - minY < 2) {
@@ -207,7 +207,7 @@ public final class EditorState {
         rebuild();
     }
 
-    /** Ändrar ett utrymmes egenskaper. Mått och höjd drar om väggarna. */
+    /** Changes a space's properties. Size and height rebuild the walls. */
     public void editSpace(SpaceDef s, String name, String kind, String floor, double floorZ, double height) {
         remember();
         s.name = name;
@@ -219,9 +219,9 @@ public final class EditorState {
         rebuild();
     }
 
-    // ---- våningar och trappor ---------------------------------------------
+    // ---- floors and stairs ------------------------------------------------
 
-    /** Lägger en ny våning ovanpå det aktuella utrymmet, med samma golvyta. */
+    /** Adds a new floor on top of the current space, with the same floor area. */
     public SpaceDef addFloorAbove() {
         SpaceDef s = space();
         if (s == null) return null;
@@ -241,7 +241,7 @@ public final class EditorState {
         return up;
     }
 
-    /** Utrymmet närmast ovanför det aktuella som täcker punkten, eller null. */
+    /** The nearest space above the current one that covers the point, or null. */
     private SpaceDef above(SpaceDef s, double x, double y) {
         SpaceDef best = null;
         for (SpaceDef o : def.spaces) {
@@ -252,9 +252,9 @@ public final class EditorState {
     }
 
     /**
-     * Bygger en trappa upp till våningen ovanför, från punkten där musen trycktes i den riktning
-     * den drogs. Varje steg är 0,25 högt och 0,4 långt. Där huvudet annars skulle slå i taket
-     * får våningen ovanför ett hål.
+     * Builds a stair up to the floor above, from the point where the mouse was pressed, in the direction
+     * it was dragged. Each step is 0.25 high and 0.4 long. Where the head would otherwise hit the ceiling,
+     * the floor above gets a hole.
      */
     public boolean addStairs(double x0, double y0, double x1, double y1) {
         SpaceDef s = space();
@@ -268,7 +268,7 @@ public final class EditorState {
         int dy = dx == 0 ? (int) Math.signum(dyRaw) : 0;
         double run = 0.4, width = 1.0, inner = org.entos.fairlight.core.model.Wall.T / 2;
         double sx = snap(x0, 0.125), sy = snap(y0, 0.125);
-        // tvärs trappan: håll den inom väggarna
+        // across the stair: keep it within the walls
         if (dx != 0) sy = Math.max(s.minY + inner + width / 2, Math.min(s.maxY - inner - width / 2, sy));
         else sx = Math.max(s.minX + inner + width / 2, Math.min(s.maxX - inner - width / 2, sx));
         SpaceDef up = above(s, sx + dx * 1.0, sy + dy * 1.0);
@@ -290,7 +290,7 @@ public final class EditorState {
         }
         remember();
         new LevelBuilder(def).stairs(sx, sy, s.floorZ, dx, dy, steps, run, width);
-        // hål där huvudet annars slår i: från det steg vars ovansida är 1,75 under våningen, till trappans slut
+        // a hole where the head would otherwise hit: from the step whose top is 1.75 below the floor above, to the end of the stair
         int first = 0;
         while (first < steps && (first + 1) * org.entos.fairlight.core.model.Space.SLAB <= rise - 1.75) first++;
         double a = first * run, b = len;
@@ -303,7 +303,7 @@ public final class EditorState {
         return true;
     }
 
-    /** Tar bort det senast gjorda hålet i det aktuella utrymmets golv. */
+    /** Removes the latest hole made in the current space's floor. */
     public void removeHole() {
         SpaceDef s = space();
         if (s == null || s.holes.isEmpty()) return;
@@ -313,9 +313,9 @@ public final class EditorState {
         rebuild();
     }
 
-    // ---- saker ------------------------------------------------------------
+    // ---- things -----------------------------------------------------------
 
-    /** Höjden att ställa en sak på vid en punkt: golvet, eller ovansidan av det som står där. */
+    /** The height to put a thing at a point: the floor, or the top of whatever stands there. */
     public double restingZ(double x, double y) {
         SpaceDef s = space();
         double z = s == null ? 0 : s.floorZ;
@@ -374,7 +374,7 @@ public final class EditorState {
         rebuild();
     }
 
-    /** Bygger världen utan en viss sak, så att den inte räknas som sitt eget underlag. */
+    /** Builds the world without a given thing, so it does not count as its own support. */
     private void rebuildWithout(ThingDef t) {
         int i = def.things.indexOf(t);
         def.things.remove(t);
@@ -406,7 +406,7 @@ public final class EditorState {
         rebuild();
     }
 
-    /** Ändrar markerad saks egenskaper. Tomma texter räknas som inget värde. */
+    /** Changes the selected thing's properties. Empty texts count as no value. */
     public void editThing(ThingDef t, String name, String label, String text, String opens, String carriedBy, boolean turned) {
         remember();
         t.name = blank(name);
@@ -420,9 +420,9 @@ public final class EditorState {
 
     private static String blank(String s) { return s == null || s.isBlank() ? null : s.trim(); }
 
-    // ---- öppningar --------------------------------------------------------
+    // ---- openings ---------------------------------------------------------
 
-    /** Väggen på det aktuella utrymmets kant som ligger närmast en punkt, inom 0,75 rutor. */
+    /** The wall on the current space's edge nearest to a point, within 0.75 squares. */
     public WallDef wallNear(double x, double y) {
         SpaceDef s = space();
         if (s == null) return null;
@@ -451,7 +451,7 @@ public final class EditorState {
         return null;
     }
 
-    /** Sätter en öppning i väggen närmast punkten. Null om det inte finns plats. */
+    /** Puts an opening in the wall nearest the point. Null if there is no room. */
     public OpeningDef addOpening(double x, double y) {
         WallDef w = wallNear(x, y);
         if (w == null) {
@@ -527,13 +527,13 @@ public final class EditorState {
         o.door.mechanical = mechanical;
         o.door.grille = grille;
         o.door.boltSide = boltSide;
-        // det som pekade på det gamla namnet följer med
+        // whatever pointed to the old name follows along
         for (ThingDef t : def.things) if (old.equals(t.opens)) t.opens = o.door.name;
         for (LevelDef.TriggerDef t : def.triggers) if (old.equals(t.door)) t.door = o.door.name;
         rebuild();
     }
 
-    // ---- mekanismer och mål ----------------------------------------------
+    // ---- mechanisms and goal ---------------------------------------------
 
     public LevelDef.TriggerDef addTrigger(double x, double y, String door) {
         if (space() == null) return null;
@@ -578,10 +578,10 @@ public final class EditorState {
         rebuild();
     }
 
-    /** En spelbar värld av kartan som den ser ut nu, för provspelning. */
+    /** A playable world from the level as it is now, for play-testing. */
     public World playWorld() { return WorldFactory.build(LevelIO.parse(LevelIO.write(def))); }
 
-    /** Sant om kartan saknar fel i uppbyggnaden och därför går att provspela och spara. */
+    /** True if the level has no errors in its structure and so can be play-tested and saved. */
     public boolean playable() {
         if (world == null) return false;
         for (String e : report.errors()) if (!e.contains("cannot be reached") && !e.contains("can never be opened")) return false;

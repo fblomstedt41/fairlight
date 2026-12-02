@@ -1,6 +1,6 @@
 package org.entos.fairlight.core.event;
 
-/** Något som hände under ett steg. Kärnan lämnar ut dessa; ljud, effekter och tester läser dem. */
+/** Something that happened during a step. The core hands these out; sound, effects and tests read them. */
 public sealed interface GameEvent {
     record Jumped(int body) implements GameEvent { }
     record Landed(int body, double height, String surface) implements GameEvent { }

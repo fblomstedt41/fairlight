@@ -16,7 +16,7 @@ import org.entos.fairlight.core.model.SpaceKind;
 import org.entos.fairlight.core.model.Wall;
 import org.entos.fairlight.core.model.World;
 
-/** Bygger en värld i kod. Används av tester, av grundkartan och av editorn. */
+/** Builds a world in code. Used by tests, by the base level and by the editor. */
 public final class WorldBuilder {
     public final World world = new World();
     private final Rules rules;
@@ -39,7 +39,7 @@ public final class WorldBuilder {
         return w;
     }
 
-    /** Ett utrymme med fyra hela väggar. Väggarna heter id + ".N", ".S", ".W", ".E". */
+    /** A space with four whole walls. The walls are named id + ".N", ".S", ".W", ".E". */
     public Space room(String id, SpaceKind kind, double minX, double minY, double maxX, double maxY,
                       double floorZ, double height, double wallHeight) {
         Space s = space(id, id, kind, minX, minY, maxX, maxY, floorZ, height, "flagstone");
@@ -63,7 +63,7 @@ public final class WorldBuilder {
         return o;
     }
 
-    /** Dörrhål 1,5 högt från golvet. */
+    /** A doorway 1.5 high from the floor. */
     public Opening doorway(String wallId, double from, double to) {
         return opening(wallId, Opening.Kind.DOORWAY, from, to, 0, 1.5);
     }
@@ -76,12 +76,12 @@ public final class WorldBuilder {
         return world.add(b);
     }
 
-    /** En flyttbar möbel eller ett block. */
+    /** A movable piece of furniture or a block. */
     public Body solid(String kind, double x, double y, double z, double sx, double sy, double sz, double kg) {
         return body(kind, x, y, z, sx, sy, sz, kg, Layer.SOLID, false);
     }
 
-    /** En orubblig sak: trappsteg, städ, altare. */
+    /** A fixed thing: a stair step, an anvil, an altar. */
     public Body fixture(String kind, double x, double y, double z, double sx, double sy, double sz) {
         return body(kind, x, y, z, sx, sy, sz, 1000, Layer.SOLID, true);
     }
@@ -94,7 +94,7 @@ public final class WorldBuilder {
         return b;
     }
 
-    /** En trappa av steg om 0,25 i höjd. Löper från (x, y) i riktningen (dx, dy), en av dem noll. */
+    /** A stair of steps 0.25 high. Runs from (x, y) in the direction (dx, dy), one of them zero. */
     public void stairs(double x, double y, double z, int dx, int dy, int steps, double run, double width) {
         for (int i = 0; i < steps; i++) {
             double h = Space.SLAB * (i + 1);
@@ -104,9 +104,9 @@ public final class WorldBuilder {
         }
     }
 
-    // ---- saker ur katalogen ----------------------------------------------
+    // ---- things from the catalogue ---------------------------------------
 
-    /** En sak av en känd arketyp, med katalogens mått och vikt. */
+    /** A thing of a known archetype, with the catalogue's size and weight. */
     public Body thing(String kind, double x, double y, double z) {
         Catalog.Archetype a = Catalog.thing(kind);
         if (a == null) throw new IllegalArgumentException("unknown archetype " + kind);
@@ -118,7 +118,7 @@ public final class WorldBuilder {
         return b;
     }
 
-    /** Som thing, men vriden ett kvarts varv. */
+    /** Like thing, but turned a quarter turn. */
     public Body thingTurned(String kind, double x, double y, double z) {
         Body b = thing(kind, x, y, z);
         double t = b.sx;
@@ -151,10 +151,10 @@ public final class WorldBuilder {
         return b;
     }
 
-    /** Låter en fiende bära en sak som faller till marken när fienden dör. */
+    /** Lets an enemy carry a thing that falls to the ground when the enemy dies. */
     public void carries(Body enemy, Body item) { item.heldBy = enemy.id; }
 
-    /** En drake som sover vänd mot söder. Huvudet är en egen låda framför kroppen. */
+    /** A sleeping dragon facing south. The head is a separate box in front of the body. */
     public Body dragon(String name, double x, double y, double z) {
         Catalog.Enemy e = Catalog.enemy("dragon");
         Body d = body("dragon", x, y, z, e.sx(), e.sy(), e.sz(), e.kg(), Layer.ACTOR, true);
@@ -170,7 +170,7 @@ public final class WorldBuilder {
         return d;
     }
 
-    /** En dörr i en vägg: ett hål med en dörrlåda i. */
+    /** A door in a wall: a hole with a door body in it. */
     public Body door(String name, String wallId, double from, double to, double height) {
         Wall w = findWall(wallId);
         opening(wallId, Opening.Kind.DOOR, from, to, 0, height);
@@ -188,7 +188,7 @@ public final class WorldBuilder {
         return b;
     }
 
-    /** En lucka i golvet. Stängd är den golv, öppen är den ett hål. */
+    /** A hatch in the floor. Closed it is floor, open it is a hole. */
     public Body hatch(String name, String spaceId, double minX, double minY, double maxX, double maxY) {
         Space s = world.spaces.get(spaceId);
         s.floorHoles.add(new double[] { minX, minY, maxX, maxY });
@@ -201,7 +201,7 @@ public final class WorldBuilder {
         return b;
     }
 
-    /** En tryckplatta: dörren är öppen så länge minst needKg står på plattan. */
+    /** A pressure plate: the door is open as long as at least needKg stands on the plate. */
     public Trigger plate(String name, double x, double y, double z, double needKg, String door) {
         thing("plate", x, y, z).name = name + ".plate";
         Trigger t = new Trigger(name, Trigger.Type.PLATE, x - 0.5, y - 0.5, x + 0.5, y + 0.5, z + 0.05, needKg, door);
@@ -209,7 +209,7 @@ public final class WorldBuilder {
         return t;
     }
 
-    /** En korg med motvikt: dörren öppnas för gott när minst needKg ligger i korgen. */
+    /** A counterweighted basket: the door opens for good once at least needKg lies in the basket. */
     public Trigger basket(String name, double x, double y, double z, double needKg, String door) {
         Body b = thing("basket", x, y, z);
         b.name = name + ".basket";
@@ -218,7 +218,7 @@ public final class WorldBuilder {
         return t;
     }
 
-    /** Markerar de lådor som redan står på något, så att första steget inte börjar i luften. */
+    /** Marks the bodies that already stand on something, so the first tick does not start in mid-air. */
     public static void settle(World world) {
         org.entos.fairlight.core.sim.MoveResolver mover = new org.entos.fairlight.core.sim.MoveResolver(world);
         for (Body b : world.bodies.values()) {
@@ -234,7 +234,7 @@ public final class WorldBuilder {
         }
     }
 
-    /** Sätter utrymme för varje låda och lämnar ut den färdiga världen. */
+    /** Sets the space of each body and hands out the finished world. */
     public World build() {
         world.invalidateStatics();
         for (Body b : world.bodies.values()) {

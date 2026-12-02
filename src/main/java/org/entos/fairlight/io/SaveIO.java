@@ -8,14 +8,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 
-/** Sparade spel på disk: tre platser och en automatisk. Skrivs först till en tillfällig fil. */
+/** Saved games on disk: three slots and an automatic one. Written to a temporary file first. */
 public final class SaveIO {
     public static final String AUTO = "auto";
     private final Path dir;
 
     public SaveIO(Path dir) { this.dir = dir; }
 
-    /** Mappen för sparade spel: egenskapen askvinge.home, annars .askvinge i hemkatalogen. */
+    /** The folder for saved games: the property askvinge.home, otherwise .askvinge in the home directory. */
     public static Path defaultDir() {
         String home = System.getProperty("askvinge.home");
         return home != null ? Path.of(home) : Path.of(System.getProperty("user.home"), ".askvinge");

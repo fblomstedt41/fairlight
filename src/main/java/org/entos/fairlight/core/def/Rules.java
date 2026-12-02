@@ -1,6 +1,6 @@
 package org.entos.fairlight.core.def;
 
-/** Spelets tal på ett ställe. Alla tider i sekunder, sträckor i rutor. */
+/** The game's numbers in one place. All times in seconds, distances in squares. */
 public final class Rules {
     public static final int TICKS_PER_SECOND = 60;
     public static final double DT = 1.0 / TICKS_PER_SECOND;
@@ -8,7 +8,7 @@ public final class Rules {
     public double gravity = 20.8;
     public double walkSpeed = 2.5;
     public double runSpeed = 4.5;
-    /** Uppåtfart vid hopp. Ger 0,6 högt med tyngdkraften ovan. */
+    /** Upward speed of a jump. Gives a jump 0.6 high with the gravity above. */
     public double jumpSpeed = 5.0;
     public double jumpSpeedLoaded = 4.08;
     public double stepHeight = 0.25;
@@ -39,7 +39,7 @@ public final class Rules {
     public double fallFatal = 6.0;
     public int wellHealsTo = 10;
 
-    /** Marginal innan en låda byter utrymme. */
+    /** Margin before a body changes space. */
     public double membershipMargin = 0.25;
     public double membershipMarginZ = 0.125;
 

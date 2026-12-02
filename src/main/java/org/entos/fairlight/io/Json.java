@@ -3,7 +3,7 @@ package org.entos.fairlight.io;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
-/** Gemensam JSON-hantering: indragen text, fast fältordning och inga specialtecken som skrivs om. */
+/** Shared JSON handling: indented text, a fixed field order and no special characters escaped. */
 public final class Json {
     public static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 

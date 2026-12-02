@@ -6,11 +6,11 @@ import org.entos.fairlight.core.model.Layer;
 import org.entos.fairlight.core.model.Piece;
 import org.entos.fairlight.core.model.World;
 
-/** Fri sikt mellan två punkter: en rät linje som inte korsar något fast. */
+/** Clear sight between two points: a straight line that crosses nothing solid. */
 public final class Los {
     private Los() { }
 
-    /** Sant om sträckan från a till b korsar lådan. */
+    /** True if the line from a to b crosses the box. */
     public static boolean crosses(Bounds3D box, double ax, double ay, double az, double bx, double by, double bz) {
         double t0 = 0, t1 = 1;
         double[] p = { ax, ay, az }, d = { bx - ax, by - ay, bz - az };
@@ -28,7 +28,7 @@ public final class Los {
         return true;
     }
 
-    /** Sant om inget fast i världen ligger mellan punkterna. Galler räknas som genomsiktliga. */
+    /** True if nothing solid in the world lies between the points. Bars count as see-through. */
     public static boolean clear(World w, double ax, double ay, double az, double bx, double by, double bz) {
         for (Piece p : w.statics()) {
             if (p.part() == Piece.Part.BARS) continue;
@@ -40,7 +40,7 @@ public final class Los {
         return true;
     }
 
-    /** Sant om en flyttbar eller fast sak som är minst minHeight hög ligger mellan punkterna. */
+    /** True if a movable or fixed thing at least minHeight high lies between the points. */
     public static boolean covered(World w, double ax, double ay, double az, double bx, double by, double bz,
                                   double minHeight, Body ignoreA, Body ignoreB) {
         for (Body b : w.bodies.values()) {

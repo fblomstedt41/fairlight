@@ -49,7 +49,7 @@ public final class JavaSoundSink implements AudioSink {
         line = AudioSystem.getSourceDataLine(format);
         line.open(format, CHUNK * 4 * 8);
         line.start();
-        Thread t = new Thread(this::run, "ljud");
+        Thread t = new Thread(this::run, "sound");
         t.setDaemon(true);
         t.start();
     }

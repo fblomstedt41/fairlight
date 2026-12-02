@@ -4,24 +4,24 @@ import java.awt.Color;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Spelets färger per material och arketyp. Okända nycklar får en fast färg härledd ur namnet. */
+/** The game's colours per material and archetype. Unknown keys get a fixed colour derived from the name. */
 public final class Palette {
     private static final Map<String, Integer> BASE = new HashMap<>();
 
     static {
-        // golv
+        // floors
         put("flagstone", 0x74747e); put("plank", 0x8c6b45); put("grass", 0x4d7a3c); put("dirt", 0x7b634a);
         put("burnt", 0x3f3833); put("ash", 0x8f8b84); put("cobble", 0x7a776c); put("chapel", 0x7f7686);
         put("earth", 0x5b4a3b);
-        // väggar
+        // walls
         put("ashlar", 0x90909a); put("treeline", 0x2f5a34); put("burnttrees", 0x4a3f38); put("haze", 0x9a9690);
         put("parapet", 0x86868f); put("frame", 0x6a4a2c);
-        // dörrar
+        // doors
         put("door", 0x7a5532); put("grille", 0x3d3d44); put("portcullis", 0x34343a); put("hatch", 0x6e4f30);
-        // figurer
+        // figures
         put("player", 0xc9a24b); put("guard", 0x5c6470); put("captain", 0x7a4a4a); put("hound", 0x3a3534);
         put("dragon", 0x7a2f2a); put("dragonhead", 0x8e3a30);
-        // saker
+        // things
         put("barrel", 0x7d5a36); put("crate", 0x9a7646); put("flourcrate", 0xb59a6a); put("table", 0x84603a);
         put("longtable", 0x7a5834); put("stool", 0x93703f); put("pew", 0x6f5030); put("stoneblock", 0x9c9a94);
         put("menhir", 0x7f7d78); put("anvil", 0x3c3c42); put("altar", 0xb0aca4); put("cart", 0x6d5233);

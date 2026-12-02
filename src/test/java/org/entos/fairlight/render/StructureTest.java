@@ -17,9 +17,9 @@ import java.awt.image.BufferedImage;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Granskar bildens uppbyggnad med färgkodade bilder, utan referensbilder. */
+/** Checks how the picture is built up using colour-coded images, without reference images. */
 class StructureTest {
-    /** Ger tillbaka {figurens bildpunkter, täckta av sockel, täckta av karm, täckta av hel vägg, högsta sockelrad över fötterna}. */
+    /** Returns {the figure's pixels, covered by plinth, covered by frame, covered by full wall, highest plinth row above the feet}. */
     static int[] coverage(World w) {
         Shots.Shot shot = Shots.ids(w);
         Body p = w.player();
@@ -60,15 +60,15 @@ class StructureTest {
                     p.spaceId = id;
                     if (!new MoveResolver(w).free(p, p.bounds()) || !p.grounded) continue;
                     int[] c = coverage(w);
-                    String where = id + " vid " + x + ", " + y;
-                    assertTrue(c[0] > 500, "figuren syns inte i bild i " + where);
-                    assertEquals(0, c[3], "hel vägg framför figuren i " + where);
-                    assertTrue(c[4] <= 20, "sockeln når för högt upp på figuren i " + where + ": " + c[4] + " rader");
-                    assertTrue(c[2] <= c[0] * 0.35, "dörrkarmen skymmer för mycket i " + where + ": " + c[2] + " av " + c[0]);
+                    String where = id + " at " + x + ", " + y;
+                    assertTrue(c[0] > 500, "the figure is not visible in " + where);
+                    assertEquals(0, c[3], "full wall in front of the figure in " + where);
+                    assertTrue(c[4] <= 20, "the plinth reaches too high up the figure in " + where + ": " + c[4] + " rows");
+                    assertTrue(c[2] <= c[0] * 0.35, "the door frame hides too much in " + where + ": " + c[2] + " of " + c[0]);
                     checked++;
                 }
             }
-            assertTrue(checked > 20, "för få lägen prövade i " + id);
+            assertTrue(checked > 20, "too few positions tried in " + id);
         }
     }
 
@@ -91,9 +91,9 @@ class StructureTest {
                 dim++;
                 double ax = (x + 0.5 - shot.imgX(0)) / shot.k(), ay = (y + 0.5 - shot.imgY(0)) / shot.k();
                 assertTrue(holes.contains(ax, ay) || holes.intersects(ax - 1, ay - 1, 2, 2),
-                    "skymt utanför sin öppning vid " + x + ", " + y);
+                    "glimpse outside its opening at " + x + ", " + y);
             }
         }
-        assertTrue(dim > 100, "ingen skymt syntes alls: " + dim);
+        assertTrue(dim > 100, "no glimpse showed at all: " + dim);
     }
 }

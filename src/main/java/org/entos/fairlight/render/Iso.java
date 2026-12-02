@@ -5,7 +5,7 @@ import org.entos.fairlight.scene.Projection;
 
 import java.awt.Polygon;
 
-/** Hjälp för att rita lådor: världspunkter till bildpunkter i grundskala. */
+/** Helpers for drawing boxes: world points to pixels at base scale. */
 public final class Iso {
     private Iso() { }
 
@@ -26,19 +26,19 @@ public final class Iso {
             { b.maxX(), b.maxY(), z }, { b.minX(), b.maxY(), z } });
     }
 
-    /** Sidan som vetter nedåt höger på bilden (högst X). */
+    /** The side that faces down and to the right in the image (highest X). */
     public static Polygon right(Bounds3D b) {
         return poly(new double[][] { { b.maxX(), b.minY(), b.maxZ() }, { b.maxX(), b.maxY(), b.maxZ() },
             { b.maxX(), b.maxY(), b.minZ() }, { b.maxX(), b.minY(), b.minZ() } });
     }
 
-    /** Sidan som vetter nedåt vänster på bilden (högst Y). */
+    /** The side that faces down and to the left in the image (highest Y). */
     public static Polygon left(Bounds3D b) {
         return poly(new double[][] { { b.minX(), b.maxY(), b.maxZ() }, { b.maxX(), b.maxY(), b.maxZ() },
             { b.maxX(), b.maxY(), b.minZ() }, { b.minX(), b.maxY(), b.minZ() } });
     }
 
-    /** Hela lådans kontur på bilden: en sexhörning. */
+    /** The whole outline of the box in the image: a hexagon. */
     public static Polygon silhouette(Bounds3D b) {
         return poly(new double[][] {
             { b.minX(), b.minY(), b.maxZ() }, { b.maxX(), b.minY(), b.maxZ() }, { b.maxX(), b.minY(), b.minZ() },

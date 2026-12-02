@@ -15,7 +15,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Spelets lägen mot varje knapp. */
+/** The game's modes against every button. */
 class FlowTest {
     static final class FakeHost implements GameFlow.Host {
         final Map<String, WorldSnapshot> saved = new LinkedHashMap<>();
@@ -54,7 +54,7 @@ class FlowTest {
         assertEquals("Sound: off", labels(f).get(1));
         tap(f, Button.UP);
         tap(f, Button.UP);
-        assertEquals(3, f.menuIndex(), "menyn går runt");
+        assertEquals(3, f.menuIndex(), "the menu wraps around");
         tap(f, Button.CONFIRM);
         assertTrue(host.quit);
         tap(f, Button.DOWN);
@@ -69,7 +69,7 @@ class FlowTest {
         f.step(InputFrame.of(Button.JUMP));
         assertEquals(Mode.PLAY, f.mode());
         for (int i = 0; i < 20; i++) f.step(InputFrame.of(Button.JUMP));
-        assertEquals(0, f.session().world.player().z, 1e-9, "hoppknappen hölls redan nere");
+        assertEquals(0, f.session().world.player().z, 1e-9, "the jump button was already held down");
     }
 
     @Test
@@ -80,7 +80,7 @@ class FlowTest {
         tap(f, Button.PAUSE);
         assertEquals(Mode.PAUSE, f.mode());
         hold(f, 30, Button.RIGHT);
-        assertEquals(t, f.session().world.tick, "spelet står still i pausen");
+        assertEquals(t, f.session().world.tick, "the game stands still while paused");
         tap(f, Button.PAUSE);
         assertEquals(Mode.PLAY, f.mode());
         tap(f, Button.INVENTORY);
@@ -122,7 +122,7 @@ class FlowTest {
         assertEquals(List.of("Slot 2", "Back"), labels(f));
         tap(f, Button.CONFIRM);
         assertEquals(Mode.PLAY, f.mode());
-        assertEquals(x, f.session().world.player().x, 1e-9, "läget från sparningen");
+        assertEquals(x, f.session().world.player().x, 1e-9, "the position from the save");
     }
 
     @Test

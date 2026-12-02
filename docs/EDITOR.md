@@ -1,83 +1,83 @@
-# Redigeringsläget
+# The level editor
 
-Välj **Level editor** i spelets meny. Texterna i spelet och editorn är på engelska; här står deras namn som de syns. Editorn öppnar den karta som spelet använder, visar ett utrymme i taget och har en panel till höger. Esc går tillbaka till menyn.
+Choose **Level editor** in the game's menu. The texts in the game and the editor are in English; their names are given here as they appear. The editor opens the level that the game uses, shows one space at a time and has a panel on the right. Esc goes back to the menu.
 
-Editorn ritar med spelets egen ritkod, med ljus och skuggor. Alla väggar visas som socklar, så att inget skymmer.
+The editor draws with the game's own drawing code, with light and shadows. All walls are shown as plinths, so that nothing blocks the view.
 
-## Verktyg
+## Tools
 
-| Verktyg | Gör |
+| Tool | Does |
 |---|---|
-| Select and move | Klick markerar en sak, en öppning eller en mekanism. Dra flyttar en sak. Klick på tomt golv markerar utrymmet |
-| New space | Dra upp en rektangel på golvet. Typen väljs i panelen. Väggar dras automatiskt |
-| Stairs up | Tryck där trappan ska börja och dra åt det håll den ska gå uppåt. Trappan når våningen ovanför, och våningen får ett hål där huvudet annars skulle slå i taket |
-| Opening | Klick nära en vägg sätter ett dörrhål (Doorway), en dörr (Door), en låst dörr (Locked door), ett gallerfönster (Barred window) eller en öppen sida (Open side) |
-| Place thing | Klick ställer den valda saken på golvet, eller ovanpå det som står där |
-| Mechanism | Klick sätter en tryckplatta eller en korg, kopplad till den senast satta dörren |
+| Select and move | A click selects a thing, an opening or a mechanism. Dragging moves a thing. A click on empty floor selects the space |
+| New space | Drag out a rectangle on the floor. The kind is chosen in the panel. Walls are drawn automatically |
+| Stairs up | Press where the stairs should start and drag in the direction they should rise. The stairs reach the floor above, and that floor gets a hole where the head would otherwise hit the ceiling |
+| Opening | A click near a wall places a Doorway, a Door, a Locked door, a Barred window or an Open side |
+| Place thing | A click puts the chosen thing on the floor, or on top of whatever stands there |
+| Mechanism | A click places a pressure plate or a basket, linked to the door placed most recently |
 
-Sakerna i listan är spelets alla arketyper: startplatsen (`player`), draken, fiender, möbler, föremål och ljuskällor (`walltorch`, `brazier`, `candle`, `lantern`, `torch`).
+The things in the list are all of the game's archetypes: the start position (`player`), the dragon, enemies, furniture, items and light sources (`walltorch`, `brazier`, `candle`, `lantern`, `torch`).
 
-## Egenskaper
+## Properties
 
-Det markerade visas under **Selected**. Ändra och tryck **Apply**.
+The selection is shown under **Selected**. Change it and press **Apply**.
 
-- **Sak:** namn, etikett, text (för rullar), vilken dörr en nyckel öppnar (*Opens door*), vem som bär saken (*Carried by*), och om den är vriden ett kvarts varv.
-- **Dörr:** namn, låst, mekanisk (öppnas bara av en mekanism), galler (går att se igenom), och regel på ena sidan.
-- **Mekanism:** vilken dörr den styr och vilken vikt som krävs.
-- **Utrymme:** namn, typ, golv, golvhöjd, höjd och atmosfär (*Atmosphere*: `mist`, `ash`, `embers`, `dust` eller `none`).
+- **Thing:** name, label, text (for scrolls), which door a key opens (*Opens door*), who carries the thing (*Carried by*), and whether it is turned a quarter turn.
+- **Door:** name, locked, mechanical (opened only by a mechanism), grille (can be seen through), and a bolt on one side.
+- **Mechanism:** which door it controls and what weight it needs.
+- **Space:** name, type, floor, floor height, height and atmosphere (*Atmosphere*: `mist`, `ash`, `embers`, `dust` or `none`).
 
-En nyckel öppnar dörren vars namn står i fältet *Opens door*. En fiende tappar det den bär när den dör.
+A key opens the door whose name is in the *Opens door* field. An enemy drops what it carries when it dies.
 
-**Make goal** gör den markerade varelsen till spelets mål: när den dör är spelet vunnet.
+**Make goal** makes the selected creature the game's goal: when it dies, the game is won.
 
-## Torn och våningar
+## Towers and floors
 
-1. Markera ett rum och tryck **New floor above**. En våning med samma golvyta läggs ovanpå, och editorn visar den.
-2. Gå ned till rummet med PgDn, välj **Stairs up** och dra från trappans fot åt det håll den ska stiga.
-3. Trappan har ett steg per kvarts höjd, 0,4 rutor långa. Får den inte plats säger statusraden hur lång den behöver vara.
+1. Select a room and press **New floor above**. A floor with the same floor area is placed on top, and the editor shows it.
+2. Go down to the room with PgDn, choose **Stairs up** and drag from the foot of the stairs in the direction they should rise.
+3. The stairs have one step per quarter unit of height, each 0.4 squares long. If they do not fit, the status line says how long they need to be.
 
-Ångra tar bort hela trappan med sitt hål. **Remove floor hole** tar bort det senast gjorda hålet i det visade utrymmet. Ett utrymme utan tak, som en gård, kan inte ha en våning ovanpå.
+Undo removes the whole flight of stairs with its hole. **Remove floor hole** removes the most recently made hole in the space shown. A space without a roof, such as a courtyard, cannot have a floor above.
 
-## Tid och väder
+## Time and weather
 
-- **Time of day shown** är ett reglage för vilken timme editorn visar, så att ett rum går att se i skymningen eller på natten medan man bygger. Det ändrar inte kartan.
-- **Clock and weather...** ställer in kartans klocka och väder: starttimme, hur många minuter i verkligheten ett dygn tar, en fast timme (tomt betyder att klockan går), andel regn och andel moln.
-- Atmosfären väljs per utrymme under **Selected**: markdimma (`mist`), aska (`ash`), aska och glöd (`embers`), damm (`dust`).
-- Vid zoom under 0,5 visar editorn bara grundljuset, utan ljuskällor och partiklar, så att stora utrymmen förblir snabba.
+- **Time of day shown** is a slider for the hour the editor shows, so that you can see a room at dusk or at night while you build. It does not change the level.
+- **Clock and weather...** sets the level's clock and weather: start hour, how many real minutes a day takes, a fixed hour (empty means the clock runs), share of rain and share of clouds.
+- The atmosphere is chosen per space under **Selected**: ground mist (`mist`), ash (`ash`), ash and embers (`embers`), dust (`dust`).
+- At a zoom below 0.5 the editor shows only the base light, without light sources and particles, so that large spaces stay fast.
 
-## Tangenter
+## Keys
 
-| Tangent | Gör |
+| Key | Does |
 |---|---|
-| Delete | Tar bort det markerade |
-| Ctrl+Z, Ctrl+Y | Ångra, gör om |
-| PgUp, PgDn | Byter utrymme |
-| F5 | Provspelar. F5 igen går tillbaka till editorn |
-| Ctrl+S | Sparar |
-| Esc | Till menyn |
+| Delete | Removes the selection |
+| Ctrl+Z, Ctrl+Y | Undo, redo |
+| PgUp, PgDn | Change space |
+| F5 | Play-tests. F5 again goes back to the editor |
+| Ctrl+S | Saves |
+| Esc | To the menu |
 
-## Granskning
+## Checks
 
-Kartan granskas efter varje ändring. Överst i bilden står felen:
+The level is checked after every change. The errors are shown at the top of the picture:
 
-- **Fel i uppbyggnaden**, som en sak inuti en vägg eller en nyckel till en dörr som inte finns. Kartan går då inte att provspela eller spara.
-- **Fel i nåbarhet**, som ett utrymme ingen kan komma till. De stoppar inte arbetet, eftersom en halvfärdig karta ofta ser ut så.
+- **Errors in the structure**, such as a thing inside a wall or a key to a door that does not exist. The level then cannot be play-tested or saved.
+- **Reachability errors**, such as a space that no one can get to. They do not stop the work, since a half-finished level often looks like that.
 
-Står det *The level is valid and can be won* går varje utrymme, varje nyckel och målet att nå i rätt ordning.
+If it says *The level is valid and can be won*, every space, every key and the goal can be reached in the right order.
 
-## Filer
+## Files
 
-**Save** skriver kartan till `~/.askvinge/levels/<kartans namn>.json`, eller till filen som gavs med `--level`. Den sparade kartan blir också den som **New game** använder tills programmet stängs.
+**Save** writes the level to `~/.askvinge/levels/<level name>.json`, or to the file given with `--level`. The saved level also becomes the one that **New game** uses until the program is closed.
 
-Starta spelet med en sparad karta:
+Start the game with a saved level:
 
 ```
-java -jar target/askvinge.jar --level ~/.askvinge/levels/min-karta.json
+java -jar target/askvinge.jar --level ~/.askvinge/levels/my-level.json
 ```
 
-## Att tänka på
+## Things to keep in mind
 
-- Ett utrymme måste vara minst 2 × 2 rutor och får inte överlappa ett annat.
-- När ett utrymme läggs till eller tas bort dras väggarna om. Öppningar som fortfarande passar i en vägg följer med, övriga faller bort. Statusraden säger hur många.
-- Luckor i golvet, som källarluckan i köket, går ännu inte att göra i editorn. De skrivs i kartfilen.
-- Trappor går bara uppåt från det visade utrymmet. För en trappa ned: gå till våningen under och bygg den därifrån.
+- A space must be at least 2 × 2 squares and must not overlap another space.
+- When a space is added or removed, the walls are redrawn. Openings that still fit in a wall come along; the rest are dropped. The status line says how many.
+- Hatches in the floor, like the cellar hatch in the Kitchen, cannot yet be made in the editor. They are written in the level file.
+- Stairs only go upwards from the space shown. For stairs going down: go to the floor below and build them from there.

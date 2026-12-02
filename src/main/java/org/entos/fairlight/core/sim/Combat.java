@@ -9,7 +9,7 @@ import org.entos.fairlight.core.model.Body;
 import org.entos.fairlight.core.model.Brain;
 import org.entos.fairlight.core.model.World;
 
-/** Spelarens hugg. Varje hugg träffar ett mål högst en gång. */
+/** The player's sword blows. Each blow hits a target at most once. */
 final class Combat {
     private final Simulation sim;
     private final World world;
@@ -39,7 +39,7 @@ final class Combat {
         if (a.attackTick >= Rules.ticks(0.3)) a.attackTick = -1;
     }
 
-    /** Träffytan: figurens låda förlängd åt det håll den är vänd. */
+    /** The hit area: the figure's box stretched in the direction it faces. */
     Bounds3D hitBox(Body p) {
         Dir8 f = p.facing;
         double r = f.dx != 0 && f.dy != 0 ? rules.attackReach / Math.sqrt(2) : rules.attackReach;

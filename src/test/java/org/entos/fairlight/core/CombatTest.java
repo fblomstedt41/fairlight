@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Hugg, fiender och draken. */
+/** Sword blows, enemies and the dragon. */
 class CombatTest {
     private static WorldBuilder arena() {
         WorldBuilder b = new WorldBuilder();
@@ -48,17 +48,17 @@ class CombatTest {
         new Bot(h).fight(guard, 600);
         assertFalse(guard.alive);
         long hits = h.all(GameEvent.Hit.class).stream().filter(e -> e.target() == guard.id).count();
-        assertEquals(4, hits, "åtta i hälsa, två per hugg");
-        assertTrue(h.world.tick - start >= 3 * 30, "minst en halv sekund mellan huggen");
+        assertEquals(4, hits, "eight health, two per blow");
+        assertTrue(h.world.tick - start >= 3 * 30, "at least half a second between blows");
         assertEquals(1, h.all(GameEvent.Died.class).stream().filter(e -> e.body() == guard.id).count());
     }
 
     @Test
     void aGuardSeesAheadButNotBehindUnlessClose() {
-        assertTrue(noticedFrom(6, 10), "fyra rutor rakt framför");
-        assertFalse(noticedFrom(6, 2), "fyra rutor bakom ryggen");
-        assertTrue(noticedFrom(6, 4.8), "tätt bakom ryggen");
-        assertFalse(noticedFrom(11.5, 11.5), "utom synhåll");
+        assertTrue(noticedFrom(6, 10), "four tiles straight ahead");
+        assertFalse(noticedFrom(6, 2), "four tiles behind its back");
+        assertTrue(noticedFrom(6, 4.8), "close behind its back");
+        assertFalse(noticedFrom(11.5, 11.5), "out of sight");
     }
 
     private static boolean noticedFrom(double x, double y) {
@@ -86,16 +86,16 @@ class CombatTest {
         g.brain.faceY = 0;
         Harness h = new Harness(b.build());
         h.idle(240);
-        assertTrue(p.actor.health < 20, "knekten ska ha huggit");
+        assertTrue(p.actor.health < 20, "the guard should have struck");
         assertTrue(h.all(GameEvent.Hurt.class).stream().allMatch(e -> e.damage() == 2));
         int after = p.actor.health;
         new Bot(h).walkTo(11, 6).walkTo(16, 6);
         h.idle(600);
-        assertEquals("A", g.spaceId, "knekten lämnar inte sitt utrymme");
+        assertEquals("A", g.spaceId, "the guard does not leave its space");
         assertEquals(Brain.State.IDLE, g.brain.state);
         assertEquals(5, g.x, 0.2);
         assertEquals(6, g.y, 0.2);
-        assertTrue(p.actor.health >= after - 2, "ingen mer skada efter flykten");
+        assertTrue(p.actor.health >= after - 2, "no more damage after the escape");
     }
 
     @Test
@@ -105,7 +105,7 @@ class CombatTest {
         b.enemy("hound", 4, 6, 0);
         Harness h = new Harness(b.build());
         h.idle(300);
-        assertTrue(p.actor.health <= 17, "hunden ska ha bitit några gånger: " + p.actor.health);
+        assertTrue(p.actor.health <= 17, "the hound should have bitten a few times: " + p.actor.health);
         assertTrue(h.all(GameEvent.Hurt.class).stream().allMatch(e -> e.damage() == 1));
     }
 
@@ -114,13 +114,13 @@ class CombatTest {
         WorldBuilder b = arena();
         Body p = b.player(5, 6, 0);
         Body cap = b.enemy("captain", 6.1, 6, 0);
-        Body key = b.key("Rustnyckeln", "armoury", 0, 0, 0);
+        Body key = b.key("Armoury key", "armoury", 0, 0, 0);
         b.carries(cap, key);
         Harness h = armed(b);
         p.actor.health = p.actor.maxHealth = 60;
         new Bot(h).fight(cap, 1500);
         assertFalse(cap.alive);
-        assertTrue(key.present(), "nyckeln ska ligga kvar där hövdingen föll");
+        assertTrue(key.present(), "the key should be left where the captain fell");
         h.idle(30);
         new Bot(h).walkTo(key.x - 0.5, key.y).face(Dir8.E).tap(Button.USE);
         assertEquals(p.id, key.heldBy);
@@ -138,10 +138,10 @@ class CombatTest {
         assertEquals(1, h.count(GameEvent.PlayerDied.class));
         double x = p.x;
         h.hold(60, Button.RIGHT);
-        assertEquals(x, p.x, 0.6, "en död figur styrs inte");
+        assertEquals(x, p.x, 0.6, "a dead figure cannot be steered");
     }
 
-    // ---- draken ------------------------------------------------------------
+    // ---- the dragon --------------------------------------------------------
 
     private static WorldBuilder field() {
         WorldBuilder b = new WorldBuilder();
@@ -166,8 +166,8 @@ class CombatTest {
 
     @Test
     void fireBurnsInTheOpenButNotBehindStone() {
-        assertEquals(6, fireDamage(false), "två träffar om tre under en eldstöt");
-        assertEquals(0, fireDamage(true), "bakom ett stenblock bränns ingen");
+        assertEquals(6, fireDamage(false), "two hits of three during one blast of fire");
+        assertEquals(0, fireDamage(true), "nobody burns behind a stone block");
     }
 
     private static int fireDamage(boolean cover) {
@@ -187,7 +187,7 @@ class CombatTest {
         Body d = b.dragon("askvinge", 11, 5, 0);
         Harness h = armed(b);
         Bot bot = new Bot(h);
-        // kroppen är osårbar
+        // the body is invulnerable
         bot.walkTo(13, 9).walkTo(13, 6.8);
         bot.walkTo(12.8, 5).face(Dir8.W).tap(Button.ATTACK);
         h.idle(20);
@@ -208,16 +208,16 @@ class CombatTest {
         d.actor.health = 30;
         h.idle(60 + 42 - 2);
         assertEquals(Brain.State.CROUCH, d.brain.state);
-        // kliv ur banan
+        // step out of its path
         h.hold(40, Button.RIGHT, Button.RUN);
         h.idle(120);
-        assertEquals(Brain.State.STUNNED, d.brain.state, "draken ska ha rusat in i stenen");
-        assertEquals(20, p.actor.health, "figuren hann undan");
+        assertEquals(Brain.State.STUNNED, d.brain.state, "the dragon should have charged into the stone");
+        assertEquals(20, p.actor.health, "the figure got clear in time");
         Body head = h.world.bodies.get(d.brain.headId);
-        assertEquals(0, head.z, 1e-9, "huvudet ligger på marken");
+        assertEquals(0, head.z, 1e-9, "the head lies on the ground");
         new DragonTactics(h, d).fight(100);
         long hits = h.all(GameEvent.Hit.class).stream().filter(e -> e.target() == d.id).count();
-        assertTrue(hits >= 2, "ska ha hunnit hugga: " + hits);
+        assertTrue(hits >= 2, "should have had time to strike: " + hits);
         assertTrue(h.all(GameEvent.Hit.class).stream().filter(e -> e.target() == d.id).allMatch(e -> e.damage() == 4));
     }
 
@@ -228,15 +228,15 @@ class CombatTest {
         Body d = b.dragon("askvinge", 11, 5, 0);
         b.world.winBody = "askvinge";
         Harness h = armed(b);
-        assertTrue(new DragonTactics(h, d).fight(60 * 60 * 6), "draken ska gå att besegra, hälsa kvar " + d.actor.health);
+        assertTrue(new DragonTactics(h, d).fight(60 * 60 * 6), "the dragon should be beatable, health left " + d.actor.health);
         assertTrue(p.actor.health > 0);
-        assertFalse(h.world.won, "segern räknas först efter tre sekunder");
+        assertFalse(h.world.won, "the win only counts after three seconds");
         h.idle(181);
         assertTrue(h.world.won);
         assertEquals(1, h.count(GameEvent.Won.class));
-        assertTrue(h.all(GameEvent.Dragon.class).stream().anyMatch(e -> e.what().equals("rage")), "skede två ska ha nåtts");
+        assertTrue(h.all(GameEvent.Dragon.class).stream().anyMatch(e -> e.what().equals("rage")), "phase two should have been reached");
         assertTrue(h.all(GameEvent.Dragon.class).stream().anyMatch(e -> e.what().equals("claw_raise")), "the claw should have been raised");
-        System.out.println("drakstrid: " + h.world.tick / 60 + " s, spelarens hälsa kvar " + p.actor.health);
+        System.out.println("dragon fight: " + h.world.tick / 60 + " s, player health left " + p.actor.health);
     }
 
     // ---- the dragon's claw and tail ------------------------------------------
@@ -407,9 +407,9 @@ class CombatTest {
         Harness h = aboutToFly(11, 12);
         Body d = dragonOf(h);
         until(h, Brain.State.HOVER);
-        assertEquals(Catalog.Dragon.FLY_HEIGHT, d.z, 1e-9, "draken flyger på sin höjd");
+        assertEquals(Catalog.Dragon.FLY_HEIGHT, d.z, 1e-9, "the dragon flies at its height");
         Body head = h.world.bodies.get(d.brain.headId);
-        assertTrue(head.z > 2.5, "huvudet är uppe i luften");
+        assertTrue(head.z > 2.5, "the head is up in the air");
         assertTrue(h.all(GameEvent.Dragon.class).stream().anyMatch(e -> e.what().equals("takeoff")));
         // standing right under the head and swinging: nothing to reach
         h.player().x = head.x;
@@ -417,33 +417,33 @@ class CombatTest {
         h.player().facing = Dir8.N;
         h.clearEvents();
         h.tap(Button.ATTACK).idle(20);
-        assertEquals(0, h.all(GameEvent.Hit.class).stream().filter(e -> e.target() == d.id).count(), "huvudet i luften går inte att skada");
-        assertFalse(d.bounds().intersects(h.player().bounds(), 1e-6), "kroppen flyger över henne");
+        assertEquals(0, h.all(GameEvent.Hit.class).stream().filter(e -> e.target() == d.id).count(), "the head in the air cannot be hurt");
+        assertFalse(d.bounds().intersects(h.player().bounds(), 1e-6), "the body flies over her");
     }
 
     @Test
     void theFireFromTheAirBurnsAlongTheLineButNotBesideIt() {
         Harness on = aboutToFly(11, 12);
         until(on, Brain.State.LAND);
-        assertTrue(fireHits(on) >= 1, "den som står kvar i linjen bränns");
+        assertTrue(fireHits(on) >= 1, "whoever stays in the line is burnt");
 
         Harness beside = aboutToFly(11, 12);
         until(beside, Brain.State.HOVER);
         // the line is chosen; she steps 2.2 to the side of it
         beside.player().x = 13.2;
         until(beside, Brain.State.LAND);
-        assertEquals(0, fireHits(beside), "ett kliv åt sidan räcker");
+        assertEquals(0, fireHits(beside), "one step to the side is enough");
     }
 
     @Test
     void aStoneSheltersOnlyWhoeverStandsCloseBehindIt() {
         Harness close = aboutToFly(11, 10.8, 11, 10);
         until(close, Brain.State.LAND);
-        assertEquals(0, fireHits(close), "tätt bakom stenen skyddar den mot elden ovanifrån");
+        assertEquals(0, fireHits(close), "close behind the stone shelters her from the fire from above");
 
         Harness far = aboutToFly(11, 12.6, 11, 10);
         until(far, Brain.State.LAND);
-        assertTrue(fireHits(far) >= 1, "en bit bakom stenen når elden ovanifrån henne ändå");
+        assertTrue(fireHits(far) >= 1, "a little way behind the stone the fire from above still reaches her");
     }
 
     @Test
@@ -457,11 +457,11 @@ class CombatTest {
         p.actor.invulnerable = 0;
         until(h, Brain.State.REST);
         assertTrue(h.all(GameEvent.Hurt.class).stream().anyMatch(e -> e.cause().equals("land") && e.damage() == Catalog.Dragon.LAND_DAMAGE),
-            "landningen träffar henne");
-        assertFalse(d.bounds().intersects(p.bounds(), 1e-6), "hon kastas ut under draken");
-        assertEquals(d.brain.groundZ, d.z, 1e-9, "draken står på marken igen");
+            "the landing strikes her");
+        assertFalse(d.bounds().intersects(p.bounds(), 1e-6), "she is thrown out from under the dragon");
+        assertEquals(d.brain.groundZ, d.z, 1e-9, "the dragon stands on the ground again");
         Body head = h.world.bodies.get(d.brain.headId);
-        assertTrue(head.z < d.z + 0.5, "och vilar med huvudet nere");
+        assertTrue(head.z < d.z + 0.5, "and rests with its head down");
     }
 
     @Test
@@ -478,8 +478,8 @@ class CombatTest {
             if (d.brain.state == Brain.State.TAKEOFF && last != Brain.State.TAKEOFF) phases.add(d.brain.phase);
             last = d.brain.state;
         }
-        assertTrue(d.actor.health <= 0, "testspelaren besegrar den flygande draken");
-        assertEquals(java.util.Set.of(1, 2), phases, "draken flyger i båda skedena");
+        assertTrue(d.actor.health <= 0, "the test player defeats the flying dragon");
+        assertEquals(java.util.Set.of(1, 2), phases, "the dragon flies in both phases");
         assertTrue(h.all(GameEvent.Dragon.class).stream().anyMatch(e -> e.what().equals("land")));
     }
 
@@ -504,6 +504,6 @@ class CombatTest {
         snap.applyTo(b.world);
         b.sim.setPreviousInput(new org.entos.fairlight.core.sim.InputFrame(snap.inputBits));
         for (int i = cut; i < a.recorded.size(); i++) b.step(a.recorded.get(i));
-        assertEquals(expected, org.entos.fairlight.core.save.WorldSnapshot.take(b.world, 0).fingerprint(), "sparning mitt i en överflygning ändrar inget");
+        assertEquals(expected, org.entos.fairlight.core.save.WorldSnapshot.take(b.world, 0).fingerprint(), "saving mid-flight changes nothing");
     }
 }

@@ -1,12 +1,12 @@
 package org.entos.fairlight.core.geom;
 
-/** En axelparallell låda i världskoordinater. Oföränderlig. */
+/** An axis-aligned box in world coordinates. Immutable. */
 public record Bounds3D(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
 
-    /** Minsta genomträngning som räknas som överlapp. Kant i kant är inte överlapp. */
+    /** The smallest penetration that counts as overlap. Edge to edge is not overlap. */
     public static final double EPS = 1e-6;
 
-    /** Låda med mittpunkt (cx, cy) i golvplanet, botten vid z och måtten sx, sy, sz. */
+    /** A box centred on (cx, cy) in the floor plane, with its bottom at z and the size sx, sy, sz. */
     public static Bounds3D ofCentre(double cx, double cy, double z, double sx, double sy, double sz) {
         return new Bounds3D(cx - sx / 2, cy - sy / 2, z, cx + sx / 2, cy + sy / 2, z + sz);
     }
@@ -26,7 +26,7 @@ public record Bounds3D(double minX, double minY, double minZ, double maxX, doubl
     public double centreX() { return (minX + maxX) / 2; }
     public double centreY() { return (minY + maxY) / 2; }
 
-    /** Sant om lådorna tränger in i varandra mer än eps på led a. */
+    /** True if the boxes overlap by more than eps along axis a. */
     public boolean overlapsOn(Axis a, Bounds3D o, double eps) {
         return min(a) < o.max(a) - eps && max(a) > o.min(a) + eps;
     }
@@ -55,7 +55,7 @@ public record Bounds3D(double minX, double minY, double minZ, double maxX, doubl
         };
     }
 
-    /** Lådan utdragen med d längs led a (d kan vara negativ). */
+    /** The box stretched by d along axis a (d may be negative). */
     public Bounds3D extrude(Axis a, double d) {
         double lo = Math.min(0, d), hi = Math.max(0, d);
         return switch (a) {

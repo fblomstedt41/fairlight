@@ -9,13 +9,13 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-/** En inspelning: knapparna för varje steg, packade som par av knappmönster och antal steg. */
+/** A recording: the buttons for each step, packed as pairs of button pattern and number of steps. */
 public final class ReplayIO {
     public static final class Replay {
         public String format = "askvinge-replay";
         public String level;
         public int ticks;
-        /** Par: knappmönster, antal steg i rad. */
+        /** Pairs: button pattern, number of steps in a row. */
         public int[] runs;
     }
 
@@ -56,9 +56,9 @@ public final class ReplayIO {
         return parse(Files.readString(file, StandardCharsets.UTF_8));
     }
 
-    public static final String DEMO = "/replays/genomspelning.json";
+    public static final String DEMO = "/replays/playthrough.json";
 
-    /** Genomspelningen som följer med spelet, eller null om den saknas. */
+    /** The playthrough that ships with the game, or null if it is missing. */
     public static Replay loadDemo() {
         try (java.io.InputStream in = ReplayIO.class.getResourceAsStream(DEMO)) {
             return in == null ? null : parse(new String(in.readAllBytes(), StandardCharsets.UTF_8));

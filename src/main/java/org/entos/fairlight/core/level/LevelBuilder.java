@@ -13,8 +13,8 @@ import java.util.List;
 import java.util.TreeSet;
 
 /**
- * Skriver en karta i kod. Utrymmen läggs ut först, sedan drar autoWalls väggar längs alla kanter,
- * och därefter öppnas dörrar och fönster i väggen mellan två namngivna utrymmen.
+ * Writes a level in code. Spaces are laid out first, then autoWalls runs walls along every edge,
+ * and after that doors and windows are opened in the wall between two named spaces.
  */
 public final class LevelBuilder {
     public final LevelDef def;
@@ -26,7 +26,7 @@ public final class LevelBuilder {
         def.title = title;
     }
 
-    /** Arbetar vidare på en befintlig karta. Används av editorn. */
+    /** Works on an existing level. Used by the editor. */
     public LevelBuilder(LevelDef existing) { def = existing; }
 
     public SpaceDef space(String id, String name, SpaceKind kind, double minX, double minY, double maxX, double maxY,
@@ -48,7 +48,7 @@ public final class LevelBuilder {
 
     private static boolean outdoors(SpaceDef s) { return SpaceKind.valueOf(s.kind).outdoors; }
 
-    /** Hur hög väggen runt ett utrymme är, och av vad. */
+    /** How high the wall around a space is, and what it is made of. */
     private static double wallHeight(SpaceDef s) {
         return switch (SpaceKind.valueOf(s.kind)) {
             case WALLWALK -> 2.0;
@@ -71,7 +71,7 @@ public final class LevelBuilder {
         return Math.min(a.floorZ + a.height, b.floorZ + b.height) - Math.max(a.floorZ, b.floorZ) > 0.5;
     }
 
-    /** Grannen till a på en kant, vid läget t längs kanten. */
+    /** The neighbour of a on an edge, at position t along the edge. */
     private SpaceDef neighbour(SpaceDef a, boolean alongX, double at, boolean lowSide, double t) {
         for (SpaceDef b : def.spaces) {
             if (b == a || !zOverlap(a, b)) continue;
@@ -84,8 +84,8 @@ public final class LevelBuilder {
     }
 
     /**
-     * Drar väggar längs alla kanter. Varje sträcka med samma granne blir en vägg med namnet
-     * "A|B.k", eller "A|.k" där inget utrymme finns bortom kanten.
+     * Runs walls along every edge. Each stretch with the same neighbour becomes a wall named
+     * "A|B.k", or "A|.k" where there is no space beyond the edge.
      */
     public LevelBuilder autoWalls() {
         for (SpaceDef a : def.spaces) {
@@ -114,7 +114,7 @@ public final class LevelBuilder {
             while (j + 1 < c.size() && neighbour(a, alongX, at, lowSide, (c.get(j) + c.get(j + 1)) / 2) == n) j++;
             double from = c.get(i), to = c.get(j);
             i = j;
-            if (n != null && n.id.compareTo(a.id) < 0) continue; // väggen dras från grannens sida
+            if (n != null && n.id.compareTo(a.id) < 0) continue; // the wall is run from the neighbour's side
             WallDef w = new WallDef();
             w.alongX = alongX;
             w.at = at;
@@ -125,7 +125,7 @@ public final class LevelBuilder {
                 w.height = wallHeight(a);
                 w.material = material(a);
             } else {
-                // väggen står på det högre av de två golven; under det har det lägre utrymmet egna väggar
+                // the wall stands on the higher of the two floors; below that the lower space has walls of its own
                 w.baseZ = Math.max(a.floorZ, n.floorZ);
                 double top = Math.max(a.floorZ + wallHeight(a), n.floorZ + wallHeight(n));
                 if (outdoors(a) && outdoors(n)) top = Math.min(a.floorZ + wallHeight(a), n.floorZ + wallHeight(n));
@@ -140,7 +140,7 @@ public final class LevelBuilder {
         }
     }
 
-    /** Väggen mellan två utrymmen som täcker sträckan from..to. */
+    /** The wall between two spaces that covers the stretch from..to. */
     public WallDef between(String a, String b, double from, double to) {
         for (WallDef w : def.walls) {
             String pair = w.id.substring(0, w.id.lastIndexOf('.'));
@@ -149,7 +149,7 @@ public final class LevelBuilder {
         throw new IllegalArgumentException("no wall between " + a + " and " + b + " covers " + from + ".." + to);
     }
 
-    /** Ytterväggen på ett utrymmes kant (N, S, W eller E) som täcker sträckan. */
+    /** The outer wall on a space's edge (N, S, W or E) that covers the stretch. */
     public WallDef outer(String space, char side, double from, double to) {
         SpaceDef s = def.space(space);
         boolean alongX = side == 'N' || side == 'S';
@@ -172,12 +172,12 @@ public final class LevelBuilder {
         return o;
     }
 
-    /** Dörrhål utan dörr, 1,5 högt. */
+    /** A doorway without a door, 1.5 high. */
     public OpeningDef doorway(String a, String b, double from, double to) {
         return open(between(a, b, from, to), "DOORWAY", from, to, 0, 1.5);
     }
 
-    /** Helt öppen sida mellan två utrymmen, till exempel mellan två skogsdelar. */
+    /** A fully open side between two spaces, for example between two parts of a forest. */
     public OpeningDef openSide(String a, String b, double from, double to) {
         WallDef w = between(a, b, from, to);
         return open(w, "OPEN_SIDE", from, to, 0, w.height);
@@ -240,7 +240,7 @@ public final class LevelBuilder {
         return t;
     }
 
-    /** En trappa av steg om 0,25 i höjd från (x, y) i riktningen (dx, dy). */
+    /** A stair of steps 0.25 high from (x, y) in the direction (dx, dy). */
     public void stairs(double x, double y, double z, int dx, int dy, int steps, double run, double width) {
         for (int i = 0; i < steps; i++) {
             double h = Space.SLAB * (i + 1);

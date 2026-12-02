@@ -7,12 +7,12 @@ import org.entos.fairlight.core.model.Space;
 import org.entos.fairlight.core.model.World;
 
 /**
- * Bestämmer kamerans läge och zoom utifrån vad som måste synas: utrymmet figuren står i,
- * figuren själv och stora varelser i närheten. Kameran glider mjukt mot målet.
+ * Decides the camera's position and zoom from what must be seen: the space the figure stands in,
+ * the figure itself and large creatures nearby. The camera glides smoothly towards its target.
  */
 public final class CameraDirector {
     public static final double MIN_ZOOM = 0.5;
-    /** En varelse räknas som stor om den är minst så här många rutor åt något håll. */
+    /** A creature counts as large if it is at least this many squares in some direction. */
     public static final double LARGE = 2.0;
     private static final double PAD = 14;
     private static final double TAU_POS = 0.15, TAU_ZOOM = 0.3;
@@ -23,7 +23,7 @@ public final class CameraDirector {
     private int largeHold;
     private double heldZoom = 1;
 
-    /** Målet för kameran just nu: {cx, cy, zoom}. */
+    /** The camera's target right now: {cx, cy, zoom}. */
     public double[] target(World w) {
         Body p = w.player();
         if (p == null || p.spaceId == null) return new double[] { camera.cx, camera.cy, camera.zoom };
@@ -42,7 +42,7 @@ public final class CameraDirector {
         double zoom = s.kind.zoom;
         if (!s.kind.follows) zoom = Math.min(zoom, fit(r));
 
-        // stora varelser: zooma ut så att både figuren och hela varelsen syns
+        // large creatures: zoom out so both the figure and the whole creature are seen
         double large = Double.MAX_VALUE;
         double[] both = null;
         boolean awakeLarge = false;
@@ -61,7 +61,7 @@ public final class CameraDirector {
             awakeLarge |= awake;
         }
         if (large < Double.MAX_VALUE) {
-            // en vaken varelse ska synas med hela sitt utrymme, så långt zoomen räcker
+            // an awake creature should be seen with its whole space, as far as the zoom allows
             heldZoom = Math.min(zoom, awakeLarge ? Math.min(large, fit(r)) : large);
             largeHold = HOLD_TICKS;
         }
@@ -83,7 +83,7 @@ public final class CameraDirector {
     private double shakeAmp;
     private long shakeClock;
 
-    /** Skakar bilden en stund, till exempel när draken slår i en sten. */
+    /** Shakes the picture for a while, for example when the dragon hits a stone. */
     public void shake(int ticks, double amplitude) {
         if (ticks * amplitude >= shakeTicks * shakeAmp) {
             shakeTicks = ticks;
@@ -92,7 +92,7 @@ public final class CameraDirector {
         }
     }
 
-    /** Ett steg om dt sekunder mot målet. */
+    /** One step of dt seconds towards the target. */
     public void step(World w, double dt) {
         shakeClock++;
         if (shakeTicks > 0) {
@@ -120,7 +120,7 @@ public final class CameraDirector {
         if (Math.abs(t[2] - camera.zoom) < 0.002) camera.zoom = t[2];
     }
 
-    /** Ställer kameran direkt på målet, utan glidning. */
+    /** Puts the camera straight on its target, without gliding. */
     public void snap(World w) {
         set(target(w));
         first = false;

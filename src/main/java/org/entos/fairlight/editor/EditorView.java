@@ -24,14 +24,14 @@ import java.awt.Polygon;
 import java.awt.geom.AffineTransform;
 import java.util.List;
 
-/** Editorns bild: det aktuella utrymmet ritat med spelets egen ritkod, och markeringar ovanpå. */
+/** The editor's picture: the current space drawn with the game's own drawing code, and markings on top. */
 public final class EditorView {
     public final Camera camera = new Camera();
     private final FrameComposer composer = new FrameComposer();
-    /** Rektangel som dras upp med musen för ett nytt utrymme: {x0, y0, x1, y1}, eller null. */
+    /** The rectangle dragged out with the mouse for a new space: {x0, y0, x1, y1}, or null. */
     public double[] rubber;
 
-    /** Ställer kameran så att hela det aktuella utrymmet syns. */
+    /** Sets the camera so the whole current space is seen. */
     public void frame(EditorState ed) {
         SpaceDef s = ed.space();
         if (s == null) return;
@@ -42,7 +42,7 @@ public final class EditorView {
         camera.zoom = Math.max(0.3, Math.min(1.0, fit));
     }
 
-    /** Punkten på det aktuella utrymmets golv under en bildpunkt i fönstret: {x, y}. */
+    /** The point on the current space's floor under a pixel in the window: {x, y}. */
     public double[] toWorld(EditorState ed, int mx, int my, int w, int h) {
         double scale = w / (double) Projection.VIEW_W * camera.zoom;
         double ax = camera.cx + (mx - w / 2.0) / scale, ay = camera.cy + (my - h / 2.0) / scale;
@@ -50,7 +50,7 @@ public final class EditorView {
         return new double[] { Projection.worldX(ax, ay, z), Projection.worldY(ax, ay, z) };
     }
 
-    /** Saken som ligger främst under en bildpunkt i fönstret, eller null. */
+    /** The thing in front under a pixel in the window, or null. */
     public ThingDef pick(EditorState ed, int mx, int my, int w, int h) {
         if (ed.world == null || ed.spaceId == null) return null;
         double scale = w / (double) Projection.VIEW_W * camera.zoom;
@@ -60,7 +60,7 @@ public final class EditorView {
             DrawItem it = items.get(i);
             if (it.kind() != DrawItem.Kind.BODY || !ed.bodyIndex.containsKey(it.bodyId())) continue;
             Bounds3D b = it.box();
-            // små saker får en större träffyta
+            // small things get a larger hit area
             if (b.sizeX() < 0.4 && b.sizeY() < 0.4) b = b.growXY(0.15);
             if (Iso.silhouette(b).contains(ax, ay)) return ed.bodyIndex.get(it.bodyId());
         }
@@ -97,16 +97,16 @@ public final class EditorView {
     private void overlay(Graphics2D g, EditorState ed, SpaceDef s, float px) {
         double z = s.floorZ;
         g.setStroke(new BasicStroke(px));
-        // grannar som tunna konturer
+        // neighbours as thin outlines
         g.setColor(new Color(255, 255, 255, 50));
         for (SpaceDef o : ed.def.spaces) {
             if (o != s && Math.abs(o.floorZ - s.floorZ) < 0.01) quad(g, o.minX, o.minY, o.maxX, o.maxY, o.floorZ);
         }
-        // rutnät
+        // grid
         g.setColor(new Color(255, 255, 255, 34));
         for (double x = Math.ceil(s.minX); x <= s.maxX; x++) g.drawLine(Iso.px(x, s.minY), Iso.py(x, s.minY, z), Iso.px(x, s.maxY), Iso.py(x, s.maxY, z));
         for (double y = Math.ceil(s.minY); y <= s.maxY; y++) g.drawLine(Iso.px(s.minX, y), Iso.py(s.minX, y, z), Iso.px(s.maxX, y), Iso.py(s.maxX, y, z));
-        // öppningar
+        // openings
         g.setStroke(new BasicStroke(3 * px));
         for (WallDef w : ed.def.walls) {
             double e1 = w.alongX ? s.minY : s.minX, e2 = w.alongX ? s.maxY : s.maxX;
@@ -124,17 +124,17 @@ public final class EditorView {
                 else g.drawLine(Iso.px(w.at, o.from), Iso.py(w.at, o.from, zz), Iso.px(w.at, o.to), Iso.py(w.at, o.to, zz));
             }
         }
-        // hål i golvet
+        // holes in the floor
         g.setColor(new Color(0x60d0ff));
         for (double[] h : s.holes) quad(g, h[0], h[1], h[2], h[3], z);
-        // mekanismer
+        // mechanisms
         g.setStroke(new BasicStroke(2 * px));
         for (LevelDef.TriggerDef t : ed.def.triggers) {
             if (Math.abs(t.z - s.floorZ) > 0.01) continue;
             g.setColor(t == ed.selected ? Color.WHITE : new Color(0xd060d0));
             quad(g, t.x - 0.5, t.y - 0.5, t.x + 0.5, t.y + 0.5, t.z + 0.06);
         }
-        // markering
+        // selection
         g.setColor(Color.WHITE);
         if (ed.selected instanceof ThingDef t && ed.world != null) {
             for (Body b : ed.world.bodies.values()) {
@@ -161,12 +161,12 @@ public final class EditorView {
         int y = 44;
         if (ed.report != null) {
             List<String> errs = ed.report.errors(), warns = ed.report.warnings();
-            for (int i = 0; i < Math.min(5, errs.size()); i++, y += 20) BitmapFont.draw(g, "FEL: " + clip(errs.get(i)), 12, y, 2, new Color(0xff7060));
+            for (int i = 0; i < Math.min(5, errs.size()); i++, y += 20) BitmapFont.draw(g, "ERROR: " + clip(errs.get(i)), 12, y, 2, new Color(0xff7060));
             if (errs.size() > 5) {
                 BitmapFont.draw(g, "... and " + (errs.size() - 5) + " more errors", 12, y, 2, new Color(0xff7060));
                 y += 20;
             }
-            for (int i = 0; i < Math.min(2, warns.size()); i++, y += 20) BitmapFont.draw(g, "OBS: " + clip(warns.get(i)), 12, y, 2, new Color(0xe0c060));
+            for (int i = 0; i < Math.min(2, warns.size()); i++, y += 20) BitmapFont.draw(g, "NOTE: " + clip(warns.get(i)), 12, y, 2, new Color(0xe0c060));
             if (errs.isEmpty()) BitmapFont.draw(g, "The level is valid and can be won", 12, y, 2, new Color(0x70d080));
         }
         g.setColor(new Color(10, 10, 16, 210));

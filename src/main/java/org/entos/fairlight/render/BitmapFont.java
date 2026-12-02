@@ -6,8 +6,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Egen punktfont, 5 x 7 punkter per tecken. Text ritas likadant på alla maskiner,
- * vilket systemfonter inte gör.
+ * The game's own bitmap font, 5 x 7 dots per character. Text is drawn the same on every machine,
+ * which system fonts are not.
  */
 public final class BitmapFont {
     public static final int GLYPH_W = 5, GLYPH_H = 7, ADVANCE = 6, LINE = 9;
@@ -73,7 +73,7 @@ public final class BitmapFont {
 
     public static int width(String s, int scale) { return s.isEmpty() ? 0 : (s.length() * ADVANCE - 1) * scale; }
 
-    /** Ritar en rad text med övre vänstra hörnet i (x, y). */
+    /** Draws a line of text with its top-left corner at (x, y). */
     public static void draw(Graphics2D g, String s, int x, int y, int scale, Color color) {
         g.setColor(color);
         for (int i = 0; i < s.length(); i++) {
@@ -92,7 +92,7 @@ public final class BitmapFont {
         draw(g, s, cx - width(s, scale) / 2, y, scale, color);
     }
 
-    /** Delar en text i rader som ryms inom maxWidth bildpunkter. */
+    /** Splits a text into lines that fit within maxWidth pixels. */
     public static java.util.List<String> wrap(String text, int maxWidth, int scale) {
         java.util.List<String> lines = new java.util.ArrayList<>();
         StringBuilder line = new StringBuilder();

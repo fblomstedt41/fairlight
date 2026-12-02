@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Gå, hoppa, landa, kliva upp, klättra och falla. */
+/** Walking, jumping, landing, stepping up, climbing and falling. */
 class MoveTest {
     private static WorldBuilder room() {
         WorldBuilder b = new WorldBuilder();
@@ -38,7 +38,7 @@ class MoveTest {
         h.hold(60, Button.RIGHT);
         assertEquals(3 + 2.5, p.x, 1e-6);
         h.hold(120, Button.RIGHT);
-        assertEquals(6 - Wall.T / 2 - 0.25, p.x, 1e-9, "figurens kant ska ligga mot väggen");
+        assertEquals(6 - Wall.T / 2 - 0.25, p.x, 1e-9, "the figure's edge should lie against the wall");
         assertEquals(3, p.y, 1e-9);
     }
 
@@ -65,11 +65,11 @@ class MoveTest {
             peak = Math.max(peak, p.z);
         }
         assertEquals(0.6, peak, 0.05);
-        assertEquals(0, p.z, 1e-9, "figuren ska ha landat");
+        assertEquals(0, p.z, 1e-9, "the figure should have landed");
         assertTrue(p.grounded);
         assertEquals(1, h.count(GameEvent.Jumped.class));
         assertEquals(1, h.count(GameEvent.Landed.class));
-        // och den ska kunna gå igen efter landningen
+        // and it should be able to walk again after landing
         h.hold(30, Button.LEFT);
         assertTrue(p.x < 2.9);
     }
@@ -91,11 +91,11 @@ class MoveTest {
         b.fixture("block", 5, 3, 0, 1, 1, 0.5);
         Harness h = new Harness(b.build());
         h.hold(48, Button.RIGHT);
-        assertEquals(0.25, p.z, 1e-9, "ska ha klivit upp på steget");
+        assertEquals(0.25, p.z, 1e-9, "should have stepped up onto the step");
         h.hold(120, Button.RIGHT);
-        assertEquals(0, p.z, 1e-9, "ska ha gått ned från steget");
-        assertEquals(4.5 - 0.25, p.x, 1e-9, "ska stå mot blocket som är för högt");
-        assertEquals(0, h.count(GameEvent.Landed.class), "ett kvarts steg ned är ingen landning");
+        assertEquals(0, p.z, 1e-9, "should have walked down off the step");
+        assertEquals(4.5 - 0.25, p.x, 1e-9, "should stand against the block that is too high");
+        assertEquals(0, h.count(GameEvent.Landed.class), "a quarter step down is no landing");
     }
 
     @Test
@@ -105,7 +105,7 @@ class MoveTest {
         b.stairs(1.5, 3, 0, 1, 0, 6, 0.5, 1.0);
         Harness h = new Harness(b.build());
         h.hold(84, Button.RIGHT);
-        assertEquals(1.5, p.z, 1e-9, "sex steg om en kvart");
+        assertEquals(1.5, p.z, 1e-9, "six steps of a quarter each");
         h.hold(200, Button.LEFT);
         assertEquals(0, p.z, 1e-9);
     }
@@ -121,7 +121,7 @@ class MoveTest {
         h.tap(Button.JUMP, Button.RIGHT);
         h.idle(40);
         assertEquals(1.0, p.z, 1e-9);
-        assertTrue(p.x > 3.0, "ska stå uppe på lådan");
+        assertTrue(p.x > 3.0, "should stand on top of the crate");
         assertEquals(1, h.count(GameEvent.Climbed.class));
         assertEquals(0, h.count(GameEvent.Jumped.class));
     }

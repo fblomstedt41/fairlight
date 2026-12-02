@@ -1,3 +1,7 @@
+> **Archive.** The documents in this folder describe the earlier engine, "Fairlight Clone V2", which the current code
+> replaced from the ground up. They are kept as they were, largely in Swedish, as a record of where the project started.
+> None of it describes Askvinge as it is now: see the [README](../../README.md) and the documents in [docs/](../).
+
 # Fairlight Clone V2 - Dokumentation
 
 ## 📖 Snabbstart

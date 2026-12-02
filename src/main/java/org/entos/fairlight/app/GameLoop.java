@@ -2,10 +2,10 @@ package org.entos.fairlight.app;
 
 import org.entos.fairlight.core.def.Rules;
 
-/** Kör spelet i fast takt, 60 steg per sekund, och ritar en bild per varv. */
+/** Runs the game at a fixed rate, 60 steps per second, and draws one frame per round. */
 public final class GameLoop {
     private static final long STEP_NANOS = 1_000_000_000L / Rules.TICKS_PER_SECOND;
-    /** Hur många steg som högst tas igen efter ett uppehåll. */
+    /** The most steps caught up after a pause. */
     private static final int MAX_CATCH_UP = 5;
 
     private final Runnable step;
@@ -19,7 +19,7 @@ public final class GameLoop {
 
     public void stop() { running = false; }
 
-    /** Kör tills stop anropas. Blockerar den anropande tråden. */
+    /** Runs until stop is called. Blocks the calling thread. */
     public void run() {
         running = true;
         long next = System.nanoTime();

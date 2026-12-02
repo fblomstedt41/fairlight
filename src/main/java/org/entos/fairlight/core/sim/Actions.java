@@ -14,7 +14,7 @@ import org.entos.fairlight.core.model.World;
 
 import java.util.List;
 
-/** Spelarens handlingar: plocka upp, släppa, äta, öppna dörrar och dricka ur brunnen. */
+/** The player's actions: pick up, drop, eat, open doors and drink from the well. */
 final class Actions {
     private final Simulation sim;
     private final World world;
@@ -28,7 +28,7 @@ final class Actions {
         this.events = sim.events;
     }
 
-    /** Avståndet mellan två lådor i golvplanet. Noll om de överlappar eller ligger kant i kant. */
+    /** The distance between two boxes in the floor plane. Zero if they overlap or lie edge to edge. */
     static double gapXY(Bounds3D a, Bounds3D b) {
         double dx = Math.max(0, Math.max(a.minX() - b.maxX(), b.minX() - a.maxX()));
         double dy = Math.max(0, Math.max(a.minY() - b.maxY(), b.minY() - a.maxY()));
@@ -53,9 +53,9 @@ final class Actions {
     }
 
     /**
-     * Knappen Använd: närmaste sak inom räckhåll avgör vad som händer. Sant om något hände.
-     * Står figuren mot något som går att greppa går greppet före dörrar och brunnar,
-     * men inte före småsaker som går att plocka upp.
+     * The Use button: the nearest thing within reach decides what happens. True if something happened.
+     * If the figure stands against something it can grip, the grip comes before doors and wells,
+     * but not before small things that can be picked up.
      */
     boolean use(Body p, boolean pushableAhead) {
         Body best = target(p);
@@ -136,7 +136,7 @@ final class Actions {
             events.add(new GameEvent.PickupRefused(p.id, "no free slots"));
             return true;
         }
-        // det som står på saken faller ned av sig självt i nästa steg
+        // whatever stands on the thing falls down by itself in the next step
         inv.slots[slot] = it.id;
         it.heldBy = p.id;
         it.vx = it.vy = it.vz = 0;
@@ -145,7 +145,7 @@ final class Actions {
         return true;
     }
 
-    /** Släpper den valda saken: helst framför figuren, ovanpå det som står där. */
+    /** Drops the selected thing: in front of the figure if possible, on top of whatever stands there. */
     void drop(Body p) {
         Inventory inv = world.inventory;
         int id = inv.slots[inv.selected];
@@ -171,7 +171,7 @@ final class Actions {
         events.add(new GameEvent.DropRefused(p.id));
     }
 
-    /** Ställer saken vid (cx, cy), på det högsta som finns där inom räckhåll. Sant om det gick. */
+    /** Puts the thing down at (cx, cy), on the highest thing there within reach. True if it worked. */
     private boolean place(Body p, Body it, double cx, double cy) {
         double chest = p.z + p.sz * 0.6;
         if (!Los.clear(world, p.x, p.y, chest, cx, cy, chest)) return false;
@@ -207,7 +207,7 @@ final class Actions {
         events.add(new GameEvent.Dropped(p.id, it.id));
     }
 
-    /** Äter eller dricker den valda saken. */
+    /** Eats or drinks the selected thing. */
     void eat(Body p) {
         Inventory inv = world.inventory;
         int id = inv.slots[inv.selected];
@@ -238,7 +238,7 @@ final class Actions {
             return true;
         }
         if (d.door.hatch) {
-            // inget får stå på luckan, inte ens till en del
+            // nothing may stand on the hatch, not even partly
             Bounds3D lid = d.bounds();
             for (Body b : world.bodies.values()) {
                 Bounds3D bb = b.bounds();

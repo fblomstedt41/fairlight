@@ -30,10 +30,10 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 
 /**
- * Provkör det riktiga programmet: öppnar fönstret, trycker tangenter och klickar med musen
- * genom samma lyssnare som en människa använder, går in i editorn och provspelar, och spelar
- * sedan hela genomspelningen i fönstret. Skärmbilder sparas och en rapport skrivs ut.
- * Sparade spel hamnar i en tillfällig mapp, så att spelarens egna inte rörs.
+ * Tries out the real program: opens the window, presses keys and clicks the mouse
+ * through the same listeners a person uses, enters the editor and play-tests, and then plays
+ * the whole playthrough in the window. Screenshots are saved and a report is printed.
+ * Saved games go to a temporary folder, so the player's own are not touched.
  */
 final class SelfTest {
     private final Game game;
@@ -82,7 +82,7 @@ final class SelfTest {
         }
     }
 
-    // ---- rapport ----------------------------------------------------------
+    // ---- report -----------------------------------------------------------
 
     private void ok(String text) {
         lines.add("OK    " + text);
@@ -133,7 +133,7 @@ final class SelfTest {
         }
     }
 
-    // ---- hjälp ------------------------------------------------------------
+    // ---- helpers ----------------------------------------------------------
 
     private boolean await(BooleanSupplier cond, long ms) throws InterruptedException {
         long end = System.currentTimeMillis() + ms;
@@ -151,7 +151,7 @@ final class SelfTest {
 
     private javax.swing.JComponent canvas() { return game.window.surface(); }
 
-    /** Skickar en tangent till fönstrets lyssnare, som när en människa trycker. */
+    /** Sends a key to the window's listeners, as when a person presses it. */
     private void key(int id, int code, int modifiers) throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             KeyEvent e = new KeyEvent(canvas(), id, System.currentTimeMillis(), modifiers, code, KeyEvent.CHAR_UNDEFINED);
@@ -170,7 +170,7 @@ final class SelfTest {
         ticks(3);
     }
 
-    /** Håller en tangent nere. Trycket upprepas som när ett riktigt tangentbord repeterar. */
+    /** Holds a key down. The press repeats as a real keyboard repeats. */
     private void hold(int code, int n) throws Exception {
         key(KeyEvent.KEY_PRESSED, code, 0);
         for (int done = 0; done < n; done += 5) {
@@ -181,7 +181,7 @@ final class SelfTest {
         ticks(2);
     }
 
-    /** Ett musklick i fönstret, i bildpunkter på spelytan. */
+    /** A mouse click in the window, in pixels on the play area. */
     private void click(int x, int y) throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             long now = System.currentTimeMillis();
@@ -206,7 +206,7 @@ final class SelfTest {
         return null;
     }
 
-    /** Sparar det fönstret visar just nu. Kräver att programmet får spela in skärmen. */
+    /** Saves what the window shows right now. Needs the program to be allowed to record the screen. */
     private void shot(String name) throws Exception {
         ticks(4);
         if (robot == null) robot = new Robot();
@@ -215,7 +215,7 @@ final class SelfTest {
         BufferedImage img = robot.createScreenCapture(r[0]);
         ImageIO.write(img, "png", out.resolve(name + ".png").toFile());
         if (screenReadable == null) {
-            // titelskärmens guldfärgade rubrik visar om bilden verkligen kommer från fönstret
+            // the title screen's gold heading shows whether the image really comes from the window
             int gold = 0;
             for (int y = 0; y < img.getHeight(); y += 2) {
                 for (int x = 0; x < img.getWidth(); x += 2) {
@@ -232,7 +232,7 @@ final class SelfTest {
 
     private Body player() { return game.flow.session().world.player(); }
 
-    // ---- manuset ----------------------------------------------------------
+    // ---- the script -------------------------------------------------------
 
     private volatile int focusLost;
 
@@ -250,7 +250,7 @@ final class SelfTest {
         check(flow.mode() == Mode.TITLE, "the title screen is shown");
         shot("1-title");
 
-        // spela
+        // play
         tap(KeyEvent.VK_ENTER);
         check(await(() -> flow.mode() == Mode.PLAY, 3000), "Enter starts a new game");
         double y0 = player().y;
@@ -281,7 +281,7 @@ final class SelfTest {
         tap(KeyEvent.VK_ENTER);
         check(await(() -> flow.mode() == Mode.TITLE, 2000), "the pause menu returns to the title");
 
-        // editorn
+        // the editor
         int edit = -1;
         for (int i = 0; i < flow.menu().size(); i++) if ("Level editor".equals(flow.menu().get(i).label())) edit = i;
         for (int i = 0; i < edit; i++) tap(KeyEvent.VK_DOWN);
@@ -333,7 +333,7 @@ final class SelfTest {
         ticks(10);
         check(findButton(game.window.frame().getContentPane(), "place thing") == null, "the panel goes away with the editor");
 
-        // hela spelet i fönstret, åtta steg per bildruta
+        // the whole game in the window, eight steps per frame
         ReplayIO.Replay r = ReplayIO.loadDemo();
         check(r != null, "the playthrough ships with the program");
         if (r == null) return;

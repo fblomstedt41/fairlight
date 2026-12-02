@@ -13,8 +13,8 @@ import java.util.List;
 import java.util.TreeSet;
 
 /**
- * Räknar fram världens fasta bitar. En vägg blir sin låda minus öppningarna,
- * ett golv blir sin skiva minus hålen. Samma bitar används av kollision, ritning och sikt.
+ * Works out the world's fixed pieces. A wall becomes its box minus the openings,
+ * a floor becomes its slab minus the holes. The same pieces are used by collision, drawing and line of sight.
  */
 public final class WallGeometry {
     private WallGeometry() { }
@@ -45,7 +45,7 @@ public final class WallGeometry {
         return out;
     }
 
-    /** Golvskivan delad i rutor längs hålens kanter, utan de rutor som ligger i ett hål. */
+    /** The floor slab split into rectangles along the edges of the holes, without those that lie in a hole. */
     public static List<Piece> floorPieces(Space s) {
         TreeSet<Double> xs = new TreeSet<>(List.of(s.minX, s.maxX));
         TreeSet<Double> ys = new TreeSet<>(List.of(s.minY, s.maxY));

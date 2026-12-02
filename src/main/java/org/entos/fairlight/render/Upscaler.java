@@ -1,9 +1,9 @@
 package org.entos.fairlight.render;
 
 /**
- * Förstorar pixelramen till fönstret. Varje bildpunkt i fönstret får färgen av de pixlar den täcker,
- * vägda efter hur stor del den täcker. Hela pixlar blir därför skarpa, och bara bildpunkter
- * som ligger på en pixelgräns blandas. Det ger jämna pixlar även när förstoringen inte är ett heltal.
+ * Scales the pixel frame up to the window. Each window pixel gets the colour of the pixels it covers,
+ * weighted by how much of each it covers. Whole pixels therefore stay sharp, and only window pixels
+ * that lie on a pixel boundary are blended. That gives even pixels even when the scale is not a whole number.
  */
 public final class Upscaler {
     private int[] colA = new int[0], colB = new int[0], colW = new int[0];
@@ -11,13 +11,13 @@ public final class Upscaler {
     private int[][] rows = new int[0][];
 
     /**
-     * @param src    pixelramen, radvis med radlängden stride
-     * @param sw     antal använda pixlar per rad
-     * @param sh     antal rader
-     * @param dst    fönstrets bildpunkter, dw x dh
-     * @param offX   var i fönstret pixelramens vänstra kant hamnar, i bildpunkter
-     * @param offY   var dess övre kant hamnar
-     * @param s      bildpunkter per pixel, minst 1
+     * @param src    the pixel frame, row by row with the row length stride
+     * @param sw     the number of pixels used per row
+     * @param sh     the number of rows
+     * @param dst    the window's pixels, dw x dh
+     * @param offX   where in the window the pixel frame's left edge lands, in window pixels
+     * @param offY   where its top edge lands
+     * @param s      window pixels per pixel, at least 1
      */
     public void scale(int[] src, int stride, int sw, int sh, int[] dst, int dw, int dh, double offX, double offY, double s) {
         if (colA.length < dw) {
@@ -39,7 +39,7 @@ public final class Upscaler {
         }
         if (rows.length < sh) rows = new int[sh][];
         int first = r0, last = r1;
-        // vågrätt: varje använd rad i pixelramen förstoras en gång
+        // horizontally: each used row of the pixel frame is scaled up once
         Bands.run(last - first + 1, (from, to) -> {
             for (int r = first + from; r < first + to; r++) {
                 int[] out = rows[r];
@@ -52,7 +52,7 @@ public final class Upscaler {
                 }
             }
         });
-        // lodrätt: varje rad i fönstret är en förstorad rad, eller en blandning av två
+        // vertically: each row in the window is a scaled-up row, or a blend of two
         Bands.run(dh, (from, to) -> {
             for (int y = from; y < to; y++) {
                 int w = rowW[y];
@@ -68,7 +68,7 @@ public final class Upscaler {
         });
     }
 
-    /** För varje bildpunkt: pixeln den börjar i, nästa pixel, och nästa pixels andel i 1/256. */
+    /** For each window pixel: the pixel it starts in, the next pixel, and the next pixel's share in 1/256. */
     private static void table(int n, double off, double s, int size, int[] a, int[] b, int[] w) {
         for (int i = 0; i < n; i++) {
             double lo = (i - off) / s, hi = (i + 1 - off) / s;
@@ -83,7 +83,7 @@ public final class Upscaler {
 
     private static int clamp(int v, int size) { return v < 0 ? 0 : v >= size ? size - 1 : v; }
 
-    /** Blandar två färger; w är den andra färgens andel i 1/256. */
+    /** Blends two colours; w is the second colour's share in 1/256. */
     static int mix(int a, int b, int w) {
         int iw = 256 - w;
         int rb = (((a & 0xff00ff) * iw + (b & 0xff00ff) * w) >>> 8) & 0xff00ff;

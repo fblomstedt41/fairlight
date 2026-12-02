@@ -1,8 +1,8 @@
 package org.entos.fairlight.core.geom;
 
 /**
- * Åtta riktningar i golvplanet. Norr är lägst Y, alltså uppåt höger på skärmen.
- * Öst är högst X, nedåt höger.
+ * Eight directions in the floor plane. North is lowest Y, which is up and to the right on screen.
+ * East is highest X, down and to the right.
  */
 public enum Dir8 {
     N(0, -1), NE(1, -1), E(1, 0), SE(1, 1), S(0, 1), SW(-1, 1), W(-1, 0), NW(-1, -1);
@@ -20,7 +20,7 @@ public enum Dir8 {
         return fallback;
     }
 
-    /** Närmaste av åtta riktningar för en godtycklig vektor. */
+    /** The nearest of the eight directions for any vector. */
     public static Dir8 nearest(double vx, double vy, Dir8 fallback) {
         if (Math.abs(vx) < 1e-9 && Math.abs(vy) < 1e-9) return fallback;
         double a = StrictMath.atan2(vy, vx);
@@ -31,7 +31,7 @@ public enum Dir8 {
         };
     }
 
-    /** Närmaste av de fyra huvudriktningarna. */
+    /** The nearest of the four cardinal directions. */
     public Dir8 cardinal() {
         return switch (this) {
             case N, NE -> N; case E, SE -> E; case S, SW -> S; default -> W;

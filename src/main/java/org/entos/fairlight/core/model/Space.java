@@ -3,9 +3,9 @@ package org.entos.fairlight.core.model;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Ett rektangulärt utrymme: rum, gård, tornvåning, skogsdel eller fält. */
+/** A rectangular space: a room, yard, tower floor, part of a forest or a field. */
 public final class Space {
-    /** Bjälklagets tjocklek under golvet. */
+    /** Thickness of the slab under the floor. */
     public static final double SLAB = 0.25;
 
     public final String id;
@@ -13,13 +13,13 @@ public final class Space {
     public SpaceKind kind;
     public double minX, minY, maxX, maxY;
     public double floorZ;
-    /** Fri höjd från golv till tak. */
+    /** Clear height from floor to ceiling. */
     public double height;
-    /** Golvets material, till exempel "plank". */
+    /** The floor's material, for example "plank". */
     public String floor;
     /** Atmosphere in the space: "mist", "ash", "embers", "dust" or null for none. */
     public String ambience;
-    /** Hål i golvet som {minX, minY, maxX, maxY}. */
+    /** Holes in the floor as {minX, minY, maxX, maxY}. */
     public final List<double[]> floorHoles = new ArrayList<>();
 
     public Space(String id, String name, SpaceKind kind, double minX, double minY, double maxX, double maxY,
@@ -39,7 +39,7 @@ public final class Space {
     public double zMin() { return floorZ - SLAB; }
     public double zMax() { return floorZ + height; }
 
-    /** Sant om punkten ligger i utrymmet, med marginal m i golvplanet och mz i höjdled. */
+    /** True if the point lies in the space, with margin m in the floor plane and mz in height. */
     public boolean contains(double x, double y, double z, double m, double mz) {
         return x >= minX - m && x <= maxX + m && y >= minY - m && y <= maxY + m
             && z >= zMin() - mz && z < zMax() + mz;

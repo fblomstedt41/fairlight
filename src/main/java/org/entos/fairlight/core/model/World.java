@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.TreeMap;
 
-/** Hela världen: utrymmen, väggar och lådor. Alla samlingar är ordnade. */
+/** The whole world: spaces, walls and bodies. Every collection is ordered. */
 public final class World {
     public final TreeMap<String, Space> spaces = new TreeMap<>();
     public final List<Wall> walls = new ArrayList<>();
@@ -14,7 +14,7 @@ public final class World {
     public int playerId = -1;
     public long tick;
     public String name = "";
-    /** Namnet på den varelse vars död ger seger, eller null. */
+    /** The name of the creature whose death wins the game, or null. */
     public String winBody;
     public boolean won;
     /** The clock and the weather. */
@@ -42,7 +42,7 @@ public final class World {
         return null;
     }
 
-    /** Fasta bitar: väggar minus öppningar, och golv minus hål. Räknas en gång. */
+    /** Fixed pieces: walls minus openings, and floors minus holes. Worked out once. */
     public List<Piece> statics() {
         if (statics == null) statics = org.entos.fairlight.core.sim.WallGeometry.buildStatics(this);
         return statics;
@@ -50,7 +50,7 @@ public final class World {
 
     public void invalidateStatics() { statics = null; }
 
-    /** Utrymmet som innehåller punkten, lägst id först. Null om inget gör det. */
+    /** The space that contains the point, lowest id first. Null if none does. */
     public Space spaceAt(double x, double y, double z) {
         for (Space s : spaces.values()) if (s.contains(x, y, z, 0, 0)) return s;
         return null;

@@ -8,7 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/** Läser och skriver kartfiler. Att läsa en fil och skriva den igen ger samma text. */
+/** Reads and writes level files. Reading a file and writing it again gives the same text. */
 public final class LevelIO {
     public static final String BASE_LEVEL = "/levels/askvinge.json";
 
